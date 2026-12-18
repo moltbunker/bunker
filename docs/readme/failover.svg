@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="365" viewBox="0 0 1120 365" role="img" aria-labelledby="title description">
+  <title id="title">P=NP failover. Three misses start a spare. Three good replies retire it.</title>
+  <desc id="description">Lantern and harbor keep serving. When attic misses three checks, northlight starts a spare. Three consecutive replies from attic let northlight stop its spare.</desc>
+  <defs>
+    <g id="line"><text>===============================================</text></g>
+    <g id="tick"><path d="M0 126V285" stroke="#525255" stroke-dasharray="3 7"/></g>
+  </defs>
+  <style>
+    text { font-family: Menlo, Consolas, 'Liberation Mono', monospace; font-variant-ligatures: none; font-size: 23px; fill: #f4f4f4; white-space: pre }
+    .command { font-size: 25px; font-weight: bold }
+    .sub { font-size: 21px; fill: #a3a3a8 }
+    .red { fill: #fa342d }
+    .lost { fill: #ffbe6f }
+    .idle { fill: #66666b }
+    #line text, .track text { font-size: 29px }
+    .scan { opacity: 0 }
+    @media (prefers-reduced-motion: no-preference) {
+      .cursor { animation: blink 1.15s steps(1) infinite }
+      .scan { animation: read 10s linear infinite }
+      @keyframes blink { 0%,74% { opacity: 1 } 75%,100% { opacity: 0 } }
+      @keyframes read {
+        0% { opacity: 0; transform: translateX(250px) }
+        3%,90% { opacity: 1 }
+        96%,100% { opacity: 0; transform: translateX(1072px) }
+      }
+    }
+  </style>
+  <rect width="1120" height="365" fill="#000"/>
+  <text class="command" x="46" y="54"><tspan class="red">&gt;</tspan> P=NP / failover trace<tspan class="red cursor">█</tspan></text>
+  <text class="sub" x="1074" y="54" text-anchor="end">check interval ~15s</text>
+  <g text-anchor="middle">
+    <text class="lost" x="340" y="111">quiet</text>
+    <text x="550" y="111">spare starts</text>
+    <text x="725" y="111">back</text>
+    <text x="935" y="111">spare stops</text>
+    <text class="sub" x="445" y="334">3 misses</text>
+    <text class="sub" x="830" y="334">3 replies</text>
+  </g>
+  <use href="#tick" x="340"/><use href="#tick" x="550"/><use href="#tick" x="725"/><use href="#tick" x="935"/>
+  <text x="46" y="162">lantern</text>
+  <text x="46" y="202">harbor</text>
+  <text x="46" y="242">attic</text>
+  <text x="46" y="282">northlight</text>
+  <g class="track" transform="translate(250 0)">
+    <use href="#line" y="164"/><use href="#line" y="204"/>
+    <text y="244">=====<tspan class="lost">...x...x...x</tspan><tspan class="idle">..........</tspan>===<tspan class="red">+</tspan>===<tspan class="red">+</tspan>===<tspan class="red">+</tspan>========</text>
+    <text y="284"><tspan class="idle">.................</tspan>======================<tspan class="idle">........</tspan></text>
+  </g>
+  <g class="scan" fill="#fa342d">
+    <path d="M0 125V297" stroke="#fa342d" stroke-width="2" opacity=".8"/>
+    <path d="M-6 125H6L0 134Z M-6 297H6L0 288Z"/>
+  </g>
+</svg>

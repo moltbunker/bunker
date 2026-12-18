@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+package bunker.worker.v1;
+
+option go_package = "bunker.local/node/internal/rpc/workerv1";
+
+// One worker, one invocation. Length prefix is an unsigned 32-bit big-endian
+// count of message bytes (1..8388608). Each frame must echo the generation.
+message Frame {
+  uint32 major = 1;
+  uint64 generation = 2;
+  oneof body {
+    Hello hello = 3;
+    Ready ready = 4;
+    Invoke invoke = 5;
+    Result result = 6;
+    Prepare prepare = 7;
+    Prepared prepared = 8;
+  }
+}
+
+message Hello {
+  // 32 random bytes for this launch.
+  bytes nonce = 1;
+}
+
+message Ready {
+  bytes nonce = 1;
+}
+
+message Limits {
+  uint64 wasm_memory_bytes = 1;
+  uint64 fuel = 2;
+  uint32 wall_ms = 3;
+  uint32 reply_bytes = 4;
+  uint32 state_bytes = 5;
+  uint32 effects_per_event = 6;
+}
+
+message Invoke {
+  string request_id = 1;
+  bytes component = 2;
+  bytes component_sha256 = 3;
+  Limits limits = 4;
+  Event event = 5;
+  uint64 revision = 6;
+  bytes snapshot = 7;
+  // Nonzero when component is empty and the stored compiled form of exactly
+  // this many bytes is open for reading on descriptor 3.
+  uint64 prepared_bytes = 8;
+}
+
+// Compile a program once instead of invoking it. Exactly component_bytes raw
+// bytes follow this frame, then end of input. No event reaches this worker.
+message Prepare {
+  bytes component_sha256 = 1;
+  uint64 component_bytes = 2;
+}
+
+// With no failure, exactly `bytes` raw bytes with this SHA-256 follow the
+// frame, then end of output. Only the worker build that wrote them reads them.
+message Prepared {
+  Failure failure = 1;
+  bytes sha256 = 2;
+  uint64 bytes = 3;
+}
+
+message Event {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_MESSAGE = 1;
+    KIND_TIMER = 2;
+    KIND_COMPLETION = 3;
+    KIND_REQUEST = 4;
+  }
+  string id = 1;
+  Kind kind = 2;
+  string route = 3;
+  bytes payload = 4;
+  optional string caused_by = 5;
+}
+
+message Result {
+  string request_id = 1;
+  oneof outcome {
+    Decision decision = 2;
+    Failure failure = 3;
+  }
+}
+
+message Decision {
+  optional bytes next_state = 1;
+  optional bytes reply = 2;
+  repeated Effect effects = 3;
+}
+
+message Effect {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_SEND = 1;
+    KIND_SCHEDULE = 2;
+    KIND_INFER = 3;
+    KIND_TOOL = 4;
+    KIND_BUILD = 5;
+    KIND_PROPOSE_RELEASE = 6;
+    KIND_START_SERVICE = 7;
+  }
+  Kind kind = 1;
+  string binding = 2;
+  bytes payload = 3;
+}
+
+enum Failure {
+  FAILURE_UNSPECIFIED = 0;
+  FAILURE_MALFORMED = 1;
+  FAILURE_UNSUPPORTED = 2;
+  FAILURE_TEMPORARY = 3;
+  FAILURE_LIMIT = 4;
+  FAILURE_INVALID_ARTIFACT = 5;
+  FAILURE_TRAP = 6;
+}

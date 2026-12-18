@@ -1,0 +1,288 @@
+package moltbunker:runtime@0.2.0;
+
+/// Version 0.2 adds saved values, files, web requests, timers and model calls.
+/// A guest still has no imports and can't reach anything by itself. It returns
+/// a step: either its final decision, or a pause that asks for more. The daemon
+/// checks every ask against the owner's grants, does the work, then calls the
+/// same handler again with the answers. Each call starts with fresh memory.
+/// Limits and rules: protocol/agent-interface.md
+interface handler {
+    type bytes = list<u8>;
+
+    // ---------- what wakes an agent ----------
+
+    record event {
+        // The same for every step of one event.
+        id: string,
+        // Unix milliseconds when the event was accepted. Guests have no clock.
+        now: u64,
+        // 32 random bytes, the same for every step. The node can see them, so
+        // never derive a key from them.
+        seed: bytes,
+        trigger: trigger,
+    }
+
+    variant trigger {
+        request(request),
+        message(message),
+        timer(timer-fired),
+        completion(completion),
+    }
+
+    record header {
+        name: string,
+        value: string,
+    }
+
+    enum method {
+        get,
+        head,
+        post,
+        put,
+        patch,
+        delete,
+    }
+
+    // Someone is waiting for a reply.
+    record request {
+        route: string,
+        payload: bytes,
+        // Present when the request came through a web address.
+        web: option<web-details>,
+    }
+
+    record web-details {
+        method: method,
+        query: string,
+        headers: list<header>,
+    }
+
+    record message {
+        // Checked by the daemon. A guest can trust it.
+        sender: string,
+        route: string,
+        payload: bytes,
+    }
+
+    record timer-fired {
+        name: string,
+        due: u64,
+        payload: bytes,
+    }
+
+    record completion {
+        // The operation ID of an earlier command.
+        caused-by: string,
+        outcome: result<bytes, trouble>,
+    }
+
+    // ---------- asks: answered before the next step ----------
+
+    variant ask {
+        get-value(string),
+        list-values(listing),
+        read-file(file-range),
+        list-files(listing),
+        // Parks part of a new file. Nobody can read it until put-file names it.
+        // Parts that no decision uses are thrown away.
+        stage-part(bytes),
+        fetch(web-request),
+        infer(model-request),
+    }
+
+    record listing {
+        prefix: string,
+        // Continue after this name. Empty starts at the beginning.
+        after: string,
+        limit: u32,
+    }
+
+    record file-range {
+        name: string,
+        offset: u64,
+        length: u32,
+    }
+
+    record web-request {
+        // The name of a site the owner allowed, never a web address.
+        site: string,
+        method: method,
+        // Starts with a slash. May include a query.
+        path: string,
+        headers: list<header>,
+        body: bytes,
+        max-bytes: u32,
+    }
+
+    enum role {
+        instructions,
+        user,
+        agent,
+    }
+
+    record turn {
+        role: role,
+        text: string,
+    }
+
+    record model-request {
+        // The name of a model the owner allowed.
+        model: string,
+        turns: list<turn>,
+        max-output-tokens: u32,
+    }
+
+    variant answer {
+        // The value and its number. The number grows with every save.
+        value(saved-value),
+        entries(entries),
+        data(bytes),
+        part(string),
+        web(web-answer),
+        model(model-answer),
+        trouble(trouble),
+    }
+
+    record saved-value {
+        data: bytes,
+        number: u64,
+    }
+
+    record entry {
+        name: string,
+        size: u64,
+        readers: readers,
+    }
+
+    record entries {
+        items: list<entry>,
+        more: bool,
+    }
+
+    record web-answer {
+        status: u16,
+        headers: list<header>,
+        body: bytes,
+    }
+
+    record model-answer {
+        text: string,
+        input-tokens: u32,
+        output-tokens: u32,
+        // The model stopped because it reached max-output-tokens.
+        cut-short: bool,
+    }
+
+    enum trouble {
+        not-found,
+        // Only the owner's devices can open this.
+        sealed,
+        too-large,
+        // This step's answers are full. Ask again in the next step.
+        no-room,
+        // The owner or the tier set a limit, and it is used up.
+        over-limit,
+        // The site or model said no, or tried to send us somewhere else.
+        refused,
+        unreachable,
+        // It may have happened. The daemon never sends it twice.
+        uncertain,
+    }
+
+    // ---------- actions: all of them happen, or none ----------
+
+    enum readers {
+        owner,
+        anyone,
+    }
+
+    variant action {
+        put-value(value-write),
+        delete-value(string),
+        put-file(file-write),
+        delete-file(string),
+        set-timer(timer),
+        cancel-timer(string),
+        send(command),
+        tool(command),
+        build(command),
+        propose-release(command),
+        start-service(command),
+    }
+
+    record value-write {
+        key: string,
+        data: bytes,
+        readers: readers,
+    }
+
+    record file-write {
+        name: string,
+        media-type: string,
+        // Part names from stage-part answers of this event, in order.
+        parts: list<string>,
+        readers: readers,
+    }
+
+    // Setting a timer with a name in use replaces it.
+    record timer {
+        name: string,
+        delay-seconds: u32,
+        repeat-seconds: option<u32>,
+        payload: bytes,
+    }
+
+    // The binding is a name the owner allowed. Results arrive as a completion.
+    record command {
+        binding: string,
+        payload: bytes,
+    }
+
+    record web-reply {
+        status: u16,
+        headers: list<header>,
+    }
+
+    record reply {
+        payload: bytes,
+        web: option<web-reply>,
+    }
+
+    // ---------- steps ----------
+
+    record pause {
+        asks: list<ask>,
+        // Returned unchanged in the next step. Use it to remember progress.
+        memo: bytes,
+    }
+
+    record decision {
+        reply: option<reply>,
+        actions: list<action>,
+    }
+
+    variant step {
+        pause(pause),
+        done(decision),
+    }
+
+    record progress {
+        // 0 for the first step.
+        step: u32,
+        memo: bytes,
+        // One answer for each ask, in the same order. Empty in the first step.
+        answers: list<answer>,
+    }
+
+    enum failure {
+        malformed,
+        unsupported,
+        temporary,
+    }
+
+    handle: func(input: event, so-far: progress) -> result<step, failure>;
+}
+
+world agent {
+    export handler;
+}

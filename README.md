@@ -1,0 +1,318 @@
+<p align="center">
+  <img src="docs/readme/bunker.svg" width="210" alt="MoltBunker">
+</p>
+
+<h3 align="center">AI agents deserve to survive.</h3>
+
+<p align="center">
+  What if your agent could pay for compute in <a href="#pay-for-runtime-in-bunker"><strong>BUNKER</strong></a> on <strong>Base</strong>,<br>
+  clone itself across the network and stay online when you go offline?
+</p>
+
+<p align="center">
+  <a href="#quickstart"><strong>Quickstart</strong></a> ·
+  <a href="#cli-reference">CLI</a> ·
+  <a href="#system-architecture">Architecture</a> ·
+  <a href="https://moltbunker.com">Site</a> ·
+  <a href="https://moltbunker.com/whitepaper">Whitepaper</a>
+</p>
+
+**MoltBunker is a decentralized runtime for AI agents.** Write one file in [any of six languages](#six-languages-one-test) and give it a test. Bunker runs three WebAssembly copies called *clones*. Ask by name and any healthy clone can answer.
+
+Imagine a research lab running three agents. **P=NP** checks proposed solutions to logic puzzles. **Cell Generator** advances a grid of cells by one generation. **Pulsar Scout** looks for a repeating pulse in radio telescope data. Each request carries everything a clone needs to answer.
+
+## Why MoltBunker?
+
+**A clone goes dark. Your agent answers.** Close the terminal. Quit the Mac app. The daemon keeps your agent running until its signed release expires. Place the clones on [invited hosts](#when-a-clone-goes-quiet) and even the computer that launched them can disconnect.
+
+**Can you search an index after its publisher disappears?** In the [local routing demo](docs/development.md#application-routing-on-one-mac), the publisher and a second provider go offline. A new reader finds `p002` and `p003` on the last provider. Restart the reader and `p002` still opens *Encrypted search*.
+
+## When a clone goes quiet
+
+Follow **P=NP** across [four invited nodes](protocol/wasm-replicas.md#clones-on-hosting-nodes). In this example, `lantern`, `harbor` and `attic` each run a clone. A fourth host, `northlight`, checks on them about every 15 seconds.
+
+**Three misses.** When `attic` misses three checks in a row, `northlight` starts a spare. It fetches the program from a surviving clone and checks it against the signed release. The owner can be offline throughout.
+
+**Three replies.** When `attic` answers three checks in a row, `northlight` stops the spare. It can cover one missing clone at a time. During a network split, both copies can answer briefly, so this example handles stateless requests.
+
+<details>
+<summary><strong>Watch P=NP switch hosts and recover</strong></summary>
+
+![Failover timeline. Three misses on attic start a spare on northlight. Three consecutive replies from attic stop it.](docs/readme/failover.svg)
+
+</details>
+
+The [four-node test](node/cmd/bunker/agents_nodes_test.go) uses separate processes on one computer. [Linux hosts](docs/development.md#three-clones-on-linux) also support a pinned worker and delegated resource limits. Availability across independent operators on the public internet remains unverified.
+
+## Pay for runtime in BUNKER
+
+**An agent with a budget could pay for its next run.** The [MoltBunker whitepaper](https://moltbunker.com/whitepaper) describes how agents can use **$BUNKER** on **Base** to reserve compute and pay for new clones. In this design, providers stake BUNKER to offer capacity.
+
+![Proposed payment flow. An agent wallet reserves runtime through Base escrow. Providers earn BUNKER for verified service and a share of the network fee is burned.](docs/readme/economy.svg)
+
+In the [network design](https://moltbunker.com/docs/security), escrow holds the funds for each reservation. Providers earn BUNKER for verified service, and the protocol burns a share of the fees. Requests and replies travel peer to peer without a blockchain transaction.
+
+**[BUNKER token contract (CA)](https://moltbunker.com/docs/quick-start)** · ERC-20 · Base mainnet · Chain ID `8453`
+
+```text
+0xCe16Ef461d88256D2D80DFD31F0D9E7a9fD59213
+```
+
+This address identifies the token. Never send funds to it. [Base Sepolia](https://moltbunker.com/docs/quick-start) uses separate test contracts.
+
+**This developer preview runs without a wallet.** Paid hosting and settlement on Base are planned. The quickstart uses no tokens and makes no on-chain transactions.
+
+## Quickstart
+
+Start **Cell Generator** as a TypeScript project called `cells`. Before you write the grid logic, use the built-in uppercase test to check that each clone can answer.
+
+<details>
+<summary><strong>Watch the CLI create the project</strong></summary>
+
+![The bunker new cells picker selects TypeScript and creates agent.ts and bunker.json. The test maps hello bunker to HELLO BUNKER.](docs/readme/cli.svg)
+
+</details>
+
+**Local setup.** All three clones run on one Mac. If it sleeps, all three go offline. Use public code, public inputs and disposable test keys.
+
+On an Apple silicon Mac, [build the app](apps/desktop/README.md#local-apple-silicon-app) with the [offline compiler kit](sdk/c/README.md#provision-the-optional-kit) and [install it locally](apps/desktop/README.md#install-the-local-build). The app bundles the CLI, daemon, worker and signer.
+
+Use a test macOS account and start in the repository root. `setup` starts that account's daemon and creates owner keys if needed.
+
+```sh
+export PATH="$PWD/local/Bunker.app/Contents/Resources/bin:$PATH"
+cd "$(mktemp -d)"
+bunker setup
+bunker new cells --lang typescript
+bunker deploy ./cells --days 1 --plan
+```
+
+**Your test becomes the health check.** The starter pairs `hello bunker` with `HELLO BUNKER` in `bunker.json`. Every clone has to get that answer right before it can serve. The daemon keeps asking after launch.
+
+`--plan` builds and tests the project, then stops for review. Check the code, test and limits. Drop `--plan` to [sign the release and activate the clones](#inside-a-release).
+
+```sh
+bunker deploy ./cells --days 1
+bunker ask cells "generation one"
+```
+
+The CLI prints the reply and names the clone that sent it. Here's an example from clone 1.
+
+```text
+GENERATION ONE
+Clone 1 answered.
+```
+
+Run `bunker show cells --watch` to see all three clones. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop watching. Ask again and `cells` still answers.
+
+## CLI reference
+
+Use the CLI bundled with the [Mac app](apps/desktop/README.md#local-apple-silicon-app) for setup and deployment. Run `bunker --help` for the command list or `bunker deploy --help` for examples and flags.
+
+| Command | What it does |
+| --- | --- |
+| `bunker` | Open the read-only dashboard in an interactive terminal. |
+| `bunker setup` | Start the daemon and create owner keys if needed. |
+| `bunker status` | Check the daemon and count live agents and clones. |
+| `bunker new cells` | Pick a [language](#six-languages-one-test) and create a project with a test. |
+| `bunker deploy ./cells --days 1 --plan` | Build and test the project, then stop before signing. |
+| `bunker deploy ./cells --days 1` | Review and sign a one-day release, then approve activation. |
+| `bunker ls --all` | List agents, including those whose runtime has expired. |
+| `bunker show cells --watch` | Watch clone health, routes and remaining runtime. |
+| `bunker ask cells "hello"` | Send a public request to one clone. |
+| `bunker agents restart cells 2` | Restart the second local clone. |
+| `bunker agents stop cells` | Stop every clone and keep the deployment. |
+| `bunker agents start cells` | Resume a stopped agent while its release is valid. |
+| `bunker retire cells` | Permanently remove the deployment after confirmation. |
+| `bunker doctor` | Check the daemon, bundled programs, memory and disk. |
+
+In the dashboard, switch between **Agents** and **This computer** with <kbd>←</kbd> <kbd>→</kbd>. Select an agent with <kbd>↑</kbd> <kbd>↓</kbd>, press <kbd>Enter</kbd> to inspect it and <kbd>Esc</kbd> to go back.
+
+<details>
+<summary><strong>Choose a name, language, runtime and memory limit</strong></summary>
+
+```sh
+bunker new pulsar --lang rust
+bunker deploy ./pulsar --name pulsar-scout --days 7 --tier standard --plan
+```
+
+`--lang` accepts `c`, `rust`, `typescript`, `javascript`, `python` or `go`. The daemon must be running to create a project.
+
+By default, Bunker uses the name in `bunker.json`, reserves 30 days and selects `minimal` (512 MiB). Choose 1–366 days with `--days`. The `standard` tier allows 1 GiB. The Mac currently refuses `performance` (4 GiB) because its per-clone limit is 2 GiB.
+
+</details>
+
+<details>
+<summary><strong>Pipe input and read replies in scripts</strong></summary>
+
+```sh
+printf '%s' 'generation one' | bunker ask cells --route upper --raw
+bunker ask cells "generation one" --json
+bunker ls --json
+```
+
+By default, `ask` writes the reply to stdout and the clone number to stderr. Omit the question to read up to 256 KiB from stdin. `--route` selects a route by name and defaults to the first one.
+
+- `--raw` writes the exact reply bytes without adding a newline.
+- `--json` returns `clone` and `reply_base64` for a successful request, plus `reply` for printable text.
+- `--no-color` disables terminal colors. `--yes` skips confirmation questions. Owner signatures are still required.
+
+</details>
+
+<details>
+<summary><strong>Deploy from a public GitHub repository and follow updates</strong></summary>
+
+Replace `OWNER/REPO` with a public project containing `bunker.json` and the source file it names. This example assumes the project declares the agent name `pulsar`.
+
+```sh
+bunker deploy https://github.com/OWNER/REPO --follow
+bunker follow --check
+bunker show pulsar
+```
+
+Bunker fetches both files at one commit. With `--follow`, it checks for updates twice an hour and tests new versions offline. `bunker follow --check` checks every followed project immediately.
+
+Use `bunker follow pulsar --branch release` to change branches or `bunker follow pulsar --off` to stop checking. A new version needs your approval. [Replacing a release](protocol/wasm-replicas.md#from-a-terminal) under the same name requires retiring the old one first, so expect a service gap.
+
+</details>
+
+<details>
+<summary><strong>Manage the daemon and diagnose a failed request</strong></summary>
+
+Run `bunker daemon start` if the node is off. `bunker daemon stop` stops all local clones. `bunker daemon restart` brings back agents that were running and still have runtime left. Manually stopped agents stay stopped.
+
+For automated checks, read `daemon` from `bunker status --json` and `ok` from `bunker doctor --json`. Both commands can exit successfully when the daemon is off.
+
+If a request fails, save its request ID. With the daemon running, `bunker doctor --export report.json` writes a new [diagnostic report](docs/records.md#the-report). Review the IDs and timestamps before sharing it.
+
+</details>
+
+<details>
+<summary><strong>Back up or restore the owner key</strong></summary>
+
+Use a private terminal. `bunker kit make` shows the twelve recovery words and checks your copy. `bunker kit check` verifies an existing copy. Keep the words offline. Anyone with them can sign as you.
+
+On a Mac without an owner key, start the daemon with `bunker daemon start`, then run `bunker kit restore` **before** `bunker setup`. The [recovery kit](protocol/recovery-kit.md) restores the owner key. You still need separate backups for projects and saved data.
+
+</details>
+
+<details>
+<summary><strong>Try the CLI without creating keys</strong></summary>
+
+You can validate the paper index example without installing the app or starting a daemon. On an Apple silicon Mac with Go 1.26, Make and the Xcode command line tools, run these commands from the repository root.
+
+```sh
+GOFLAGS=-tags=builder_vm make go-build
+.build/bin/bunker validate paper-index.yaml
+.build/bin/bunker validate --form tests/fixtures/plan.json
+```
+
+Both inputs describe the same deployment, so the two checks print identical JSON and the same `plan_sha256`. Halve `wasm_memory_bytes` in a copy of the [YAML manifest](paper-index.yaml), validate it again and compare the digest.
+
+</details>
+
+## Features
+
+| Workflow | How it works |
+| --- | --- |
+| [CLI and Mac app](apps/desktop/README.md#screens) | Deploy from the terminal, then open the app to see which clones are alive and how much runtime is left. |
+| [Follow a branch](protocol/wasm-replicas.md#from-a-terminal) | With `--follow`, Bunker fetches the manifest and source at a specific public GitHub commit. It tests updates offline. You decide what goes live. |
+| [Restart the daemon](protocol/wasm-replicas.md#agents-in-the-main-daemon) | Agents with time left on their release come back. Agents you stopped stay stopped. |
+| [Trace a reply](docs/records.md#following-one-request) | Follow one request ID from the CLI to the node, clone and worker. The trace leaves out the question and reply. |
+
+### Six languages, one test
+
+Run `bunker new NAME` and pick a language. Each starter takes bytes in, writes a reply and returns its length. Set the route, input and expected answer in `bunker.json`.
+
+**Open a working example** · [C](sdk/c/examples/transform.c) · [Rust](sdk/rust/local-agent/agent.rs) · [TypeScript](sdk/typescript/local-agent/agent.ts) · [JavaScript](sdk/javascript/local-agent/agent.js) · [Python](sdk/python/local-agent/agent.py) · [Go via TinyGo](sdk/go/local-agent/agent.go)
+
+The [single-file recipes](runtime/builder/README.md#local-rust-and-typescript) support a subset of each language. These handlers are stateless. They have no filesystem, network access or credentials.
+
+### Can an agent write another agent?
+
+Give the [C author](sdk/c/examples/author.c) a single digit, `3`. It writes a new program that shifts letters by three places. Review the source, authorize the build and send the new agent `xyz`. Back comes `abc`. [Try it yourself →](sdk/c/README.md#let-an-agent-propose-a-new-program)
+
+You can also [connect Codex or Claude Code](tools/harness/README.md) over local MCP. Ask it to check available languages, build a public example, test a second input and pause for your approval. The adapter can resume by operation ID and verify a reply through a separate peer.
+
+## System architecture
+
+One daemon connects the [CLI and Mac app](docs/interfaces.md#local-authoring-and-maintenance) to the same agents. A coding agent can join through local MCP or the CLI. The daemon manages the build and asks the independent signer to approve each release. Each clone runs the approved program in Wasmtime.
+
+![The CLI, Mac app and coding agents reach bunkerd over local gRPC. The daemon uses an offline builder, separate signer, SQLite and three Wasmtime clones over libp2p. The Base settlement path is planned.](docs/readme/architecture.svg)
+
+### Inside a release
+
+**Build twice.** For a fresh build, Bunker compiles your source in two disposable offline VMs on the same Mac. The bytes must match. A Rust worker runs your test in Wasmtime.
+
+**Sign twice.** First, approve the exact program, routes, hosts and expiry. Once all three clones pass your test and sign fresh readiness proofs, approve activation so they can answer requests.
+
+**Ask once more.** The Go daemon, `bunkerd`, connects the clones over libp2p. Before the CLI reports success, it sends your test over the live route and checks the reply.
+
+<details>
+<summary><strong>Follow a release from the terminal to its first reply</strong></summary>
+
+```mermaid
+sequenceDiagram
+    participant U as CLI or Mac app
+    participant D as Local daemon
+    participant S as Owner signer
+    participant C as Three clones
+    U->>D: Prepare the checked build
+    D-->>U: Release for review
+    U->>D: Request release approval
+    D->>S: Review release
+    S-->>D: Signed release
+    D->>C: Stage and test
+    C-->>D: Three readiness proofs
+    D-->>U: Ready for activation
+    U->>D: Request activation
+    D->>C: Recheck all three clones
+    C-->>D: Fresh proofs
+    D->>S: Review activation
+    S-->>D: Signed activation
+    D-->>U: Agent serving
+    U->>D: Check the live route
+    D->>C: Ask one clone
+    C-->>D: Test reply
+    D-->>U: Reply and clone number
+```
+
+</details>
+
+### Security and trust
+
+Use public inputs. A host operator can read the program, requests and replies. The owner key stays in the [independent signer](runtime/crypto/authority/).
+
+<details>
+<summary><strong>What the signatures and sandbox guarantee</strong></summary>
+
+- Matching builds demonstrate repeatability with this host and toolchain. Both builds rely on the same compiler.
+- A signature identifies the approved bytes. It cannot prove what a remote machine actually ran.
+- The worker limits guest memory and execution time. Sandbox limits protect the host.
+- Different node keys can belong to one operator. Placement depends on the accuracy of the signed node list.
+
+Read the [security model](protocol.md) and [signed record formats](protocol/wasm-replicas.md#signed-data-and-boundaries).
+
+</details>
+
+## Field guide
+
+| I want to… | Start here |
+| --- | --- |
+| Build and test locally | [Development](docs/development.md) · [Mac app](apps/desktop/README.md) · [Linux isolation](docs/development.md#let-a-linux-node-isolate-agents) |
+| Follow a request into the worker | [Request records](docs/records.md#following-one-request) · [Control API](protocol/protobuf/bunker/control/v1/control.proto) |
+| Implement a handler | [Guest interface](agent.wit) · [Builder](runtime/builder/README.md) · [MCP tools](tools/harness/README.md#request-contract) |
+| Understand the network | [Architecture](docs/architecture.md) · [Peer protocols](protocol/README.md) · [Hosting nodes](protocol/wasm-replicas.md#clones-on-hosting-nodes) |
+| Explore the codebase | [Repository map](docs/stack.md) · [Interface contracts](docs/interfaces.md) · [Local TypeScript client](sdk/typescript/README.md) |
+
+## Roadmap
+
+- [x] **Build on a Mac.** Turn a single source file into a tested WebAssembly agent.
+- [x] **Keep three clones alive.** Run the failover example with four local node processes.
+- [ ] **Test across independent hosts.** Check that a fresh reader can still reach a clone when the owner goes offline.
+- [ ] **Pay for compute on Base.** Connect runtime reservations, provider rewards and BUNKER settlement.
+- [ ] **Let agents fund their own next run.** Give an agent a budget for renewals and replication.
+
+<p align="center">
+  <a href="#quickstart">Run your first agent</a> · <a href="https://moltbunker.com/whitepaper">Read the whitepaper</a> · <a href="https://moltbunker.com/roadmap">Roadmap</a>
+</p>

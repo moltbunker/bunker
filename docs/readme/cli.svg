@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="448" viewBox="0 0 1120 448" role="img" aria-labelledby="title description">
+  <title id="title">Create a TypeScript agent with bunker new cells</title>
+  <desc id="description">The terminal picker moves from C to Rust to TypeScript. Enter creates agent.ts and bunker.json. The generated test expects HELLO BUNKER for the input hello bunker.</desc>
+  <defs>
+    <clipPath id="typing"><rect class="reveal" x="76" y="27" width="242" height="37"/></clipPath>
+  </defs>
+  <style>
+    text { font-family: Menlo, Consolas, monospace; font-size: 20px; fill: #f4f4f4 }
+    .command, .prompt { font-size: 25px; font-weight: bold }
+    .prompt, .soft, .menu .option, .json text { fill: #a3a3a8 }
+    .hot { fill: #fa342d; font-weight: bold }
+    .strong, .test { font-weight: bold }
+    .str, .test { fill: #f4f4f4 }
+    .answer { fill: #fa342d }
+    .cursor { fill: #fa342d }
+    .menu, .typing-cursor { opacity: 0 }
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal { animation: typing 10s -1.8s linear infinite }
+      .typing-cursor { animation: advance 10s -1.8s linear infinite }
+      .cursor { animation: blink .84s steps(1) infinite }
+      .menu { animation: menu 10s -1.8s linear infinite }
+      .sel1 { animation: c 10s -1.8s steps(1) infinite }
+      .sel2 { animation: rust 10s -1.8s steps(1) infinite }
+      .sel3 { animation: ts 10s -1.8s steps(1) infinite }
+      .down { animation: down 10s -1.8s linear infinite }
+      .enter { animation: enter 10s -1.8s linear infinite }
+      .done { animation: done 10s -1.8s linear infinite }
+      .answer { animation: highlight 10s -1.8s linear infinite }
+      @keyframes typing {
+        0% { width: 0; animation-timing-function: steps(16,end) }
+        14%, 100% { width: 242px }
+      }
+      @keyframes advance {
+        0% { opacity: 1; transform: translateX(0); animation-timing-function: steps(16,end) }
+        14%, 15% { opacity: 1; transform: translateX(242px) }
+        16%, 100% { opacity: 0; transform: translateX(242px) }
+      }
+      @keyframes blink { 0% { opacity: 1 } 55% { opacity: 0 } }
+      @keyframes menu { 0%, 15%, 50%, 100% { opacity: 0 } 17%, 48% { opacity: 1 } }
+      @keyframes c { 0% { opacity: 1 } 26% { opacity: 0 } }
+      @keyframes rust { 0%, 35% { opacity: 0 } 26% { opacity: 1 } }
+      @keyframes ts { 0% { opacity: 0 } 35% { opacity: 1 } }
+      @keyframes down { 0%, 24%, 32%, 41%, 100% { fill: #a3a3a8 } 26%, 30%, 35%, 39% { fill: #e8353a } }
+      @keyframes enter { 0%, 43%, 50%, 100% { fill: #a3a3a8 } 45%, 48% { fill: #e8353a } }
+      @keyframes done { 0%, 50%, 100% { opacity: 0 } 53%, 97% { opacity: 1 } }
+      @keyframes highlight { 0%, 55%, 98%, 100% { fill: #f4f4f4 } 62%, 92% { fill: #fa342d } }
+    }
+  </style>
+  <rect width="1120" height="448" fill="#000"/>
+  <text class="prompt" x="46" y="54">$</text>
+  <text class="command" x="76" y="54" textLength="240" lengthAdjust="spacingAndGlyphs" clip-path="url(#typing)">bunker new cells</text>
+  <g class="typing-cursor"><rect class="cursor" x="78" y="34" width="14" height="25"/></g>
+  <g class="menu">
+    <text class="strong" x="46" y="108">Which language?</text>
+    <text class="option" x="70" y="153">○ C</text>
+    <text class="option" x="70" y="186">○ Rust</text>
+    <text class="option" x="70" y="219">○ TypeScript</text>
+    <text class="option" x="70" y="252">○ JavaScript</text>
+    <text class="option" x="70" y="285">○ Python</text>
+    <text class="option" x="70" y="318">○ Go, built with TinyGo</text>
+    <g class="sel1">
+      <rect x="66" y="130" width="180" height="31" fill="#000"/>
+      <text class="hot" x="70" y="153">● C</text>
+    </g>
+    <g class="sel2">
+      <rect x="66" y="163" width="180" height="31" fill="#000"/>
+      <text class="hot" x="70" y="186">● Rust</text>
+    </g>
+    <g class="sel3">
+      <rect x="66" y="196" width="180" height="31" fill="#000"/>
+      <text class="hot" x="70" y="219">● TypeScript</text>
+    </g>
+    <text class="soft" x="70" y="383" xml:space="preserve">↑<tspan class="down">↓</tspan> move   <tspan class="enter">enter</tspan> choose   esc cancel</text>
+  </g>
+  <g class="done">
+    <text class="strong" x="46" y="108">Made cells, a small agent in TypeScript.</text>
+    <text x="70" y="177">agent.ts<tspan class="soft" x="226">the agent. It answers in capital letters</tspan></text>
+    <text x="70" y="213">bunker.json<tspan class="soft" x="226">its name and the test it must pass</tspan></text>
+    <text x="46" y="282"><tspan class="soft">Next:&#160;</tspan><tspan class="hot">bunker</tspan> deploy ./cells</text>
+    <text class="prompt" x="46" y="383">$</text>
+    <rect class="cursor" x="76" y="363" width="14" height="25"/>
+  </g>
+  <text class="prompt" x="732" y="54">$</text>
+  <text class="command" x="762" y="54">cat cells/bunker.json</text>
+  <g class="json">
+    <text x="732" y="108">{</text>
+    <text x="756" y="141">"name": <tspan class="str">"cells"</tspan>,</text>
+    <text x="756" y="174">"language": <tspan class="str">"typescript"</tspan>,</text>
+    <text x="756" y="207">"source": <tspan class="str">"agent.ts"</tspan>,</text>
+    <text x="756" y="240">"test": {</text>
+    <text x="780" y="273">"route": <tspan class="str">"upper"</tspan>,</text>
+    <text x="780" y="306">"input": <tspan class="test">"hello bunker"</tspan>,</text>
+    <text x="780" y="339">"reply": <tspan class="test answer">"HELLO BUNKER"</tspan></text>
+    <text x="756" y="372">}</text>
+    <text x="732" y="405">}</text>
+  </g>
+</svg>

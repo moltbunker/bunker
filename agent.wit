@@ -1,0 +1,67 @@
+package moltbunker:runtime@0.1.0;
+
+/// Go bounds the invocation and sends it to the isolated Rust worker.
+/// Wasmtime calls this interface. The Go broker validates the full decision.
+/// Neither the Electron client nor a guest can grant permissions.
+interface handler {
+    type bytes = list<u8>;
+
+    enum event-kind {
+        message,
+        timer,
+        completion,
+        request,
+    }
+
+    record event {
+        id: string,
+        kind: event-kind,
+        route: string,
+        payload: bytes,
+        // Set by the broker for a completion, absent on other events.
+        caused-by: option<string>,
+    }
+
+    record snapshot {
+        revision: u64,
+        data: bytes,
+    }
+
+    // References resolve only within a pre-authorized invocation.
+    record command {
+        binding: string,
+        payload: bytes,
+    }
+
+    // Asynchronous requests. The broker supplies operation IDs and limits.
+    variant effect {
+        send(command),
+        schedule(command),
+        infer(command),
+        tool(command),
+        build(command),
+        propose-release(command),
+        start-service(command),
+    }
+
+    record decision {
+        // None leaves state unchanged. Stateless handlers must return None.
+        // Some(empty bytes) is a write and must survive the IPC round trip.
+        next-state: option<bytes>,
+        // Some(empty bytes) is distinct from no reply on the bound route.
+        reply: option<bytes>,
+        effects: list<effect>,
+    }
+
+    enum failure {
+        malformed,
+        unsupported,
+        temporary,
+    }
+
+    handle: func(input: event, current: snapshot) -> result<decision, failure>;
+}
+
+world agent {
+    export handler;
+}
