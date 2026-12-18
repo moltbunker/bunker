@@ -313,6 +313,12 @@ Read the [security model](protocol.md) and [signed record formats](protocol/wasm
 - [ ] **Pay for compute on Base.** Connect runtime reservations, provider rewards and BUNKER settlement.
 - [ ] **Let agents fund their own next run.** Give an agent a budget for renewals and replication.
 
+## License
+
+[MIT License](LICENSE) · Copyright © 2026 MoltBunker
+
+**This preview is experimental.** Use test keys and public data. Keep independent backups and keep real funds out of tests. Service availability and data recovery are not guaranteed.
+
 <p align="center">
   <a href="#quickstart">Run your first agent</a> · <a href="https://moltbunker.com/whitepaper">Read the whitepaper</a> · <a href="https://moltbunker.com/roadmap">Roadmap</a>
 </p>
