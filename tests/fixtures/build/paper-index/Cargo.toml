@@ -1,0 +1,30 @@
+[workspace]
+members = [
+    "sdk/rust",
+    "sdk/rust/paper-index",
+]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+publish = false
+
+[workspace.dependencies]
+wit-parser = { version = "=0.261.0", default-features = false, features = ["std"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.guest]
+inherits = "release"
+opt-level = "s"
+codegen-units = 1
+lto = true
+strip = "symbols"
+panic = "abort"

@@ -1,0 +1,8 @@
+version = 1
+
+[limits]
+max_jobs = 2
+memory_bytes = 268435456
+storage_bytes = 1073741824
+traffic_bytes_per_second = 1048576
+shutdown_ms = 5000

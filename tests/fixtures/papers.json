@@ -1,0 +1,9 @@
+[
+  {"route":"search","input":"search","reply":"p002\np003"},
+  {"route":"search","input":"  AGENT ","reply":"p001\np003"},
+  {"route":"search","input":"absent","reply":""},
+  {"route":"search","input":"","reply":""},
+  {"route":"document","input":"p002","reply":"Encrypted search"},
+  {"route":"document","input":"p999","failure":"unsupported"},
+  {"route":"unknown","input":"p001","failure":"unsupported"}
+]

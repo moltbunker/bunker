@@ -1,0 +1,77 @@
+{
+  "api": "moltbunker/v1alpha1",
+  "name": "paper-index",
+  "interface": "moltbunker:runtime/agent@0.1.0",
+  "build": {
+    "source": "./paper-index",
+    "recipe": "rust-component-v1",
+    "visibility": "public",
+    "artifact": "wasm-component",
+    "required_checks": [
+      "interface",
+      "imports",
+      "resource-limits",
+      "fixture-queries",
+      "secret-scan"
+    ]
+  },
+  "network": {
+    "alias": "research",
+    "membership": "open-read",
+    "protocol": "/research/paper-index/1",
+    "public_routes": [
+      "search",
+      "document"
+    ],
+    "https": "disabled"
+  },
+  "service": {
+    "role": "stateless",
+    "input": "public-index-v1",
+    "capabilities": [],
+    "limits": {
+      "input_bytes": "262144",
+      "state_bytes": "0",
+      "reply_bytes": "65536",
+      "effects_per_event": "0",
+      "wasm_memory_bytes": "67108864",
+      "fuel_per_event": "10000000",
+      "wall_ms": "1000",
+      "parallel_events": "2"
+    }
+  },
+  "placement": {
+    "desired_instances": "3",
+    "local_if_available": "1",
+    "remote_if_available": "2",
+    "minimum_ready": "2",
+    "remote_storage_copies": "2",
+    "provider_class": "interruptible",
+    "duration_seconds": "28800",
+    "max_spend_microunits": "0"
+  },
+  "offline": {
+    "public_queries": "serve-pinned-release",
+    "private_submissions": "queue-ciphertext",
+    "private_processing": "wait-for-owner",
+    "privileged_changes": "wait-for-owner",
+    "after_expiry": "stop-serving"
+  },
+  "author": {
+    "policy": "research-maintainer",
+    "requestable_effects": [
+      "build",
+      "propose-release",
+      "start-service"
+    ],
+    "publish_target": "research/paper-index",
+    "max_builds_per_revision": "2",
+    "approval": "delegated-within-policy",
+    "changes_requiring_new_grant": [
+      "new-capability",
+      "new-destination",
+      "new-data-class",
+      "increased-budget"
+    ]
+  }
+}
