@@ -1,0 +1,4 @@
+/* Words for a screen reader where the screen shows only the unknown mark. */
+.v2.screen .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+/* The place of the code to scan while there is no address to draw. */
+.v2.screen .qr.none { background: var(--quiet) }

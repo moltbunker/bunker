@@ -1,0 +1,103 @@
+/* Outside the views layer on purpose: these screens restyle the shared buttons
+   and headings, and a layered rule would lose to them. */
+/* Version 2 screens: the list, one agent and the way in. No lines and no
+   boxes around sections. */
+.fleet-page { min-width: 0 }
+.fleet-page .head, .sky .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding: 26px 28px 0 }
+.sky .head { padding: 0 }
+.node-console .fleet-page h1 { margin: 0; font-size: 31px; line-height: 38px; overflow-wrap: anywhere }
+.node-console .head p { margin: 6px 0 0; max-width: 66ch; color: var(--soft); font-size: 14px; line-height: 21px }
+.node-console .sky .head p { color: var(--sky-soft) }
+.head .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; padding-top: 4px }
+.fleet-page .body { padding: 20px 28px 28px }
+.fleet-page .wasm-notices { padding: 0 28px }
+.fleet-page .wasm-notices:not(:empty) .wasm-notice { margin: 16px 0 0 }
+.node-console .wasm-notice[role="alert"] button { margin-left: 10px; height: 26px }
+.cols { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 56px }
+.cols > * { min-width: 0 }
+.node-console .cols h2 { margin: 0 }
+.cols .wasm-list-heading { margin-top: 0 }
+.cols .wasm-summary { display: grid; gap: 12px; margin: 10px 0 6px }
+.cols .wasm-summary dt { color: var(--soft); font-size: 12px }
+.soft { color: var(--soft) }
+
+.st { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 500 }
+.st svg { width: 15px; height: 15px; stroke-width: 1.75; flex: none }
+.st.live { color: var(--live) }
+.st.move { color: var(--move-text) }
+.st.stop { color: var(--stop) }
+.st.off { color: var(--soft) }
+
+.agent-rows { margin: 0; padding: 0; list-style: none }
+.node-console .agent { display: grid; grid-template-columns: 240px minmax(0,1fr) 110px 172px; gap: 24px; align-items: center; width: calc(100% + 28px); height: auto; margin: 0 -14px; padding: 16px 14px; border-radius: var(--r-panel); background: none; box-shadow: none; text-align: left; white-space: normal; font-weight: 400 }
+.node-console .agent:hover { background: var(--pick); box-shadow: none }
+.agent .name { font-size: 16px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere }
+.agent .line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.node-console .agent > svg.life { width: 100%; height: 44px; display: block; overflow: visible }
+.life path { fill: none; stroke: var(--live); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke }
+.life .past { opacity: .35 }
+.life .gone { stroke: var(--stop) }
+.life .none { opacity: .25; stroke-dasharray: 1 8 }
+
+.sky.hero { padding: 22px 28px 14px }
+.node-console .sky button:not(.primary, .say) { background: #050608; color: var(--sky-ink); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28) }
+.node-console .sky button:not(.primary, .say):hover:where(:enabled) { box-shadow: inset 0 0 0 1px rgba(255,255,255,.6) }
+.node-console .sky button.back { height: 24px; margin: 0 0 6px -8px; padding: 0 8px; background: none; box-shadow: none; color: var(--sky-soft) }
+.node-console .sky button.back:hover:where(:enabled) { background: none; box-shadow: none; color: var(--sky-ink) }
+.sky :focus-visible { outline-color: #fff }
+.lives-box { margin-top: 22px; min-width: 0 }
+.lives { display: block; max-width: 100%; font-family: var(--ui); overflow: visible }
+.lives path { fill: none; stroke-width: 3; stroke-linecap: round }
+.lives .on, .lives .born { stroke: var(--bar) }
+.lives .past { opacity: .55 }
+.lives .next { stroke: var(--bar); opacity: .3; stroke-dasharray: 1 8 }
+.lives .x { stroke: #ffbe6f; stroke-width: 2.5 }
+.lives .dot { fill: #fff }
+.lives .now { stroke: var(--now); stroke-width: 2 }
+.lives text { fill: #fff; font-size: 13px }
+.lives .t2 { fill: var(--sky-soft); font-size: 12px }
+.lives .b { font-weight: 600 }
+.lives .warn { fill: #ffbe6f; font-size: 12px }
+.lives .red { fill: var(--now-text); font-size: 12px; font-weight: 600 }
+
+.trail { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 18px 0 0; padding: 0; list-style: none }
+.trail li { display: flex; align-items: center; gap: 8px; color: var(--faint); font-weight: 500 }
+.trail svg { width: 15px; height: 15px; stroke-width: 1.75 }
+.trail li.done { color: var(--soft) }
+.trail li[aria-current] { color: var(--ink) }
+.trail li[aria-current] svg { color: var(--move-text) }
+.sky .trail li { color: var(--sky-soft) }
+.sky .trail li[aria-current] { color: var(--sky-ink) }
+.wasm-page .wasm-toolbar + .trail { margin: -4px 0 22px }
+/* The head of a step, as drawn: the title, one line under it, then the steps. */
+.step-head p { margin: 6px 0 0; color: var(--soft); font-size: 14px; line-height: 21px; max-width: 66ch }
+.wasm-page .step-head + .trail { margin-bottom: 22px }
+.ways { display: grid; gap: 4px; margin: 0 -14px }
+.node-console .ways button { display: grid; grid-template-columns: 44px minmax(0,1fr) 20px; align-items: center; gap: 14px; height: auto; padding: 16px 14px; border-radius: var(--r-panel); background: none; box-shadow: none; text-align: left; white-space: normal; font-weight: 400 }
+.node-console .ways button:hover:where(:enabled) { background: var(--pick); box-shadow: none }
+.node-console .ways button > svg:first-child { width: 26px; height: 26px; stroke-width: 1.5; color: var(--move-text); justify-self: center }
+.node-console .ways button > svg:last-child { color: var(--faint) }
+.ways b { display: block; font-size: 16px; line-height: 23px; font-weight: 600; color: var(--ink) }
+.ways span > span { color: var(--soft) }
+.node-console .ways-note { margin: 18px 0 0; color: var(--soft) }
+
+
+@container workspace (max-width: 860px) {
+  .cols { grid-template-columns: minmax(0,1fr); gap: 32px }
+  .node-console .agent { grid-template-columns: 200px minmax(0,1fr) 96px 150px; gap: 20px }
+}
+@container workspace (max-width: 700px) {
+  .node-console .agent { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr) auto; gap: 16px }
+  .node-console .agent > .left { display: none }
+}
+@container workspace (max-width: 580px) {
+  .fleet-page .head, .sky .head { flex-direction: column; gap: 14px }
+  .fleet-page .head { padding: 18px 16px 0 }
+  .head .row { justify-content: flex-start }
+  .fleet-page .body { padding: 16px }
+  .fleet-page .wasm-notices { padding: 0 16px }
+  .sky.hero { padding: 18px 16px 12px }
+  .node-console .agent { grid-template-columns: minmax(0,1fr) auto }
+  .node-console .agent > svg.life { display: none }
+  .node-console .fleet-page h1 { font-size: 26px; line-height: 32px }
+}

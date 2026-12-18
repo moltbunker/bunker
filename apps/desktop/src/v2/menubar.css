@@ -1,0 +1,6 @@
+/* The drawing shows the popover on a desktop. Here it is its own window,
+   so it fills that window and the window brings the corners and shadow. */
+.v2.screen[data-screen="menubar"] { background: var(--sheet) }
+.v2.screen[data-screen="menubar"] .pop { position: static; width: auto; border-radius: 0; box-shadow: none }
+.v2.screen[data-screen="menubar"] .pop li button:disabled { color: var(--faint) }
+.v2.screen[data-screen="menubar"] .pop li button:disabled:hover { background: none }

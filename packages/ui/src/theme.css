@@ -1,0 +1,198 @@
+/* Loaded by each app shell. Keep component layout rules in the views layer. */
+/* Shared design values. Red is the owner's move or a
+   selection, white is healthy, amber is a problem. Never use red for failure. */
+:root.bunker-ui, body.bunker-ui {
+  color-scheme: dark;
+  --ground: #050608;
+  --side: #050608;
+  --sheet: #090b10;
+  --raise: #050608;
+  --well: #050608;
+  --line: rgba(178,202,235,.13);
+  --line-strong: rgba(178,202,235,.28);
+  --edge: #6b7a90;
+  --thumb: #4c4d51;
+  --ink: #eef3f9;
+  --soft: #a7b4c6;
+  --faint: #8291a6;
+  --move: #e01e26;
+  --move-ink: #fff;
+  --move-text: #ff5c5f;
+  --live: #eef3f9;
+  --stop: #ffbe6f;
+  --stop-wash: rgba(255,190,111,.12);
+  --pick: rgba(255,92,95,.13);
+  --quiet: rgba(178,202,235,.1);
+  --move-wash: rgba(224,30,38,.16);
+  --shadow: 0 24px 70px rgba(0,0,0,.5);
+  /* Lifelines and the Home stage keep these in both themes. */
+  --sky: linear-gradient(180deg, rgba(5,6,8,.96) 0%, rgba(5,6,8,.6) 42%, rgba(5,6,8,.05) 100%),
+         linear-gradient(90deg, #c41a24 0%, #7b141b 24%, #390e12 50%, #12080b 76%, #050608 100%);
+  --dusk: linear-gradient(180deg, #050608 0%, #16070a 42%, #4d0f12 74%, #b51720 100%);
+  --sky-ink: #ffffff;
+  --sky-soft: #d3cdd0;
+  --bar: #f4f5f7;
+  --now: #ff2f3a;
+  --now-text: #ff7a7e;
+  --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --code: ui-monospace, "SF Mono", Menlo, monospace;
+  --r-control: 7px;
+  --r-panel: 10px;
+  --r-window: 12px;
+  --control: 36px;
+  background: var(--ground);
+  color: var(--ink);
+  font: normal 400 14px/1.5 var(--ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+/* No app sets this yet. How people choose a theme is still undecided. */
+:root.bunker-ui[data-theme="light"], body.bunker-ui[data-theme="light"] {
+  color-scheme: light;
+  --ground: #f5f5f7;
+  --side: #e9e9ec;
+  --sheet: #fff;
+  --raise: #fff;
+  --well: #fff;
+  --line: rgba(20,14,16,.13);
+  --line-strong: rgba(20,14,16,.3);
+  --edge: #80767a;
+  --thumb: #a9a1a4;
+  --ink: #140c0e;
+  --soft: #51494c;
+  --faint: #665d60;
+  --move: #d0161f;
+  --move-text: #b3121a;
+  --live: #140c0e;
+  --stop: #8a4b00;
+  --stop-wash: rgba(255,166,71,.2);
+  --pick: rgba(208,22,31,.09);
+  --quiet: rgba(20,14,16,.07);
+  --shadow: 0 24px 70px rgba(40,20,24,.24);
+}
+.bunker-ui body, body.bunker-ui { margin: 0 }
+.bunker-ui :where(*, *::before, *::after) { box-sizing: border-box }
+.bunker-ui :is(strong,b) { font-weight: 600 }
+.bunker-ui :is(h1,h2,h3) {
+  font-weight: 600;
+  font-stretch: 125%;
+  letter-spacing: normal;
+}
+.bunker-ui h1 { font-size: 25px; line-height: 32px; letter-spacing: -.01em }
+.bunker-ui h2 { font-size: 16px; line-height: 23px }
+.bunker-ui h3 { font-size: 14px; line-height: 20px }
+.bunker-ui :is(input,textarea,select) { accent-color: var(--ink) }
+.bunker-ui :is(input,textarea,select,button,summary,a,[tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.bunker-ui ::selection { background: var(--move); color: var(--move-ink) }
+.bunker-ui .bunker-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  font: 650 16px/1.25 var(--ui);
+  font-stretch: 125%;
+  white-space: nowrap;
+}
+.bunker-brand img { display: block; object-fit: contain; flex: none }
+
+/* A slim thumb with no track or arrows. Chromium and Safari use the first
+   form. Firefox uses the standard properties. */
+.bunker-ui::-webkit-scrollbar, .bunker-ui ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent }
+.bunker-ui::-webkit-scrollbar-track, .bunker-ui ::-webkit-scrollbar-track,
+.bunker-ui::-webkit-scrollbar-corner, .bunker-ui ::-webkit-scrollbar-corner { background: transparent }
+.bunker-ui::-webkit-scrollbar-thumb, .bunker-ui ::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  min-width: 36px;
+  background: var(--thumb) content-box;
+  border: 2px solid transparent;
+  border-radius: 5px;
+}
+.bunker-ui::-webkit-scrollbar-thumb:hover, .bunker-ui ::-webkit-scrollbar-thumb:hover,
+.bunker-ui::-webkit-scrollbar-thumb:active, .bunker-ui ::-webkit-scrollbar-thumb:active { background-color: color-mix(in srgb, var(--thumb), var(--ink) 30%) }
+@supports not selector(::-webkit-scrollbar) {
+  .bunker-ui, .bunker-ui * { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent }
+}
+
+/* Standard is the default. Add .primary for the owner's next move, at most
+   once per screen or dialog, .quiet for text only and .danger to end access,
+   stop or discard something. */
+.bunker-ui button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--control);
+  max-width: 100%;
+  padding: 4px 14px;
+  font: 500 14px/20px var(--ui);
+  background: var(--raise);
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--r-control);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.bunker-ui button:hover:where(:enabled:not([aria-disabled="true"])) { box-shadow: inset 0 0 0 1px var(--soft) }
+.bunker-ui button > svg { flex: none; width: 15px; height: 15px; stroke-width: 1.75 }
+.bunker-ui button.primary {
+  background: var(--move);
+  color: var(--move-ink);
+  box-shadow: none;
+  font-weight: 600;
+}
+.bunker-ui button.primary:hover:where(:enabled:not([aria-disabled="true"])) { filter: brightness(1.06) }
+.bunker-ui button:is(.quiet,.icon) { background: none; box-shadow: none; color: var(--soft) }
+.bunker-ui button:is(.quiet,.icon):hover:where(:enabled:not([aria-disabled="true"])) { background: var(--quiet); color: var(--ink) }
+.bunker-ui button.danger > svg { color: var(--stop) }
+.bunker-ui button:is(:disabled,[aria-disabled="true"]) { cursor: not-allowed; opacity: .55 }
+.bunker-ui button:is([aria-pressed="true"],[aria-current="page"],[data-state="on"]) {
+  background: var(--pick);
+  color: var(--ink);
+  box-shadow: none;
+}
+.bunker-ui button:is([aria-pressed="true"],[aria-current="page"],[data-state="on"]) > svg { color: var(--move-text) }
+
+/* A few views of the same thing. Moving between pages uses rows or tabs. */
+.bunker-ui :is([data-slot=toggle-group],.launch-panels) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  width: fit-content;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--quiet);
+}
+.bunker-ui :is([data-slot=toggle-group],.launch-panels) button {
+  min-height: calc(var(--control) - 4px);
+  padding-inline: 12px;
+  border-radius: 5px;
+  background: none;
+  box-shadow: none;
+  color: var(--soft);
+}
+.bunker-ui :is([data-slot=toggle-group],.launch-panels) button:hover { color: var(--ink) }
+.bunker-ui :is([data-slot=toggle-group],.launch-panels) button:is([aria-pressed="true"],[aria-checked="true"],[data-state="on"]) {
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bunker-ui *, .bunker-ui *::before, .bunker-ui *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  .bunker-ui::-webkit-scrollbar-thumb, .bunker-ui ::-webkit-scrollbar-thumb { background-color: CanvasText }
+  .bunker-ui button { border: 1px solid ButtonText }
+  .bunker-ui button:is([aria-pressed="true"],[aria-checked="true"],[aria-current="page"],[data-state="on"]) {
+    border-color: Highlight; color: Highlight;
+  }
+}

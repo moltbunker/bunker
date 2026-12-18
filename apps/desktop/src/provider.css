@@ -1,0 +1,118 @@
+@layer views {
+.node-console .provider-page {
+  margin: clamp(22px, 5vh, 60px) auto;
+  max-width: 760px;
+}
+.node-console .provider-page h1 {
+  margin-bottom: 4px;
+}
+.provider-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.node-console .provider-report {
+  --label: 115px;
+  --value: 112px;
+}
+.node-console .provider-summary .node-status {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.provider-budget {
+  padding: 24px 0 14px;
+  font-size: 13px;
+}
+.provider-labels,
+.provider-budget dl > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+}
+.provider-labels {
+  grid-template-columns: var(--label) 1fr auto;
+  font-size: 12px;
+  color: var(--soft);
+}
+.provider-budget dl {
+  margin: 8px 0 0;
+}
+.node-console .provider-budget dt {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.provider-budget dd {
+  display: grid;
+  margin: 0;
+  grid-template-columns: minmax(var(--value), auto) minmax(36px, 1fr) minmax(var(--value), auto);
+  align-items: center;
+  gap: 12px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  padding: 10px 0;
+}
+.provider-budget strong {
+  text-align: right;
+  font-weight: 500;
+  color: var(--ink);
+}
+.provider-budget meter {
+  width: 100%;
+  height: 11px;
+}
+.provider-budget meter::-webkit-meter-bar {
+  background: var(--quiet);
+  border: 0;
+}
+.provider-budget meter::-webkit-meter-optimum-value {
+  background: var(--ink);
+}
+.sr-held {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.node-console .provider-foot {
+  font-size: 13px;
+  padding: 0;
+}
+.node-console .provider-page h2 {
+  margin: 34px 0 6px;
+}
+.node-console .provider-page aside p {
+  font-size: 13px;
+}
+.provider-page aside strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+@container workspace (max-width: 670px) {
+  .node-console .provider-report {
+    --label: 86px;
+    --value: 85px;
+  }
+  .provider-budget dd {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr) minmax(28px, 1fr) minmax(0, 1fr);
+  }
+}
+@container workspace (max-width: 550px) {
+  .provider-budget dd {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 5px 12px;
+  }
+  .provider-budget meter {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+}

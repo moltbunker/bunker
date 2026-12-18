@@ -1,0 +1,264 @@
+@layer views {
+.node-console .wasm-page {
+  max-width: 880px;
+  margin: clamp(20px, 3.6vh, 60px) auto 24px;
+  font-variant-numeric: tabular-nums;
+}
+.wasm-toolbar,
+.wasm-head,
+.wasm-list-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.wasm-toolbar {
+  margin-bottom: 16px;
+}
+.node-console .wasm-page h1 {
+  margin: 0 auto 0 0;
+}
+
+.node-console .wasm-empty {
+  padding: clamp(28px, 8vh, 82px) 25px;
+  text-align: center;
+}
+.wasm-emblem {
+  color: var(--soft);
+}
+.node-console .wasm-empty p {
+  max-width: 510px;
+  margin: 0 auto;
+}
+.wasm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.wasm-empty .wasm-actions {
+  justify-content: center;
+  margin: 22px 0;
+}
+.node-console .wasm-empty p:last-child,
+.node-console p.wasm-foot,
+.wasm-list-heading span {
+  color: var(--soft);
+  font-size: 13px;
+}
+.node-console .wasm-notice {
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+.node-console .wasm-notice[role="alert"] {
+  color: var(--stop);
+  background: var(--stop-wash);
+  border-radius: var(--r-control);
+  padding: 10px 16px;
+}
+
+.wasm-draft-heading,
+.wasm-draft-footer,
+.wasm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.node-console .wasm-draft-heading h2 {
+  margin: 3px 0 0;
+}
+.wasm-window {
+  color: var(--ink);
+  font-size: 13px;
+}
+.wasm-step,
+.wasm-draft-footer {
+  padding-top: 28px;
+}
+.node-console #wasm-draft p {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.node-console .wasm-step h3 {
+  margin: 0;
+}
+.wasm-step code {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.node-console #wasm-build-evidence summary {
+  padding: 8px 0 2px;
+  font-size: 13px;
+}
+.wasm-step .node-fields {
+  margin: 6px 0 0;
+}
+.wasm-step .node-fields div {
+  grid-template-columns: 120px minmax(0, 1fr);
+}
+#wasm-probe {
+  box-sizing: border-box;
+  resize: vertical;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 50px;
+  max-height: 180px;
+  font: 13px / 1.4 var(--code);
+  padding: 9px 12px;
+}
+.node-console #wasm-draft #wasm-probe-status {
+  font-size: 13px;
+  margin-top: 6px;
+}
+.node-console #wasm-probe-status[data-status="match"] {
+  color: var(--live);
+}
+.node-console #wasm-probe[aria-invalid="true"] + #wasm-probe-status {
+  color: var(--stop);
+}
+.wasm-draft-footer p {
+  flex: 1 1 280px;
+}
+
+.wasm-caption {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.node-console .wasm-head h2 {
+  margin: 4px 0 0;
+}
+.wasm-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 44px;
+  margin: 16px 0 10px;
+}
+.wasm-summary div:nth-child(2) {
+  flex: 1 1 128px;
+  min-width: 0;
+}
+.wasm-summary dd {
+  font-size: 13px;
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+.wasm-page code {
+  font: 13px / 1.4 var(--code);
+}
+.node-console #wasm-evidence summary {
+  padding: 12px 0;
+  font-size: 13px;
+}
+#wasm-evidence .node-fields div {
+  grid-template-columns: 134px minmax(0, 1fr);
+}
+.wasm-list-heading {
+  margin-top: 30px;
+}
+.node-console .wasm-list-heading h2 {
+  margin: 0;
+}
+.node-console p.wasm-guide {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.wasm-slots {
+  margin: 12px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.wasm-slots li {
+  font-size: 13px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 30px 1.5fr 1fr 0.8fr auto;
+  gap: 4px 14px;
+  padding: 10px 0;
+}
+.wasm-number {
+  display: grid;
+  place-content: center;
+  width: 30px;
+  height: 30px;
+  background: var(--quiet);
+  font-weight: 500;
+  color: var(--ink);
+  border-radius: var(--r-control);
+}
+.wasm-key {
+  display: grid;
+  gap: 2px;
+}
+.wasm-restarts,
+.wasm-key span,
+.wasm-state {
+  color: var(--soft);
+}
+.wasm-key span {
+  font-size: 12px;
+}
+
+.wasm-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.wasm-state::before {
+  content: "";
+  background: currentColor;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+}
+:is([data-state="serving"], [data-state="ready"]) .wasm-state {
+  color: var(--live);
+}
+
+:is([data-state="replacing"], [data-state="failed"]) .wasm-state {
+  color: var(--stop);
+}
+
+@container workspace (max-width: 740px) {
+  .node-console .wasm-page button {
+    padding-inline: 10px;
+  }
+  .wasm-slots li {
+    grid-template-columns: 26px minmax(166px, 1fr) 110px auto;
+    gap: 3px 10px;
+    padding: 10px 0;
+  }
+  .wasm-restarts {
+    grid-column: 3;
+    grid-row: 2;
+    font-size: 12px;
+  }
+  .wasm-number,
+  .wasm-key,
+  .wasm-slots button {
+    grid-row: span 2;
+  }
+  .wasm-summary {
+    column-gap: 18px;
+  }
+}
+@container workspace (max-width: 580px) {
+  .wasm-step .node-fields div {
+    display: block;
+  }
+  .node-console .wasm-page h1 {
+    width: 100%;
+  }
+  .wasm-toolbar {
+    justify-content: start;
+  }
+}
+
+}

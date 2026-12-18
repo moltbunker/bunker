@@ -1,0 +1,72 @@
+@layer views {
+.node-console .local-paper {
+  margin-top: 34px;
+}
+.local-paper h2 {
+  margin: 0 0 4px;
+}
+.local-paper label {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+.paper-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.paper-controls input {
+  min-width: 0;
+  flex: 1 1 160px;
+  padding: 5px 10px;
+  font: inherit;
+}
+.paper-controls input::placeholder {
+  color: var(--soft);
+}
+
+.paper-controls input[aria-invalid="true"] {
+  border-color: var(--stop);
+}
+.local-paper li button {
+  font-family: var(--code);
+}
+
+.local-paper p:not(:empty) {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.local-paper p.paper-problem {
+  color: var(--stop);
+}
+.local-paper ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  margin: 8px 0 0;
+}
+#local-paper-document:not(:empty) {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+#local-paper-document strong {
+  margin-right: 10px;
+  color: var(--soft);
+  font: 13px var(--code);
+}
+@container workspace (min-width: 671px) {
+  .node-console section:has(.local-paper) {
+    margin: 24px auto;
+  }
+  .node-console section:has(.local-paper) h1 {
+    margin-bottom: 14px;
+  }
+  .node-console section:has(.local-paper) .node-art {
+    max-height: 132px;
+  }
+}
+}

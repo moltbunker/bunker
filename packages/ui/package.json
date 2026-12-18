@@ -1,0 +1,27 @@
+{
+  "name": "@bunker/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./brand": "./src/brand.tsx",
+    "./icons": "./src/icons.ts",
+    "./screen-icons": "./src/screen-icons.ts",
+    "./theme.css": "./src/theme.css",
+    "./style.css": "./src/style.css"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "dependencies": {
+    "@bunker/schemas": "workspace:*",
+    "lucide-react": "1.88.0"
+  }
+}

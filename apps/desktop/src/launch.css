@@ -1,0 +1,75 @@
+@layer views {
+#launch-schedule h2 {
+  margin: 0;
+}
+#launch-schedule dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 12px 22px;
+  margin: 12px 0;
+}
+#launch-schedule dd {
+  margin: 3px 0 0;
+  font: 13px / 1.5 var(--code);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+@container workspace (max-width: 760px) {
+  #launch-schedule dl {
+    grid-template-columns: 1fr;
+  }
+}
+
+.launch-panels {
+  margin: 0 0 16px;
+}
+
+.replica-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+  gap: 28px 40px;
+}
+.node-console .replica-summary section {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.replica-summary h2 {
+  color: var(--ink);
+  margin: 6px 0 15px;
+}
+.replica-summary dl {
+  margin: 0;
+}
+.replica-summary dl div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  align-items: baseline;
+  padding: 6px 0;
+}
+.replica-summary dd {
+  font: 13px / 1.5 var(--code);
+  margin: 0 0 0 auto;
+  user-select: all;
+}
+.replica-summary time {
+  font-size: 12px;
+}
+#replica-report .reader-routes h2 {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--stop);
+  margin: 0 0 6px;
+}
+.reader-routes h2 span {
+  font-family: var(--code);
+}
+.node-console .reader-routes p {
+  font-size: 13px;
+}
+}

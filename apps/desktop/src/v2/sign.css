@@ -1,0 +1,18 @@
+/* The screen to sign sits inside the agents page, which already gives it
+   room at the sides. */
+.v2.screen .sign .body { padding: 12px 0; overflow: visible }
+/* The two buttons stay in view while the list above them scrolls. */
+.v2.screen .sign .foot { position: sticky; bottom: 0; padding-inline: 0; background: var(--ground) }
+/* The older pages pad every section in a narrow window. These sit in a page that is padded already. */
+.v2.screen .sign section { margin: 0; padding: 0 }
+/* The build line is one of the values of the list, so it reads like them. */
+.v2.screen .sign .kv .wasm-caption { color: inherit; font-weight: inherit }
+/* Spaces and line breaks count in the test input. */
+.v2.screen #wasm-probe { margin-bottom: 6px; font: 400 12px/1.6 var(--code) }
+/* What the check found can be a whole sentence, so it may wrap. */
+.v2.screen #wasm-probe-status .st { white-space: normal; align-items: flex-start }
+.v2.screen #wasm-probe-status .st .ic { margin-top: 2px }
+@container workspace (max-width: 700px) {
+  .v2.screen .sign .half { grid-template-columns: 1fr; gap: 28px }
+  .v2.screen .sign .foot { flex-wrap: wrap }
+}

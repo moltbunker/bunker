@@ -1,0 +1,38 @@
+/* What the first-run screens need inside a real window. The drawings are a
+   fixed 1,280 by 800 and the window is not. */
+
+/* A screen without the menu still has to move the window. Its top strip
+   does that, as the page header does on the other screens. It comes last
+   in the screen so that it wins over the controls beneath it. */
+.v2.screen.full > .window-drag { position: absolute; inset: 0 0 auto; height: 52px; -webkit-app-region: drag; app-region: drag }
+.v2.screen.full :is(button, input, label, .term) { -webkit-app-region: no-drag; app-region: no-drag }
+
+/* The window rounds its own corners. */
+.v2.screen[data-screen="splash"] > .splash { border-radius: 0 }
+
+.v2.screen[data-screen="welcome"] > .dusk { flex: 1; min-height: 0; overflow: auto }
+.v2.screen[data-screen="welcome"] .floor > .note { margin-top: 10px }
+/* The raccoon shrinks with the window so that it never covers the words above it. */
+.v2.screen[data-screen="welcome"] .say .molt { width: clamp(0px, (100dvh - 510px) * 1.4, 350px) }
+
+.v2.screen.full > .first.recovery { flex: 1; min-height: 0; overflow: auto }
+.v2.screen .first.recovery .note[data-not-yet] { margin-bottom: 18px }
+.v2.screen .first.recovery .row { flex-wrap: wrap }
+.v2.screen .first.recovery .term { margin-top: 10px; user-select: text }
+
+@media (max-width: 959px) {
+  .v2.screen .first.recovery { padding: 60px 40px 32px }
+  .v2.screen .first.recovery .first-cols { grid-template-columns: 1fr; gap: 40px }
+  .v2.screen[data-screen="welcome"] .floor { padding-inline: 32px }
+}
+@media (max-width: 719px) {
+  .v2.screen .first.recovery { padding: 60px 16px 24px }
+  .v2.screen .first.recovery h1 { font-size: 32px; line-height: 38px }
+  .v2.screen[data-screen="welcome"] .say { padding: 60px 16px 28px }
+  .v2.screen[data-screen="welcome"] .say h1 { font-size: 34px; line-height: 40px }
+  .v2.screen[data-screen="welcome"] .say .molt { display: none }
+  .v2.screen[data-screen="welcome"] .floor { padding-inline: 16px }
+  .v2.screen[data-screen="welcome"] .roles { grid-template-columns: 1fr }
+  .v2.screen[data-screen="welcome"] .floor > .between { flex-wrap: wrap }
+  .v2.screen[data-screen="welcome"] .floor .row { flex-wrap: wrap }
+}

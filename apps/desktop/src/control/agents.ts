@@ -1,0 +1,166 @@
+import { fromBinary, toBinary } from "@bufbuild/protobuf";
+import {
+  type Agent,
+  AgentEvent_Kind,
+  AgentListSchema,
+  AgentProofSchema,
+  AgentReplySchema,
+  Agent_State,
+  Clone_State,
+  Control,
+  PreparedAgentSchema,
+} from "../generated/bunker/control/v1/control_pb";
+import {
+  type AgentEvent, type WasmFleet, agentEventKinds, agentStates, cloneProblems, cloneStates, validEvents, validFleet,
+} from "../wasm-bridge";
+import { ControlError } from "./endpoint";
+
+const path = (rpc: { name: string }) => `/${Control.typeName}/${rpc.name}`;
+export const agentMethods = {
+  list: path(Control.method.listAgents),
+  openOwner: path(Control.method.openOwner),
+  approveRelease: path(Control.method.approveAgentRelease),
+  approveActivation: path(Control.method.approveAgentActivation),
+  prepare: path(Control.method.prepareAgent),
+  prove: path(Control.method.proveAgent),
+  change: path(Control.method.changeAgent),
+} as const;
+
+// The same bounds as the daemon applies to its own replies.
+export const agentReplyLimits = new Map<string, number>([
+  [agentMethods.list, 512 * 1024],
+  [agentMethods.openOwner, 256],
+  [agentMethods.approveRelease, 4096],
+  [agentMethods.approveActivation, 4096],
+  [path(Control.method.buildAgent), 270 * 1024],
+  [path(Control.method.testBuild), 270 * 1024],
+  [path(Control.method.inspectBuild), 5 * 1024],
+  [agentMethods.prepare, 16 * 1024],
+  [agentMethods.prove, 16 * 1024],
+  [agentMethods.change, 4096],
+]);
+
+export type AgentFailureCode = "missing" | "state" | "invalid" | "busy" | "unsupported";
+
+// The daemon answered and refused. Nothing else about the refusal is kept.
+export class AgentFailure extends Error {
+  constructor(readonly code: AgentFailureCode) {
+    super(code);
+  }
+}
+
+export function agentRefusal(status: unknown): AgentFailure | undefined {
+  switch (status) {
+    case "3": return new AgentFailure("invalid");
+    case "5": return new AgentFailure("missing");
+    case "8": return new AgentFailure("busy");
+    case "9": return new AgentFailure("state");
+    case "12": return new AgentFailure("unsupported");
+  }
+}
+
+const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
+
+function fleet(agent: Agent | undefined): WasmFleet {
+  if (!agent) throw new ControlError("incompatible");
+  const state = agentStates.find((name) => Agent_State[agent.state] === name.toUpperCase());
+  const running = state !== "prepared" && state !== "stopped" && state !== "expired";
+  const value = {
+    name: agent.name,
+    state,
+    owner: hex(agent.owner),
+    release: hex(agent.release),
+    component: hex(agent.component),
+    agent: hex(agent.id),
+    routes: [...agent.routes],
+    source: agent.source,
+    follow: agent.follow,
+    update: agent.update,
+    updateBuilt: agent.updateBuilt,
+    created: Number(agent.createdUnix),
+    expires: Number(agent.expiresUnix),
+    active: agent.activation.length > 0,
+    running,
+    slots: agent.clones.map((clone) => ({
+      slot: clone.slot,
+      provider: hex(clone.provider),
+      spare: hex(clone.spare),
+      state: cloneStates.find((name) => Clone_State[clone.state] === name.toUpperCase()),
+      replacement: clone.replacement,
+      restarts: clone.restarts,
+      problem: cloneProblems[clone.problem],
+    })),
+  };
+  if (!validFleet(value)) throw new ControlError("incompatible");
+  return value;
+}
+
+// Reject anything that doesn't encode back to the exact bytes we received.
+function exact<T>(raw: Buffer, read: () => { value: T; bytes: Uint8Array }): T {
+  try {
+    const { value, bytes } = read();
+    if (!raw.length || !raw.equals(bytes)) throw new ControlError("incompatible");
+    return value;
+  } catch {
+    throw new ControlError("incompatible");
+  }
+}
+
+export type AgentListing = { fleets: WasmFleet[]; events: AgentEvent[] };
+
+export function decodeAgents(raw: Buffer, profile: string, generation: bigint): AgentListing {
+  const list = exact(raw, () => {
+    const value = fromBinary(AgentListSchema, raw, { readUnknownFields: false });
+    return { value, bytes: toBinary(AgentListSchema, value) };
+  });
+  if (list.profile !== profile || !generation || list.generation !== generation || !list.cursor || list.agents.length > 64)
+    throw new ControlError("incompatible");
+  const agents = list.agents.map(fleet);
+  if (new Set(agents.map((a) => a.agent)).size !== agents.length) throw new ControlError("incompatible");
+  const events = list.events.map((event) => ({
+    at: Number(event.atUnix),
+    kind: agentEventKinds[event.kind - AgentEvent_Kind.CLONE_ALIVE],
+    agent: hex(event.agent),
+    name: event.name,
+    slot: event.slot,
+    spare: event.spare,
+  }));
+  if (!validEvents(events)) throw new ControlError("incompatible");
+  return { fleets: agents, events };
+}
+
+export function decodeAgentReply(raw: Buffer, requestId: string, activation?: string): WasmFleet {
+  const reply = exact(raw, () => {
+    const value = fromBinary(AgentReplySchema, raw, { readUnknownFields: false });
+    return { value, bytes: toBinary(AgentReplySchema, value) };
+  });
+  if (reply.requestId !== requestId || (activation !== undefined &&
+      (!reply.agent || hex(reply.agent.activation) !== activation))) throw new ControlError("incompatible");
+  return fleet(reply.agent);
+}
+
+export type AgentDraftRecord = { fleet: WasmFleet; payload: Buffer };
+
+export function decodePrepared(raw: Buffer, requestId: string): AgentDraftRecord {
+  const reply = exact(raw, () => {
+    const value = fromBinary(PreparedAgentSchema, raw, { readUnknownFields: false });
+    return { value, bytes: toBinary(PreparedAgentSchema, value) };
+  });
+  const view = fleet(reply.agent);
+  if (reply.requestId !== requestId || view.state !== "prepared" || !reply.releasePayload.length ||
+      reply.releasePayload.length > 8192) throw new ControlError("incompatible");
+  return { fleet: view, payload: Buffer.from(reply.releasePayload) };
+}
+
+export type AgentProofRecord = { activation: string; evidence: string };
+
+export function decodeProof(raw: Buffer, requestId: string, agent: string, release: string): AgentProofRecord {
+  const reply = exact(raw, () => {
+    const value = fromBinary(AgentProofSchema, raw, { readUnknownFields: false });
+    return { value, bytes: toBinary(AgentProofSchema, value) };
+  });
+  if (reply.requestId !== requestId || hex(reply.agent) !== agent || hex(reply.release) !== release ||
+      reply.activation.length !== 32 || !reply.evidence.length || reply.evidence.length > 12288)
+    throw new ControlError("incompatible");
+  return { activation: hex(reply.activation), evidence: hex(reply.evidence) };
+}

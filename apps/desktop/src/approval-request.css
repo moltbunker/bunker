@@ -1,0 +1,33 @@
+@layer views {
+.approval-request {
+  padding: 10px 0;
+}
+.approval-request .plan-link {
+  margin-left: -12px;
+}
+.approval-fields {
+  padding: 6px 0 10px;
+}
+.approval-fields p {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.approval-fields [role="status"] {
+  color: var(--soft);
+}
+.approval-fields label {
+  display: block;
+  margin: 16px 0 5px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.approval-fields textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  font: 12px / 1.5 var(--code);
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+}

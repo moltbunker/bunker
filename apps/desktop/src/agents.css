@@ -1,0 +1,150 @@
+@layer views {
+.node-console .agents-page {
+  max-width: 820px;
+  margin: clamp(24px, 4vh, 60px) auto;
+}
+.agents-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.agents-heading + :is(.agents-heading, .provider-heading) {
+  margin-top: 10px;
+}
+.node-console .agents-page h1 {
+  margin-bottom: 4px;
+}
+.agent-records {
+  display: grid;
+  gap: 34px;
+  font-size: 13px;
+}
+.agent-records > * {
+  min-width: 0;
+}
+.node-console .agent-records h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 9px;
+}
+.agent-records h2 span {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+.node-console .agent-records p {
+  font-size: 13px;
+}
+.agent-alerts {
+  padding: 16px 20px;
+  color: var(--ink);
+  border-radius: var(--r-control);
+  background: var(--stop-wash);
+}
+.agent-alerts h2 {
+  color: var(--stop);
+}
+.agent-alerts ul {
+  line-height: 1.5;
+  margin: 0;
+  padding-left: 18px;
+}
+.agent-alerts li + li {
+  margin-top: 5px;
+}
+.agent-warning {
+  color: var(--stop);
+}
+.agent-positive {
+  color: var(--live);
+}
+.agent-health,
+.agent-totals {
+  margin: 12px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.agent-health > div,
+.agent-grants li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 7px 0;
+  overflow-wrap: anywhere;
+}
+.agent-health dd {
+  margin-left: auto;
+}
+.agent-totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.agent-totals dd {
+  margin: 3px 0 0;
+  font-size: 21px;
+}
+.agent-grants {
+  margin: 13px 0 0;
+  padding: 0;
+}
+.agent-grants strong {
+  min-width: 158px;
+  font-weight: 500;
+}
+.agent-grants span:last-child {
+  font-size: 13px;
+  color: var(--soft);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.node-console p + details.agent-release {
+  margin-top: 14px;
+}
+.node-console details.agent-release summary {
+  display: grid;
+  grid-template-columns: 1fr 90px 125px;
+  gap: 9px;
+  overflow-wrap: anywhere;
+  padding: 12px 0;
+}
+.agent-release summary span:nth-child(2),
+.agent-release code {
+  color: var(--soft);
+}
+.agent-release summary span:last-child {
+  text-align: right;
+}
+.agent-release summary::before {
+  content: "›";
+  color: var(--soft);
+  font-size: 18px;
+  position: absolute;
+}
+.node-console details.agent-release summary span:first-child {
+  padding-left: 17px;
+}
+.agent-release[open] summary::before {
+  transform: rotate(90deg);
+}
+
+@container workspace (max-width: 640px) {
+  .agent-grants span:last-child {
+    width: 100%;
+    margin: 0;
+  }
+  .agent-totals {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .node-console details.agent-release summary {
+    grid-template-columns: minmax(0, 1fr) 68px 90px;
+  }
+}
+}

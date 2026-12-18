@@ -1,0 +1,161 @@
+@layer views {
+.node-console .developer-page {
+  margin: clamp(22px, 5vh, 58px) auto 24px;
+  max-width: 1080px;
+}
+.developer-top,
+.developer-actions,
+.developer-bar,
+.developer-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.developer-top,
+.developer-foot {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.node-console .developer-page h1 {
+  margin-bottom: 4px;
+}
+.node-console .developer-page p {
+  font-size: 13px;
+}
+
+.node-console .developer-pane {
+  margin-top: 21px;
+}
+.developer-bar {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 0;
+  min-height: 38px;
+}
+.developer-mode {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+#close-file {
+  margin-left: auto;
+}
+.developer-view,
+.developer-empty {
+  height: clamp(245px, calc(100dvh - 321px), 880px);
+  margin: 12px 0;
+}
+.developer-view {
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+.developer-view .xterm {
+  height: 100%;
+}
+.developer-transcript {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.developer-empty {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.developer-empty svg {
+  color: var(--soft);
+}
+.node-console .developer-empty h2 {
+  margin: 20px 0 8px;
+}
+.developer-message {
+  padding: 20px;
+}
+.developer-foot {
+  margin-top: 15px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.node-console p.developer-error {
+  color: var(--stop);
+  margin-top: 14px;
+}
+
+@container workspace (max-width: 830px) {
+  .node-console .developer-page {
+    padding: 0 20px;
+    margin-top: 20px;
+  }
+  .developer-view,
+  .developer-empty {
+    height: clamp(230px, calc(100dvh - 379px), 840px);
+    margin: 12px 0;
+  }
+}
+@container workspace (max-width: 650px) {
+  .developer-foot {
+    gap: 5px;
+  }
+  .developer-view,
+  .developer-empty {
+    height: clamp(225px, calc(100dvh - 406px), 820px);
+  }
+  .developer-bar {
+    gap: 8px;
+  }
+  .node-console #close-file {
+    padding-inline: 6px;
+  }
+}
+.developer-source {
+  margin: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  height: 100%;
+  padding: 5px;
+  counter-reset: source-line;
+  font: 13px / 1.65 var(--code);
+  tab-size: 4;
+  color: var(--ink);
+}
+.developer-source:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.source-line::before {
+  counter-increment: source-line;
+  content: counter(source-line);
+  display: inline-block;
+  text-align: right;
+  width: 4ch;
+  margin-right: 2ch;
+  padding-right: 1.6ch;
+  color: var(--soft);
+  user-select: none;
+}
+.syntax-comment {
+  color: var(--faint);
+  font-style: italic;
+}
+.syntax-keyword {
+  font-weight: 600;
+}
+.syntax-string {
+  color: var(--soft);
+}
+.syntax-number {
+  color: var(--soft);
+}
+.syntax-type {
+  color: var(--ink);
+  font-weight: 500;
+}
+.syntax-delimiter {
+  color: var(--faint);
+}
+}

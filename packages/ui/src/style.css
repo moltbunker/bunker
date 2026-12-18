@@ -1,0 +1,591 @@
+.node-console {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: 212px minmax(0,1fr);
+  align-items: start;
+  --control: 30px;
+  font-size: 13px;
+}
+/* The sidebar runs the full height: window buttons, logo, menu, daemon state.
+   No line beside it and no strip across the page. */
+.side {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  background: var(--side);
+  user-select: none;
+}
+.title-strip { display: flex; height: 52px; flex: none }
+.drag-space { flex: 1; height: 100% }
+.node-console[data-mac="true"] :is(.title-strip,.main-drag) { -webkit-app-region: drag; app-region: drag }
+/* Only empty space moves the window. */
+.node-console :is(button,a,input,textarea,select,summary,pre,code,[tabindex],[role=dialog]) { -webkit-app-region: no-drag; app-region: no-drag }
+/* Mac headings use the normal width, never the expanded one. */
+.side .bunker-brand { padding: 0 18px 20px; font-stretch: 100% }
+.workspace-nav { display: grid; gap: 2px; padding: 0 10px }
+.node-console .workspace-nav button {
+  position: relative;
+  height: 34px;
+  min-height: 34px;
+  justify-content: flex-start;
+  white-space: nowrap;
+  padding: 0 10px;
+  gap: 10px;
+  box-shadow: none;
+  color: var(--soft);
+  background: transparent;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.node-console .workspace-nav button:hover:where(:not([aria-current])) { color: var(--ink); box-shadow: none }
+.node-console .workspace-nav button[aria-current] { color: var(--ink); background: var(--pick); box-shadow: none }
+.workspace-nav button > svg { width: 16px; height: 16px }
+.node-console .side-end {
+  display: block;
+  height: auto;
+  margin: auto 10px 16px;
+  padding: 8px 10px;
+  text-align: left;
+  background: none;
+  box-shadow: none;
+  white-space: normal;
+}
+.node-console .side-end:hover { background: var(--pick); box-shadow: none }
+.side-state { display: flex; align-items: center; gap: 6px; color: var(--live); font-weight: 500 }
+.side-state svg { flex: none; stroke-width: 1.75 }
+.side-end[data-tone="off"] .side-state { color: var(--soft) }
+.side-end[data-tone="stop"] .side-state { color: var(--stop) }
+.side-sub { display: block; padding-left: 21px; color: var(--soft); font-size: 12px; line-height: 18px }
+/* Keep the thumb below the window buttons, and pages from shifting sideways
+   when one scrolls and the next doesn't. */
+:root:has(.title-strip) { overflow-y: scroll }
+/* Chromium styles the window's scrollbar from body, not the root. */
+:root:has(.title-strip) body::-webkit-scrollbar-track { margin-top: 52px }
+.workspace { min-width: 0; container: workspace / inline-size }
+/* The empty top of the page moves the window too. */
+.main-drag { position: fixed; top: 0; left: 212px; right: 0; height: 26px; z-index: 3 }
+.node-console .tabs { display: flex; gap: 24px; max-width: 1160px; margin: 0 auto; padding: 26px 28px 0 }
+.node-console .tabs button { height: auto; padding: 0 0 7px; border-radius: 0; color: var(--soft); font-weight: 500; font-size: 14px; background: none; box-shadow: none; border-bottom: 2px solid transparent }
+.node-console .tabs button:hover { color: var(--ink); background: none }
+.node-console .tabs button[aria-current] { color: var(--ink); border-color: var(--move); background: none }
+.workspace .platform { display: flex; gap: 8px; align-items: center; color: var(--soft); margin: 4px 0 12px }
+:is(.workspace > section, .workspace > div > section) {
+  width: 100%;
+  max-width: 1160px;
+  margin: 26px auto 36px;
+  padding: 0 28px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace section[hidden],.workspace [hidden] { display: none }
+.workspace section :where(article,div,dl,dd,input,textarea,pre:not(.agent-editor pre)) { min-width: 0 }
+.workspace section h1 { margin-top: 0 }
+.node-console button { padding-inline: 12px; font-size: 13px }
+/* Mac headings use the normal width, never the expanded one. */
+.node-console :is(h1,h2,h3) { font-stretch: 100% }
+.node-console h1 { font-size: 31px; line-height: 38px; font-weight: 700; letter-spacing: -.022em }
+.node-console h2 { font-size: 14px; line-height: 20px }
+.node-console h3 { font-size: 13px; line-height: 18px }
+/* A heading that states the current condition. */
+.node-console :is(.node-overview h2,.wasm-head h2,.wasm-draft-heading h2,.wasm-empty h2,.replica-summary h2,#launch-state) { font-size: 16px; line-height: 23px }
+.workspace .node-art { color: var(--soft); max-width: 192px; width: 33% }
+.workspace .node-status.online { color: var(--live) }
+.workspace :where(button, input, textarea, select, summary) { scroll-margin-block: 120px 24px }
+.workspace :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range],.agent-editor textarea) {
+  background: var(--well);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-control);
+  max-width: 100%;
+}
+.workspace :is(input,select) { font-family: var(--ui) }
+.workspace .agent-editor { border-color: var(--edge); background: var(--well) }
+.workspace .agent-editor:focus-within { outline: 2px solid var(--ink); outline-offset: 2px }
+.workspace .agent-editor #agent-source { background: var(--well); border-radius: 0; outline: none }
+.workspace .agent-editor pre { min-width: calc(4ch + 24px) }
+.workspace :is(h1,h2)[tabindex="-1"]:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+.workspace .wasm-toolbar { gap: 6px; margin-bottom: 20px }
+.workspace .wasm-toolbar button { white-space: normal; padding-inline: 10px }
+
+.workspace :is(.launch-panels,.agent-test-actions,.developer-actions) { flex-wrap: wrap }
+
+@media (min-width: 720px) and (max-width: 959px) {
+  .node-console { grid-template-columns: 64px minmax(0,1fr) }
+  .main-drag { left: 64px }
+  .side .bunker-brand { padding: 0 10px 20px; font-size: 0; gap: 0 }
+  .node-console .workspace-nav button { width: 44px; padding: 0; justify-content: center; height: 36px }
+  .workspace-nav button span {
+    position: absolute;
+    left: calc(100% + 8px);
+    pointer-events: none;
+    opacity: 0;
+    color: var(--ink);
+    background: var(--sheet);
+    padding: 5px 10px;
+    border-radius: var(--r-control);
+    border: 1px solid var(--line-strong);
+  }
+  .workspace-nav button:is(:hover,:focus-visible) span { opacity: 1 }
+  .node-console .side-end { margin-inline: 10px; padding: 8px 0; width: 44px }
+  .side-state { justify-content: center; font-size: 0; gap: 0 }
+  .side-sub { display: none }
+  :is(.workspace > section, .workspace > div > section) { margin-block: 24px; padding-inline: 24px }
+  .node-console .tabs { padding-inline: 24px }
+}
+@media (max-width: 719px) {
+  .node-console { grid-template-columns: minmax(0,1fr) }
+  .main-drag { display: none }
+  .side { flex-direction: row; flex-wrap: wrap; align-items: center; height: auto }
+  .title-strip { flex: 0 0 100%; height: 32px }
+  .side .bunker-brand { display: none }
+  .workspace-nav {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 8px 8px;
+    scroll-padding-inline: 10px;
+  }
+  .node-console .workspace-nav button { height: 44px; padding-inline: 14px; gap: 8px }
+  .node-console .side-end { margin: 0 8px 8px 0; padding: 6px 8px }
+  .side-sub { display: none }
+  :root:has(.title-strip) body::-webkit-scrollbar-track { margin-top: 84px }
+  :is(.workspace > section, .workspace > div > section) { margin-block: 22px; padding-inline: 16px }
+  .node-console .tabs { padding: 16px 16px 0; gap: 18px; overflow-x: auto }
+  .workspace .node-art { width: 150px }
+}
+@media (max-height: 550px) and (min-width: 720px) {
+  .workspace-nav { gap: 1px }
+}
+
+@layer views {
+.node-console h1 {
+  margin: 0 0 18px;
+}
+.node-overview {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  padding: 4px 0 8px;
+}
+.node-art {
+  width: 43%;
+  max-width: 300px;
+  flex-shrink: 0;
+}
+.node-console h2 {
+  margin: 14px 0 8px;
+}
+.node-console p {
+  color: var(--soft);
+  line-height: 1.65;
+  font-size: 13px;
+  margin: 0;
+}
+.node-console p.node-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--stop);
+  font-size: 13px;
+  font-weight: 500;
+}
+.node-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.node-console p.online {
+  color: var(--live);
+}
+
+.node-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px clamp(14px, 3vw, 28px);
+  margin: 20px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.node-console dt {
+  color: var(--soft);
+  font-size: 13px;
+}
+.node-counts dd {
+  font-size: 21px;
+  margin: 2px 0 0;
+}
+.node-fields {
+  margin: 0 0 18px;
+}
+.node-fields div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  padding: 6px 0;
+}
+.node-fields dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font: 13px / 1.5 var(--code);
+}
+.node-console details :where(p) {
+  padding-bottom: 24px;
+  font-size: 13px;
+}
+.node-console summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 14px 0;
+  color: var(--soft);
+}
+
+.node-console summary :where(svg:last-child) {
+  margin-left: auto;
+}
+.node-console details[open] summary :where(svg:last-child) {
+  transform: rotate(180deg);
+}
+@container workspace (max-width: 670px) {
+  .node-console section {
+    margin-top: 26px;
+    padding: 0 20px;
+  }
+  .node-console h1 {
+    margin-bottom: 16px;
+  }
+  .node-overview {
+    padding: 0;
+    gap: 8px;
+    background: none;
+    flex-direction: column;
+  }
+  .node-art {
+    width: 160px;
+  }
+}
+@media (max-height: 560px) and (max-width: 719px) {
+  .node-art {
+    display: none;
+  }
+}
+
+.node-console .plan-page {
+  max-width: 1100px;
+  margin: clamp(20px, 4.6vh, 56px) auto;
+}
+.plan-page h1 {
+  margin-bottom: 5px;
+}
+.plan-page .plan-subtitle {
+  font-size: 13px;
+}
+.plan-columns {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 24px 40px;
+  align-items: start;
+}
+
+.plan-heading,
+.plan-controls,
+.summary-title,
+.summary-title span,
+.plan-digest span,
+.plan-values div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-heading {
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 54px;
+}
+.plan-page .plan-link {
+  margin-right: -8px;
+}
+.plan-editor textarea {
+  display: block;
+  background: var(--well);
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-control);
+  width: 100%;
+  height: clamp(280px, 49vh, 540px);
+  resize: vertical;
+  padding: 15px;
+  color: var(--ink);
+  font: 13px / 1.65 var(--code);
+  tab-size: 2;
+}
+.plan-editor textarea::placeholder {
+  color: var(--soft);
+}
+.plan-controls {
+  justify-content: space-between;
+  padding: 15px 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.plan-editor [role="alert"] {
+  color: var(--stop);
+  font-size: 13px;
+  padding: 0 0 15px;
+}
+.plan-placeholder {
+  text-align: center;
+  min-height: calc(clamp(280px, 49vh, 540px) + 122px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--soft);
+  padding: 0 28px;
+}
+.plan-placeholder h2 {
+  color: var(--ink);
+  margin: 18px 0 6px;
+}
+.plan-placeholder p {
+  font-size: 13px;
+  max-width: 290px;
+}
+.plan-summary {
+  padding: 15px 0 0;
+}
+.summary-title > :where(svg),
+.summary-title span,
+.plan-tiles :where(svg) {
+  color: var(--soft);
+}
+.summary-title h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.summary-title span {
+  margin-left: auto;
+  font-size: 12px;
+  gap: 4px;
+}
+
+.plan-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 12px 0;
+  margin: 16px 0 12px;
+}
+.plan-tiles dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.plan-tiles dd {
+  margin: 5px 0 0;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.plan-values {
+  margin: 0;
+}
+.plan-values div {
+  justify-content: space-between;
+  padding: 5px 0;
+}
+.plan-values dt {
+  flex-shrink: 0;
+}
+.plan-values dd {
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.plan-digest {
+  margin: 16px 0 8px;
+}
+.plan-digest span {
+  font-weight: 500;
+  color: var(--soft);
+  font-size: 12px;
+}
+.plan-digest code {
+  display: block;
+  user-select: all;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font: 12px / 1.5 var(--code);
+  margin-top: 5px;
+}
+.plan-summary summary {
+  display: list-item;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.plan-summary pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  font-size: 12px;
+  user-select: text;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+@container workspace (max-width: 890px) {
+  .plan-columns {
+    grid-template-columns: 1fr;
+  }
+  .plan-placeholder {
+    min-height: 200px;
+  }
+  .plan-editor textarea {
+    height: 240px;
+  }
+}
+
+.node-console .launch-page {
+  max-width: 860px;
+  margin: clamp(24px, 5vh, 58px) auto;
+}
+.launch-heading,
+.launch-session,
+.launch-session div {
+  display: flex;
+  align-items: center;
+}
+.launch-heading {
+  justify-content: space-between;
+  gap: 12px;
+}
+.launch-heading h1 {
+  margin: 0;
+}
+
+.launch-page .launch-subtitle {
+  margin: 6px 0 18px;
+}
+.launch-session {
+  gap: 6px 26px;
+  flex-wrap: wrap;
+  margin: 0 0 15px;
+}
+.launch-session div {
+  gap: 10px;
+  min-width: 0;
+}
+.launch-session dd,
+#launch-identifiers code {
+  user-select: all;
+  overflow-wrap: anywhere;
+  font: 13px / 1.5 var(--code);
+  margin: 0;
+}
+.launch-page article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 26px;
+}
+.launch-page p {
+  font-size: 13px;
+}
+.launch-message h2 {
+  margin: 0 0 8px;
+}
+#launch-error code {
+  color: var(--ink);
+  user-select: all;
+  white-space: nowrap;
+}
+.launch-decision {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  gap: 26px 40px;
+}
+.launch-label,
+#launch-evidence h2,
+#launch-identifiers h2 {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.5;
+  margin: 0;
+}
+#launch-state {
+  color: var(--ink);
+  font-size: 27px;
+  margin: 11px 0 5px;
+}
+#launch-evidence strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 500;
+  margin: 17px 0 6px;
+}
+#launch-evidence time {
+  font-variant-numeric: tabular-nums;
+}
+.launch-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 10px 0 8px;
+}
+.launch-counts dd {
+  font-size: 21px;
+  font-weight: 500;
+  margin: 3px 0 0;
+}
+.launch-counts span {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+#launch-identifiers dl {
+  margin: 10px 0 0;
+}
+#launch-identifiers dl div {
+  grid-template-columns: 152px minmax(0, 1fr);
+  line-height: 1.5;
+}
+#launch-identifiers code {
+  color: var(--ink);
+}
+@container workspace (max-width: 760px) {
+  .launch-decision {
+    grid-template-columns: 1fr;
+  }
+  #launch-identifiers dl div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+
+}

@@ -1,0 +1,42 @@
+/* The write-it-here screen. Only what the drawings' own sheet has no rule
+   for: a source that can be typed in, the three fields the product needs
+   above it, and the words of a problem. */
+.node-console .wasm-page:has(> .v2.screen > .build) { max-width: none; margin: 0; padding: 0 }
+.v2.screen .build { display: flex; flex-direction: column; min-width: 0 }
+.v2.screen .build .head h1 { overflow-wrap: anywhere }
+.v2.screen .build .head .row { flex-wrap: wrap; justify-content: flex-end }
+.v2.screen .build-fields { display: grid; grid-template-columns: minmax(150px, .62fr) repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px 24px; padding: 22px 28px 0 }
+.v2.screen .build .field + .field { margin-top: 14px }
+.v2.screen .build-fields .field + .field { margin-top: 0 }
+.v2.screen .build .field > .between { display: flex; align-items: baseline }
+.v2.screen .build .field > .between > span { font-weight: 400 }
+.v2.screen .build .field > p { margin-top: 6px }
+.v2.screen .build select.input { cursor: pointer }
+.v2.screen .build select.input:disabled { cursor: default }
+.v2.screen .build textarea.input { display: block; font: 400 13px/1.5 var(--code); max-width: none }
+.v2.screen .build [role="alert"]:not(.note) { margin-top: 6px; color: var(--stop) }
+.v2.screen .build .input[aria-invalid="true"] { border-color: var(--stop) }
+.v2.screen .build .note { margin-top: 12px }
+
+.v2.screen .build .ide { align-items: start }
+.v2.screen .build .source { min-width: 0 }
+.v2.screen .build .editor { display: flex; min-width: 0 }
+.v2.screen .build .editor pre { flex: none; width: 44px; min-width: 0; overflow: hidden; contain: size; padding: 0 0 30px; text-align: right; color: var(--faint); background: none; user-select: none; tab-size: 4 }
+.v2.screen .build .editor textarea { flex: 1; min-width: 0; max-width: none; height: max(300px, calc(100dvh - 276px)); padding: 0 0 0 22px; border: 0; border-radius: 0; outline: none; background: none; box-shadow: none; resize: none; font: 400 13px/22px var(--code); tab-size: 4 }
+/* The source has no box, so the numbers show where the keyboard is. */
+.v2.screen .build .editor:focus-within pre { color: var(--soft) }
+.v2.screen .build #agent-source-info { padding: 8px 0 0 66px }
+
+.v2.screen .build .done [data-state="fail"] { color: var(--stop) }
+.v2.screen .build .done + p { margin-top: 8px }
+.v2.screen .build .says { color: var(--ink); font-size: 17px; line-height: 24px; max-height: 144px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: isolate }
+
+@container workspace (max-width: 870px) {
+  .v2.screen .build .ide { grid-template-columns: minmax(0, 1fr) }
+  .v2.screen .build .ide aside { padding-left: 28px }
+  .v2.screen .build .editor textarea { height: clamp(204px, 39vh, 360px) }
+}
+@container workspace (max-width: 580px) {
+  .v2.screen .build-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v2.screen .build-fields .field:first-child { grid-column: 1 / -1 }
+}
