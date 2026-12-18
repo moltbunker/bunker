@@ -1,0 +1,11 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema: internal/storage/migrations
+    queries: internal/storage/queries
+    gen:
+      go:
+        package: statedb
+        out: internal/storage/statedb
+        sql_package: database/sql
+        emit_empty_slices: true

@@ -1,0 +1,14 @@
+;; Development worker restricted before its executable starts.
+;; The platform supplies its own dynamic loader bootstrap policy.
+(version 1)
+(deny default)
+(import "dyld-support.sb")
+(allow process-exec* (literal (param "WORKER")))
+(allow file-read* file-map-executable
+    (literal (param "WORKER"))
+    (subpath "/usr/lib")
+    (subpath "/System/Library"))
+(allow sysctl-read
+    (sysctl-name "hw.pagesize")
+    (sysctl-name "hw.pagesize_compat")
+    (sysctl-name "kern.usrstack64"))
