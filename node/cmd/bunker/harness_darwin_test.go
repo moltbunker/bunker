@@ -5,15 +5,24 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"io"
+	"net"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"bunker.local/node/internal/api"
 	"bunker.local/node/internal/harness"
+	"bunker.local/node/internal/profile"
+	pb "bunker.local/node/internal/rpc/controlv1"
+	"bunker.local/node/internal/storage"
+	"bunker.local/node/internal/testkit"
 )
 
 func TestHarnessInput(t *testing.T) {
@@ -53,54 +62,159 @@ func TestHarnessInput(t *testing.T) {
 	}
 }
 
-func TestHarnessJournal(t *testing.T) {
-	dir, err := os.MkdirTemp("/private/tmp", "bunker-harness-")
+func startHarnessNode(t *testing.T, dir string, cfg api.Config) {
+	t.Helper()
+	p, err := profile.Open(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(dir)
-	ctx := t.Context()
+	t.Cleanup(func() { _ = p.Close() })
+	db, err := storage.Open(t.Context(), p.Dir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	pin, err := db.PeerPin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pin == nil {
+		pin = testkit.NewSigner(t).Public
+	}
+	if err := db.BindPeer(t.Context(), pin); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Dir, cfg.State, cfg.Agents = p.Dir(), db, projectHost{}
+	server, err := api.Start(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), 5*time.Second)
+		defer cancel()
+		if err := server.Shutdown(ctx); err != nil {
+			t.Error(err)
+		}
+	})
+}
+
+func TestHarnessScopedBootstrap(t *testing.T) {
 	node := projectNodeDir(t)
-	a := macHarness{actor: "codex", root: dir, control: agentControl{node},
-		start:   func(context.Context) error { return errNodeOffline },
-		consent: func(string) bool { t.Fatal("unexpected consent"); return false }}
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	defer cancel()
+	if err := startHarnessDaemon(ctx, node, "", ""); err == nil {
+		t.Fatal("missing socket bypassed daemon verification")
+	}
+	path := filepath.Join(node, "control.sock")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	if os.Chmod(path, 0600) != nil || os.WriteFile(filepath.Join(node, "control-cli.key"), bytes.Repeat([]byte{77}, 32), 0600) != nil {
+		t.Fatal("creating synthetic endpoint")
+	}
+	if err := startHarnessDaemon(ctx, node, "", ""); err != nil || ctx.Err() != nil {
+		t.Fatal("bootstrap probed or tried to replace an unresponsive listener")
+	}
+	if err := listener.SetDeadline(time.Now().Add(20 * time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	if conn, err := listener.Accept(); err == nil {
+		conn.Close()
+		t.Fatal("launcher made a preflight connection")
+	} else if !os.IsTimeout(err) {
+		t.Fatal(err)
+	}
+	if os.Chmod(path, 0644) != nil || api.ControlSocketAbsent(node) {
+		t.Fatal("unsafe socket counted as absent")
+	}
+}
+
+func TestHarnessUpgrade(t *testing.T) {
+	for _, test := range []struct {
+		config *api.HarnessConfig
+		reason string
+	}{
+		{nil, "check_scope_or_upgrade_daemon"},
+		{&api.HarnessConfig{}, "upgrade_daemon"},
+	} {
+		t.Run(test.reason, func(t *testing.T) {
+			node := projectNodeDir(t)
+			startHarnessNode(t, node, api.Config{Harness: test.config})
+			a := macHarness{actor: "codex", control: agentControl{node}, start: func(ctx context.Context) error {
+				return startHarnessDaemon(ctx, node, "", "")
+			}}
+			for _, req := range []harness.Request{
+				{Version: 1, Operation: "capabilities"},
+				{Version: 1, Operation: "build", ID: "abcdef0123456789", Language: "rust", Route: "upper", Source: "public", Input: "a", Expected: "A"},
+			} {
+				r := a.request(t.Context(), req)
+				if r.State != "denied" || r.Reason != test.reason || r.ID != req.ID || r.Attempts != 0 || len(r.Languages) != 0 {
+					t.Fatalf("unexpected %s refusal %q %q", req.Operation, r.State, r.Reason)
+				}
+			}
+		})
+	}
+}
+
+func TestHarnessJournal(t *testing.T) {
+	node, dir := projectNodeDir(t), projectNodeDir(t)
+	ctx := t.Context()
+	a := macHarness{actor: "codex", control: agentControl{node}, start: func(context.Context) error { return errNodeOffline }}
 	caps := harness.Request{Version: 1, Operation: "capabilities"}
 	if r := a.request(ctx, caps); r.Reason != "node_unavailable" || r.State != "denied" || len(r.Languages) != 0 {
 		t.Fatal("reported local recipes while offline")
 	}
-	startAuthoringNode(t, node, nil, "c", "rust")
 	a.start = func(context.Context) error { return nil }
-	if r := a.request(ctx, caps); r.State != "succeeded" || !slices.Equal(r.Languages, []string{"c", "rust"}) {
-		t.Fatal("did not use daemon recipe availability")
+	var decisions, measurements atomic.Int32
+	cfg := api.Config{
+		Diagnostics: func(context.Context) (*pb.DiagnosticsReply, error) {
+			measurements.Add(1)
+			return &pb.DiagnosticsReply{Recipes: []string{"c", "rust"}}, nil
+		},
+		Harness: &api.HarnessConfig{Root: dir, Consent: func(context.Context, string) bool { decisions.Add(1); return false }},
 	}
 	build := harness.Request{Version: 1, ID: "abcdef0123456789", Operation: "build", Language: "go", Input: "a", Expected: "A", Source: "public", Route: "upper"}
-	if r := a.request(ctx, build); r.Reason != "recipe_unavailable" || r.Attempts != 0 {
-		t.Fatal("unavailable recipe spent an attempt")
-	}
-	build.Language = "rust"
-	gotConsent := false
-	a.consent = func(string) bool { gotConsent = true; return false }
-	if r := a.request(ctx, build); r.Reason != "approval_denied" || !gotConsent || r.Attempts != 0 {
-		t.Fatalf("expected denial before build, got %s", r.Reason)
-	}
-	gotConsent = false
+	t.Run("denied", func(t *testing.T) {
+		startHarnessNode(t, node, cfg)
+		if r := a.request(ctx, caps); r.State != "succeeded" || !slices.Equal(r.Languages, []string{"c", "rust"}) {
+			t.Fatal("missing recipes", r.Reason)
+		}
+		if r := a.request(ctx, build); r.Reason != "recipe_unavailable" || r.Attempts != 0 {
+			t.Fatal("unavailable recipe spent an attempt", r.Reason)
+		}
+		build.Language = "rust"
+		if r := a.request(ctx, build); r.Reason != "approval_denied" || decisions.Load() != 1 || r.Attempts != 0 {
+			t.Fatal("expected approval denial", r.Reason)
+		}
+	})
+	// Simulate the original launcher journal for an exhausted operation.
 	raw, _ := json.Marshal(build)
-	j := harnessJob{adapter: &a, Version: 1, ID: build.ID, Actor: a.actor, RequestPin: harnessHash(a.actor + "\n" + string(raw))}
-	if os.Mkdir(j.path(), 0700) != nil || j.save("failed") != nil {
-		t.Fatal("save")
+	pin := buildHex(sha256.Sum256([]byte(a.actor + "\n" + string(raw))))
+	job := filepath.Join(dir, a.actor, build.ID)
+	data, _ := json.Marshal(map[string]any{"ID": build.ID, "Actor": a.actor, "Phase": "failed", "RequestPin": pin, "Version": 1})
+	if os.Mkdir(job, 0700) != nil || os.WriteFile(filepath.Join(job, "state.json"), data, 0600) != nil {
+		t.Fatal("write original journal")
 	}
-	a.start = func(context.Context) error { t.Fatal("replayed job queried the current kit"); return errNodeOffline }
-	if r := a.request(ctx, build); r.State != "failed" || r.Attempts != 2 {
-		t.Fatal("replayed failed build")
-	}
-	build.Expected = "B"
-	if r := a.request(ctx, build); r.Reason != "operation_conflict" || gotConsent {
-		t.Fatal("conflicting retry")
-	}
-	a.actor = "claude-code"
-	if r := a.request(ctx, build); r.Reason != "journal_unavailable" || gotConsent {
-		t.Fatal("wrong actor")
-	}
+	t.Run("restart", func(t *testing.T) {
+		startHarnessNode(t, node, cfg)
+		before := measurements.Load()
+		if r := a.request(ctx, build); r.State != "failed" || r.Attempts != 2 {
+			t.Fatal("replayed failed build", r.Reason)
+		}
+		build.Expected = "B"
+		if r := a.request(ctx, build); r.Reason != "operation_conflict" {
+			t.Fatal("conflicting retry", r.Reason)
+		}
+		a.actor = "claude-code"
+		if r := a.request(ctx, harness.Request{Version: 1, Operation: "status", ID: build.ID}); r.Reason != "unknown_operation" {
+			t.Fatal("wrong actor", r.Reason)
+		}
+		if measurements.Load() != before || decisions.Load() != 1 {
+			t.Fatal("replay attempted discovery or consent")
+		}
+	})
 }
 
 func TestHarnessMCP(t *testing.T) {

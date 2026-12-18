@@ -135,12 +135,17 @@ func TestNativeLinuxAgents(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := agentDeployment{request: rand.Text(), name: "shift", build: build, component: sha256.Sum256(data), receipt: sha256.Sum256(raw),
-		owner: [32]byte(public), input: input, seconds: 600, memory: tierMemory["minimal"], size: len(data)}
-	if long != 0 {
-		d.seconds = uint32(long)
-	}
+		owner: [32]byte(public), input: input, size: len(data)}
 	enroll := func() (id, release, signed []byte) {
 		t.Helper()
+		terms, err := c.deploymentTerms(ctx, &pb.DeploymentTermsRequest{Scope: "deploy", Minutes: 10})
+		if err != nil {
+			t.Fatal("deployment terms:", err)
+		}
+		d.seconds, d.memory = terms.Seconds, terms.MemoryBytes
+		if long != 0 {
+			d.seconds = uint32(long) // exercise renewal at exact, possibly fractional-minute boundaries
+		}
 		draft, err := c.prepare(ctx, d)
 		if err != nil {
 			t.Fatal("prepare:", err)

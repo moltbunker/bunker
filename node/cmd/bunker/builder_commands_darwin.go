@@ -3,7 +3,7 @@ package main
 import (
 	"errors"
 
-	"bunker.local/node/internal/build"
+	pb "bunker.local/node/internal/rpc/controlv1"
 	"github.com/spf13/cobra"
 )
 
@@ -14,7 +14,7 @@ var errBuildDirectories = errors.New("expected absolute local directories for th
 func acceptBuildHeadCommand() *cobra.Command {
 	var profile string
 	cmd := newBuildCommand("accept-build-head MANIFEST PROPOSAL", "Install or renew the owner's build policy on a stopped profile", 2,
-		func(cmd *cobra.Command, paper *build.VerifiedPaper) error {
+		func(cmd *cobra.Command, paper *pb.PaperBuildPacket) error {
 			return acceptBuildHead(cmd, paper, profile)
 		})
 	cmd.Long += " This changes the enrolled controller's policy checkpoint. Keep the accepted head independently. This command spends no attempt and launches no build."

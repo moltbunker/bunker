@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { type BigIntStats, constants, lstatSync } from "node:fs";
 import { open } from "node:fs/promises";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { app, dialog } from "electron";
 import * as builder from "./control/build-client";
 import { AgentFailure } from "./control/agents";
@@ -13,7 +13,13 @@ import {
 } from "./main-wasm-tools";
 import { type AgentDraft, type AgentLanguage, type WasmBuild, agentLanguages, type SetupError } from "./wasm-setup";
 
-export type Build = { folder: Folder; review: WasmBuild; created: boolean };
+export type Build = { name: string; folder: Folder; review: WasmBuild; created: boolean };
+
+// The selected folder supplies the name even when a project resolves to a nested build.
+function agentName(folder: string) {
+  const name = basename(folder).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 63).replace(/-+$/, "");
+  return name || "agent";
+}
 
 export function hash(bytes: string | Buffer) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -88,7 +94,7 @@ async function request<T>(op: Operation, folders: Folder[], error: SetupError, c
     if (op.signal.aborted) throw new SetupFailure("cancelled");
     if (e instanceof SetupFailure) throw e;
     if (e instanceof BuildFailure) throw new SetupFailure(buildError(e.stage));
-    if (e instanceof AgentFailure && e.code === "unsupported") throw new SetupFailure("unavailable");
+    if (e instanceof AgentFailure && e.code === "unsupported") throw new SetupFailure("node");
     if (e instanceof AgentFailure && e.code === "busy") throw new SetupFailure("capacity");
     if (e instanceof ControlError) throw new SetupFailure(e.state === "timeout" ? "timeout" : "node");
     throw new SetupFailure(error);
@@ -97,6 +103,15 @@ async function request<T>(op: Operation, folders: Folder[], error: SetupError, c
 
 export function inspectBuild(op: Operation, folder: Folder): Promise<WasmBuild> {
   return request(op, [folder], "build", () => builder.inspectBuild(op.profile, op.signal, folder.path));
+}
+
+export async function importBuild(op: Operation, selected: Folder): Promise<Build> {
+  const { output, review } = await request(op, [selected], "build",
+    () => builder.resumeBuild(op.profile, op.signal, selected.path));
+  const folder = output === selected.path ? selected : localFolder(output);
+  if (!folder) throw new SetupFailure("build");
+  requireCurrent(op, selected, folder);
+  return { name: agentName(selected.path), folder, review, created: false };
 }
 
 export async function compileAgent(op: Operation, draft: AgentDraft, excluded: string[]) {
@@ -139,7 +154,7 @@ export async function compileAgent(op: Operation, draft: AgentDraft, excluded: s
   if ((review.language ?? "c") !== draft.language || review.source !== sourcePin || review.input !== inputPin || review.expected !== expectedPin ||
       review.route !== route || review.receipt !== result.review.receipt)
     throw new SetupFailure("validation");
-  return { build: { folder, review, created: true }, reply };
+  return { build: { name: agentName(folder.path), folder, review, created: true }, reply };
 }
 
 export async function testAgent(op: Operation, build: Build, input: string) {

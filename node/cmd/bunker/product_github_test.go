@@ -3,8 +3,11 @@
 package main
 
 import (
+	"bunker.local/node/internal/api"
+	"bunker.local/node/internal/wasmapp"
 	"bytes"
 	"context"
+	"encoding/json"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -68,9 +71,20 @@ func TestDescribeSource(t *testing.T) {
 	}
 }
 
-type projectRepositories struct{ dir string }
+type projectRepositories struct {
+	api.Builder
+	dir   string
+	calls int
+}
 
-func (g projectRepositories) BuildGitHub(ctx context.Context, q *pb.BuildGitHubRequest) (*pb.GitHubProjectReply, error) {
+func (g *projectRepositories) Inspect(ctx context.Context, q *pb.InspectBuildRequest) (*pb.BuildReview, error) {
+	pin := strings.Repeat("07", 32)
+	raw, err := json.Marshal(wasmapp.Receipt{Profile: "local-c-v1", Source: pin, Kit: pin, Image: pin, Core: pin, Route: "run", Input: pin, Expected: pin, Component: pin, Builds: 2})
+	return &pb.BuildReview{RequestId: q.Header.RequestId, Receipt: raw, ComponentBytes: 2048}, err
+}
+
+func (g *projectRepositories) BuildGitHub(ctx context.Context, q *pb.BuildGitHubRequest) (*pb.GitHubProjectReply, error) {
+	g.calls++
 	pin := strings.Repeat("a", 40)
 	return &pb.GitHubProjectReply{
 		Project: &pb.ProjectBuildReply{Directory: filepath.Join(g.dir, "sources", "github.com", "acme", "demo", pin, ".bunker", "build-012345abcdef"), Name: "demo", Input: "hi"},
@@ -84,13 +98,17 @@ func (g projectRepositories) CheckFollows(ctx context.Context) (*pb.FollowReport
 func TestGitHubCLI(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	node := projectNodeDir(t)
-	startAuthoringNode(t, node, projectRepositories{node})
+	repo := &projectRepositories{dir: node}
+	startAuthoringNode(t, node, repo)
 	p := &product{dir: node, json: true}
-	got, err := p.control().buildGitHub(t.Context(), "https://github.com/acme/demo", true)
+	got, err := p.control().buildGitHub(t.Context(), "https://github.com/acme/demo", true, "initial")
 	if err != nil || got.GetProject().GetName() != "demo" || got.Branch != "HEAD" {
 		t.Fatal("repository build", err)
 	}
-	if _, err := p.control().buildGitHub(t.Context(), "https://github.com/acme/other", true); err == nil {
+	if replay, err := p.control().buildGitHub(t.Context(), "https://github.com/acme/demo", true, "initial"); err != nil || replay.Source != got.Source || repo.calls != 1 {
+		t.Fatal("repository refetched", err)
+	}
+	if _, err := p.control().buildGitHub(t.Context(), "https://github.com/acme/other", true, "other"); err == nil {
 		t.Fatal("accepted another repository")
 	}
 	cmd := &cobra.Command{}

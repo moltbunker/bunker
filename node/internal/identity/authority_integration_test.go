@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"bunker.local/node/internal/testkit"
 )
 
 // Run an independently invoked signer in a disposable private directory. No
@@ -89,6 +91,7 @@ func TestRustAuthority(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	node := testkit.PaperNode(t, filepath.Join(filepath.Dir(cli), "bunkerd"))
 	otherResponse := run(secret, true, "approve-plan", vault, pub, "fixture-2", args[4], args[5])
 	for _, tc := range []struct {
 		network  string
@@ -100,7 +103,7 @@ func TestRustAuthority(t *testing.T) {
 		{"fixture-2", otherResponse, false},
 	} {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-		cmd := exec.CommandContext(ctx, cli, "verify-plan", "--owner", pub, "--network", tc.network, manifest, "-")
+		cmd := exec.CommandContext(ctx, cli, "--node", node, "verify-plan", "--owner", pub, "--network", tc.network, manifest, "-")
 		cmd.Stdin = bytes.NewReader(tc.response)
 		cmd.Dir = dir
 		cmd.Env = []string{}

@@ -1,22 +1,21 @@
 import { basename, dirname, join } from "node:path";
 import { app, dialog } from "electron";
 import {
-  changeAgent, listAgents, prepareAgent, proveAgent,
+  changeAgent, existingTerms, listAgents, prepareAgent, proveAgent,
 } from "./control/agent-client";
 import { AgentFailure } from "./control/agents";
 import { ControlError } from "./control/endpoint";
 import { approveAgent, openOwner } from "./control/owner-client";
 import type { WasmFleet } from "./wasm-bridge";
-import type { SetupArgs, SetupError, WasmSetupResult } from "./wasm-setup";
+import { type SetupArgs, type SetupError, type WasmSetupResult, trialSeconds } from "./wasm-setup";
 import {
-  type Build, compileAgent, contains, hash, inspectBuild, readSource, testAgent,
+  type Build, compileAgent, contains, hash, importBuild, readSource, testAgent,
 } from "./main-wasm-build";
 import {
   type Operation, SetupFailure, choosePath, localFolder, ownerDestination, requireCurrent,
 } from "./main-wasm-tools";
 
-type Owner = { directory: string; key: string };
-const releaseSeconds = 900;
+type Owner = { directory: string; key: string; generation: bigint };
 
 async function consent(op: Operation, activate: boolean, detail: string[]) {
   requireCurrent(op);
@@ -69,30 +68,27 @@ async function ownerFile(op: Operation, create: boolean, excluded: string[]): Pr
     throw new SetupFailure("owner");
   const selection = create ? join(directory, "owner.vault") : target;
   if (basename(selection) !== "owner.vault" || Buffer.byteLength(selection) >= 1024) throw new SetupFailure("owner");
-  const key = await ownerCall(op, "owner", openOwner(op.profile, op.signal, selection, create));
-  return { directory, key };
-}
-
-// Name an agent after its build folder, as the command line does by default.
-function agentName(folder: string) {
-  const name = basename(folder).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 63).replace(/-+$/, "");
-  return name || "agent";
+  const identity = await ownerCall(op, "owner", openOwner(op.profile, op.signal, selection, create));
+  return { directory, ...identity };
 }
 
 async function release(op: Operation, build: Build, owner: Owner, input: string) {
   const b = build.review;
   requireCurrent(op, build.folder);
   const { fleet, payload } = await ask(op, "build", prepareAgent(op.profile, op.signal, {
-    name: agentName(build.folder.path), buildDir: build.folder.path, component: b.component, receipt: b.receipt,
-    owner: owner.key, input, seconds: releaseSeconds,
+    name: build.name, buildDir: build.folder.path, component: b.component, receipt: b.receipt,
+    owner: owner.key, input,
   }));
   let requested = false;
   try {
+    const terms = await ask(op, "build", existingTerms(op.profile, op.signal, fleet));
     const now = Math.floor(Date.now() / 1000);
-    if (hash(payload) !== fleet.release || fleet.routes.length !== 1 || fleet.routes[0] !== b.route ||
-        fleet.expires <= now || fleet.expires > now + releaseSeconds) throw new SetupFailure("build");
+    if (terms.generation !== owner.generation || terms.seconds !== trialSeconds || terms.memoryBytes !== 512n << 20n ||
+        hash(payload) !== fleet.release || fleet.routes.length !== 1 || fleet.routes[0] !== b.route ||
+        fleet.expires <= now || fleet.expires > now + trialSeconds) throw new SetupFailure("build");
     await consent(op, false, [
       `${fleet.name} answers the public route “${b.route}” with three clones on this Mac. Each clone has one spare. It can’t spend money or act outside its replies. Expires ${new Date(fleet.expires * 1000).toLocaleString()}.`,
+      `Memory per clone is ${terms.memoryBytes / 1048576n} MiB.`,
       "After you sign, the clones start and prove that they work. Requests stay blocked until you sign again.",
       "Compare both digests with your own build records. A receipt alone cannot establish who built the application.",
       `Component SHA-256\n${b.component}`, `Receipt SHA-256\n${b.receipt}`,
@@ -110,11 +106,11 @@ async function release(op: Operation, build: Build, owner: Owner, input: string)
   }
 }
 
-async function activate(op: Operation, owner: Owner, fleet: WasmFleet) {
+async function activate(op: Operation, owner: Owner, fleet: WasmFleet, memoryBytes: bigint) {
   const proof = await ask(op, "proof", proveAgent(op.profile, op.signal, fleet));
   await consent(op, true, [
     `All three clones of ${fleet.name} returned signed proofs that they are ready. Anyone you invited can send public requests until ${new Date(fleet.expires * 1000).toLocaleString()}.`,
-    `Approved routes\n${fleet.routes.join(", ")}`,
+    `Memory per clone is ${memoryBytes} bytes.\nApproved routes\n${fleet.routes.join(", ")}`,
     `Owner\n${owner.key}`, `Release SHA-256\n${fleet.release}`,
     `Activation SHA-256\n${proof.activation}`,
     "The owner authority checks proof freshness again when signing.",
@@ -145,25 +141,41 @@ export class WasmPreparation {
       requireCurrent(op, build.folder);
       this.build = build;
       this.owner = undefined;
-      return { ok: true, build: build.review, name: agentName(build.folder.path), reply };
+      return { ok: true, build: build.review, name: build.name, reply };
     }
     if (action === "inspect") {
       const folder = localFolder(await choosePath(op, false));
       if (!folder) throw new SetupFailure("build");
-      const review = await inspectBuild(op, folder);
-      this.build = { folder, review, created: false };
+      this.build = await importBuild(op, folder);
       this.owner = undefined;
-      return { ok: true, build: review, name: agentName(folder.path) };
+      return { ok: true, build: this.build.review, name: this.build.name };
     }
-    if (action === "activate") {
+    if (action === "activate" || action === "resume") {
       const agents = await ask(op, "proof", listAgents(op.profile, op.signal));
       const fleet = agents.fleets.find((record) => record.agent === input);
-      if (!fleet) throw new SetupFailure("stale");
+      if (!fleet || fleet.state === "expired" || fleet.expires <= Date.now() / 1000) throw new SetupFailure("stale");
       if (fleet.active) return { ok: true, fleet };
-      if (fleet.state !== "ready" || fleet.slots.some((s) => s.replacement)) throw new SetupFailure("proof");
-      if (this.owner?.key !== fleet.owner) this.owner = await ownerFile(op, false, []);
-      if (this.owner.key !== fleet.owner) throw new SetupFailure("owner");
-      return { ok: true, fleet: await activate(op, this.owner, fleet) };
+      if (action === "resume" && fleet.state !== "prepared") throw new SetupFailure("stale");
+      if (action === "activate" && (fleet.state !== "ready" || fleet.slots.some((s) => s.replacement)))
+        throw new SetupFailure("proof");
+      const terms = await ask(op, "stale", existingTerms(op.profile, op.signal, fleet));
+      if (terms.generation !== agents.generation) throw new SetupFailure("stale");
+      // The daemon remembers open vaults only for the current boot.
+      if (this.owner?.key !== fleet.owner || this.owner.generation !== agents.generation)
+        this.owner = await ownerFile(op, false, this.build ? [this.build.folder.path] : []);
+      if (this.owner.key !== fleet.owner || this.owner.generation !== agents.generation) throw new SetupFailure("owner");
+      if (action === "activate") return { ok: true, fleet: await activate(op, this.owner, fleet, terms.memoryBytes) };
+      // Keep the original draft. This action never prepares another release,
+      // asks for a fresh trial, changes expiry or approves activation.
+      await consent(op, false, [
+        `Resume the existing release of ${fleet.name} for the public routes ${fleet.routes.join(", ")}. It expires ${new Date(fleet.expires * 1000).toLocaleString()}.`,
+        `Memory per clone is ${terms.memoryBytes} bytes. Compare the digests in the signing window. A separate activation signature is required before the clones answer.`,
+        `Agent\n${fleet.agent}`, `Component SHA-256\n${fleet.component}`,
+        `Owner\n${fleet.owner}`, `Release SHA-256\n${fleet.release}`,
+      ]);
+      if (fleet.expires <= Date.now() / 1000) throw new SetupFailure("stale");
+      const signed = await ownerCall(op, "signing", approveAgent(op.profile, op.signal, fleet));
+      return { ok: true, fleet: signed };
     }
     if (!this.build) throw new SetupFailure("stale");
     if (action === "test") return { ok: true, reply: await testAgent(op, this.build, input) };

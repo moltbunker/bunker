@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { WasmDraft, missing, runSeconds } from "./wasm-draft";
-import type { WasmBuild } from "./wasm-setup";
+import { WasmDraft, missing } from "./wasm-draft";
+import { type WasmBuild, trialSeconds } from "./wasm-setup";
 
 const build: WasmBuild = {
   language: "rust",
@@ -83,7 +82,7 @@ test("the sign button says what is missing while it is disabled", () => {
   expect(tag(busy, "wasm-probe")).toContain('readOnly=""');
 });
 
-test("the lifetime shown is the one the main process asks for", () => {
-  const main = readFileSync(new URL("./main-wasm-setup.ts", import.meta.url), "utf8");
-  expect(main).toContain(`const releaseSeconds = ${runSeconds};`);
+test("the trial offers the exact lifetime the client accepts", () => {
+  expect(trialSeconds).toBe(900);
+  expect(draw()).toContain(`${trialSeconds / 60} minutes`);
 });

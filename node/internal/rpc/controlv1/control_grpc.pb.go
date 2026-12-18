@@ -69,6 +69,19 @@ const (
 	Control_RecoveryKit_FullMethodName            = "/bunker.control.v1.Control/RecoveryKit"
 	Control_PrepareWasmRelease_FullMethodName     = "/bunker.control.v1.Control/PrepareWasmRelease"
 	Control_ReadWasm_FullMethodName               = "/bunker.control.v1.Control/ReadWasm"
+	Control_GetDeploymentTerms_FullMethodName     = "/bunker.control.v1.Control/GetDeploymentTerms"
+	Control_RunHarness_FullMethodName             = "/bunker.control.v1.Control/RunHarness"
+	Control_ValidateManifest_FullMethodName       = "/bunker.control.v1.Control/ValidateManifest"
+	Control_VerifyPlan_FullMethodName             = "/bunker.control.v1.Control/VerifyPlan"
+	Control_VerifyRelease_FullMethodName          = "/bunker.control.v1.Control/VerifyRelease"
+	Control_VerifyActivation_FullMethodName       = "/bunker.control.v1.Control/VerifyActivation"
+	Control_ReviewPaperBuild_FullMethodName       = "/bunker.control.v1.Control/ReviewPaperBuild"
+	Control_ProposePaperBuild_FullMethodName      = "/bunker.control.v1.Control/ProposePaperBuild"
+	Control_VerifyPaperBuild_FullMethodName       = "/bunker.control.v1.Control/VerifyPaperBuild"
+	Control_MeasureBuilder_FullMethodName         = "/bunker.control.v1.Control/MeasureBuilder"
+	Control_ApplyPaperBuild_FullMethodName        = "/bunker.control.v1.Control/ApplyPaperBuild"
+	Control_ServePublicReader_FullMethodName      = "/bunker.control.v1.Control/ServePublicReader"
+	Control_GetBuildStatus_FullMethodName         = "/bunker.control.v1.Control/GetBuildStatus"
 )
 
 // ControlClient is the client API for Control service.
@@ -147,6 +160,24 @@ type ControlClient interface {
 	PrepareWasmRelease(ctx context.Context, in *PrepareWasmReleaseRequest, opts ...grpc.CallOption) (*WasmReleaseDraft, error)
 	// Read through a dedicated session for a stopped reader profile.
 	ReadWasm(ctx context.Context, in *WasmReaderRequest, opts ...grpc.CallOption) (*WasmReaderReply, error)
+	GetDeploymentTerms(ctx context.Context, in *DeploymentTermsRequest, opts ...grpc.CallOption) (*DeploymentTermsReply, error)
+	RunHarness(ctx context.Context, in *HarnessRequest, opts ...grpc.CallOption) (*HarnessReply, error)
+	// Local standalone checks. None of these authorizes a deployment.
+	ValidateManifest(ctx context.Context, in *ValidateManifestRequest, opts ...grpc.CallOption) (*PlanResponse, error)
+	VerifyPlan(ctx context.Context, in *VerifyPlanRequest, opts ...grpc.CallOption) (*VerifiedPlan, error)
+	VerifyRelease(ctx context.Context, in *VerifyReleaseRequest, opts ...grpc.CallOption) (*VerifiedRelease, error)
+	VerifyActivation(ctx context.Context, in *VerifyActivationRequest, opts ...grpc.CallOption) (*VerifiedActivation, error)
+	// Public reference builds keep the ephemeral author separate from the owner.
+	ReviewPaperBuild(ctx context.Context, in *ReviewPaperBuildRequest, opts ...grpc.CallOption) (*PaperBuildReview, error)
+	ProposePaperBuild(ctx context.Context, in *ProposePaperBuildRequest, opts ...grpc.CallOption) (*PaperProposal, error)
+	VerifyPaperBuild(ctx context.Context, in *VerifyPaperBuildRequest, opts ...grpc.CallOption) (*VerifiedPaperBuild, error)
+	MeasureBuilder(ctx context.Context, in *MeasureBuilderRequest, opts ...grpc.CallOption) (*BuilderMeasurement, error)
+	// Only on a dedicated, one-call endpoint for a stopped profile.
+	ApplyPaperBuild(ctx context.Context, in *ApplyPaperBuildRequest, opts ...grpc.CallOption) (*PaperBuildResult, error)
+	// The daemon owns the listener for the lifetime of the authenticated stream.
+	ServePublicReader(ctx context.Context, in *PublicReaderRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PublicReaderReady], error)
+	// Only for the local authoring principals. No inputs or signatures are returned.
+	GetBuildStatus(ctx context.Context, in *BuildStatusRequest, opts ...grpc.CallOption) (*BuildStatus, error)
 }
 
 type controlClient struct {
@@ -684,6 +715,145 @@ func (c *controlClient) ReadWasm(ctx context.Context, in *WasmReaderRequest, opt
 	return out, nil
 }
 
+func (c *controlClient) GetDeploymentTerms(ctx context.Context, in *DeploymentTermsRequest, opts ...grpc.CallOption) (*DeploymentTermsReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeploymentTermsReply)
+	err := c.cc.Invoke(ctx, Control_GetDeploymentTerms_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) RunHarness(ctx context.Context, in *HarnessRequest, opts ...grpc.CallOption) (*HarnessReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HarnessReply)
+	err := c.cc.Invoke(ctx, Control_RunHarness_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) ValidateManifest(ctx context.Context, in *ValidateManifestRequest, opts ...grpc.CallOption) (*PlanResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanResponse)
+	err := c.cc.Invoke(ctx, Control_ValidateManifest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) VerifyPlan(ctx context.Context, in *VerifyPlanRequest, opts ...grpc.CallOption) (*VerifiedPlan, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifiedPlan)
+	err := c.cc.Invoke(ctx, Control_VerifyPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) VerifyRelease(ctx context.Context, in *VerifyReleaseRequest, opts ...grpc.CallOption) (*VerifiedRelease, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifiedRelease)
+	err := c.cc.Invoke(ctx, Control_VerifyRelease_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) VerifyActivation(ctx context.Context, in *VerifyActivationRequest, opts ...grpc.CallOption) (*VerifiedActivation, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifiedActivation)
+	err := c.cc.Invoke(ctx, Control_VerifyActivation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) ReviewPaperBuild(ctx context.Context, in *ReviewPaperBuildRequest, opts ...grpc.CallOption) (*PaperBuildReview, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PaperBuildReview)
+	err := c.cc.Invoke(ctx, Control_ReviewPaperBuild_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) ProposePaperBuild(ctx context.Context, in *ProposePaperBuildRequest, opts ...grpc.CallOption) (*PaperProposal, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PaperProposal)
+	err := c.cc.Invoke(ctx, Control_ProposePaperBuild_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) VerifyPaperBuild(ctx context.Context, in *VerifyPaperBuildRequest, opts ...grpc.CallOption) (*VerifiedPaperBuild, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifiedPaperBuild)
+	err := c.cc.Invoke(ctx, Control_VerifyPaperBuild_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) MeasureBuilder(ctx context.Context, in *MeasureBuilderRequest, opts ...grpc.CallOption) (*BuilderMeasurement, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BuilderMeasurement)
+	err := c.cc.Invoke(ctx, Control_MeasureBuilder_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) ApplyPaperBuild(ctx context.Context, in *ApplyPaperBuildRequest, opts ...grpc.CallOption) (*PaperBuildResult, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PaperBuildResult)
+	err := c.cc.Invoke(ctx, Control_ApplyPaperBuild_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) ServePublicReader(ctx context.Context, in *PublicReaderRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PublicReaderReady], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Control_ServiceDesc.Streams[3], Control_ServePublicReader_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[PublicReaderRequest, PublicReaderReady]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Control_ServePublicReaderClient = grpc.ServerStreamingClient[PublicReaderReady]
+
+func (c *controlClient) GetBuildStatus(ctx context.Context, in *BuildStatusRequest, opts ...grpc.CallOption) (*BuildStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BuildStatus)
+	err := c.cc.Invoke(ctx, Control_GetBuildStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ControlServer is the server API for Control service.
 // All implementations must embed UnimplementedControlServer
 // for forward compatibility.
@@ -760,6 +930,24 @@ type ControlServer interface {
 	PrepareWasmRelease(context.Context, *PrepareWasmReleaseRequest) (*WasmReleaseDraft, error)
 	// Read through a dedicated session for a stopped reader profile.
 	ReadWasm(context.Context, *WasmReaderRequest) (*WasmReaderReply, error)
+	GetDeploymentTerms(context.Context, *DeploymentTermsRequest) (*DeploymentTermsReply, error)
+	RunHarness(context.Context, *HarnessRequest) (*HarnessReply, error)
+	// Local standalone checks. None of these authorizes a deployment.
+	ValidateManifest(context.Context, *ValidateManifestRequest) (*PlanResponse, error)
+	VerifyPlan(context.Context, *VerifyPlanRequest) (*VerifiedPlan, error)
+	VerifyRelease(context.Context, *VerifyReleaseRequest) (*VerifiedRelease, error)
+	VerifyActivation(context.Context, *VerifyActivationRequest) (*VerifiedActivation, error)
+	// Public reference builds keep the ephemeral author separate from the owner.
+	ReviewPaperBuild(context.Context, *ReviewPaperBuildRequest) (*PaperBuildReview, error)
+	ProposePaperBuild(context.Context, *ProposePaperBuildRequest) (*PaperProposal, error)
+	VerifyPaperBuild(context.Context, *VerifyPaperBuildRequest) (*VerifiedPaperBuild, error)
+	MeasureBuilder(context.Context, *MeasureBuilderRequest) (*BuilderMeasurement, error)
+	// Only on a dedicated, one-call endpoint for a stopped profile.
+	ApplyPaperBuild(context.Context, *ApplyPaperBuildRequest) (*PaperBuildResult, error)
+	// The daemon owns the listener for the lifetime of the authenticated stream.
+	ServePublicReader(*PublicReaderRequest, grpc.ServerStreamingServer[PublicReaderReady]) error
+	// Only for the local authoring principals. No inputs or signatures are returned.
+	GetBuildStatus(context.Context, *BuildStatusRequest) (*BuildStatus, error)
 	mustEmbedUnimplementedControlServer()
 }
 
@@ -919,6 +1107,45 @@ func (UnimplementedControlServer) PrepareWasmRelease(context.Context, *PrepareWa
 }
 func (UnimplementedControlServer) ReadWasm(context.Context, *WasmReaderRequest) (*WasmReaderReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReadWasm not implemented")
+}
+func (UnimplementedControlServer) GetDeploymentTerms(context.Context, *DeploymentTermsRequest) (*DeploymentTermsReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDeploymentTerms not implemented")
+}
+func (UnimplementedControlServer) RunHarness(context.Context, *HarnessRequest) (*HarnessReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method RunHarness not implemented")
+}
+func (UnimplementedControlServer) ValidateManifest(context.Context, *ValidateManifestRequest) (*PlanResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ValidateManifest not implemented")
+}
+func (UnimplementedControlServer) VerifyPlan(context.Context, *VerifyPlanRequest) (*VerifiedPlan, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyPlan not implemented")
+}
+func (UnimplementedControlServer) VerifyRelease(context.Context, *VerifyReleaseRequest) (*VerifiedRelease, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyRelease not implemented")
+}
+func (UnimplementedControlServer) VerifyActivation(context.Context, *VerifyActivationRequest) (*VerifiedActivation, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyActivation not implemented")
+}
+func (UnimplementedControlServer) ReviewPaperBuild(context.Context, *ReviewPaperBuildRequest) (*PaperBuildReview, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReviewPaperBuild not implemented")
+}
+func (UnimplementedControlServer) ProposePaperBuild(context.Context, *ProposePaperBuildRequest) (*PaperProposal, error) {
+	return nil, status.Error(codes.Unimplemented, "method ProposePaperBuild not implemented")
+}
+func (UnimplementedControlServer) VerifyPaperBuild(context.Context, *VerifyPaperBuildRequest) (*VerifiedPaperBuild, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyPaperBuild not implemented")
+}
+func (UnimplementedControlServer) MeasureBuilder(context.Context, *MeasureBuilderRequest) (*BuilderMeasurement, error) {
+	return nil, status.Error(codes.Unimplemented, "method MeasureBuilder not implemented")
+}
+func (UnimplementedControlServer) ApplyPaperBuild(context.Context, *ApplyPaperBuildRequest) (*PaperBuildResult, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplyPaperBuild not implemented")
+}
+func (UnimplementedControlServer) ServePublicReader(*PublicReaderRequest, grpc.ServerStreamingServer[PublicReaderReady]) error {
+	return status.Error(codes.Unimplemented, "method ServePublicReader not implemented")
+}
+func (UnimplementedControlServer) GetBuildStatus(context.Context, *BuildStatusRequest) (*BuildStatus, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBuildStatus not implemented")
 }
 func (UnimplementedControlServer) mustEmbedUnimplementedControlServer() {}
 func (UnimplementedControlServer) testEmbeddedByValue()                 {}
@@ -1820,6 +2047,233 @@ func _Control_ReadWasm_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Control_GetDeploymentTerms_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeploymentTermsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).GetDeploymentTerms(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_GetDeploymentTerms_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).GetDeploymentTerms(ctx, req.(*DeploymentTermsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_RunHarness_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HarnessRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).RunHarness(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_RunHarness_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).RunHarness(ctx, req.(*HarnessRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_ValidateManifest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateManifestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).ValidateManifest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_ValidateManifest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).ValidateManifest(ctx, req.(*ValidateManifestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_VerifyPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyPlanRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).VerifyPlan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_VerifyPlan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).VerifyPlan(ctx, req.(*VerifyPlanRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_VerifyRelease_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyReleaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).VerifyRelease(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_VerifyRelease_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).VerifyRelease(ctx, req.(*VerifyReleaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_VerifyActivation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyActivationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).VerifyActivation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_VerifyActivation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).VerifyActivation(ctx, req.(*VerifyActivationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_ReviewPaperBuild_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReviewPaperBuildRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).ReviewPaperBuild(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_ReviewPaperBuild_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).ReviewPaperBuild(ctx, req.(*ReviewPaperBuildRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_ProposePaperBuild_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProposePaperBuildRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).ProposePaperBuild(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_ProposePaperBuild_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).ProposePaperBuild(ctx, req.(*ProposePaperBuildRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_VerifyPaperBuild_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyPaperBuildRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).VerifyPaperBuild(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_VerifyPaperBuild_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).VerifyPaperBuild(ctx, req.(*VerifyPaperBuildRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_MeasureBuilder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MeasureBuilderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).MeasureBuilder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_MeasureBuilder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).MeasureBuilder(ctx, req.(*MeasureBuilderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_ApplyPaperBuild_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyPaperBuildRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).ApplyPaperBuild(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_ApplyPaperBuild_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).ApplyPaperBuild(ctx, req.(*ApplyPaperBuildRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_ServePublicReader_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(PublicReaderRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ControlServer).ServePublicReader(m, &grpc.GenericServerStream[PublicReaderRequest, PublicReaderReady]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Control_ServePublicReaderServer = grpc.ServerStreamingServer[PublicReaderReady]
+
+func _Control_GetBuildStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BuildStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).GetBuildStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_GetBuildStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).GetBuildStatus(ctx, req.(*BuildStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Control_ServiceDesc is the grpc.ServiceDesc for Control service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2015,6 +2469,54 @@ var Control_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "ReadWasm",
 			Handler:    _Control_ReadWasm_Handler,
 		},
+		{
+			MethodName: "GetDeploymentTerms",
+			Handler:    _Control_GetDeploymentTerms_Handler,
+		},
+		{
+			MethodName: "RunHarness",
+			Handler:    _Control_RunHarness_Handler,
+		},
+		{
+			MethodName: "ValidateManifest",
+			Handler:    _Control_ValidateManifest_Handler,
+		},
+		{
+			MethodName: "VerifyPlan",
+			Handler:    _Control_VerifyPlan_Handler,
+		},
+		{
+			MethodName: "VerifyRelease",
+			Handler:    _Control_VerifyRelease_Handler,
+		},
+		{
+			MethodName: "VerifyActivation",
+			Handler:    _Control_VerifyActivation_Handler,
+		},
+		{
+			MethodName: "ReviewPaperBuild",
+			Handler:    _Control_ReviewPaperBuild_Handler,
+		},
+		{
+			MethodName: "ProposePaperBuild",
+			Handler:    _Control_ProposePaperBuild_Handler,
+		},
+		{
+			MethodName: "VerifyPaperBuild",
+			Handler:    _Control_VerifyPaperBuild_Handler,
+		},
+		{
+			MethodName: "MeasureBuilder",
+			Handler:    _Control_MeasureBuilder_Handler,
+		},
+		{
+			MethodName: "ApplyPaperBuild",
+			Handler:    _Control_ApplyPaperBuild_Handler,
+		},
+		{
+			MethodName: "GetBuildStatus",
+			Handler:    _Control_GetBuildStatus_Handler,
+		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
@@ -2030,6 +2532,11 @@ var Control_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "WatchAgents",
 			Handler:       _Control_WatchAgents_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "ServePublicReader",
+			Handler:       _Control_ServePublicReader_Handler,
 			ServerStreams: true,
 		},
 	},

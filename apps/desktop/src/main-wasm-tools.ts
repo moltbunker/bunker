@@ -44,7 +44,7 @@ export function requireCurrent(op: Operation, ...folders: Folder[]) {
 export async function choosePath(op: Operation, owner: boolean) {
   requireCurrent(op);
   const result = await dialog.showOpenDialog(op.window, {
-    title: owner ? "Select the owner's encrypted vault file" : "Choose the folder containing agent.wasm and receipt.json",
+    title: owner ? "Select the owner's encrypted vault file" : "Choose a project folder or a build folder containing agent.wasm and receipt.json",
     buttonLabel: owner ? "Unlock" : "Review build",
     properties: [owner ? "openFile" : "openDirectory", "noResolveAliases", "dontAddToRecent", "showHiddenFiles"],
   });

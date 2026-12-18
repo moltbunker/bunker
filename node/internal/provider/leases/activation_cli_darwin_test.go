@@ -3,6 +3,7 @@
 package leases
 
 import (
+	"bunker.local/node/internal/testkit"
 	"bytes"
 	"context"
 	"encoding/hex"
@@ -52,6 +53,7 @@ func verifyActivationReportCLI(t *testing.T, f fixtureRelease, digest [32]byte, 
 		want["prefetch_sources"] = []any{key(1), key(2)}
 	}
 	standby := handover != nil
+	node := testkit.PaperNode(t, local(t, ".build/bin/bunkerd"))
 	wrong := digest
 	wrong[0] ^= 1
 	for _, test := range []struct {
@@ -61,7 +63,7 @@ func verifyActivationReportCLI(t *testing.T, f fixtureRelease, digest [32]byte, 
 		{wrong, standby}, {digest, !standby}, {digest, standby},
 	} {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-		args := []string{"verify-activation",
+		args := []string{"--node", node, "verify-activation",
 			"--network", f.pin.Network, "--owner", hex.EncodeToString(f.pin.Owner[:]),
 			"--agent", hex.EncodeToString(f.pin.Agent[:]), "--generation", strconv.FormatUint(f.pin.Generation, 10),
 			"--release", hex.EncodeToString(f.pin.Digest[:]), "--activation", hex.EncodeToString(test.pin[:])}

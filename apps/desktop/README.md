@@ -121,7 +121,7 @@ After a disconnect, restart or profile change, check the node and run the previe
 
 Select **Prepare approval request** to show the normalized public JSON and the three public arguments for the separate signer. Transfer only the reviewed public fields to the owner. Electron sends nothing automatically. No passphrase, owner vault, signature or CLI credential belongs in this window.
 
-1. On the owner device, use `bunker validate --form PLAN.json` on the first field. Independently compare the effective limits, network and SHA-256 with the intended plan and second field.
+1. On the owner device, use `bunker --node "$profile_dir" validate --form PLAN.json` on the first field with a [running local daemon](../../docs/development.md#foreground-node). Independently compare the effective limits, network and SHA-256 with the intended plan and second field.
 2. The last three arguments to `bunker-authority approve-plan VAULT PIN NETWORK DIGEST EXPIRY` are the second field. The owner chooses the vault and trusted pin separately. The expiry is Unix seconds and cannot be extended by hiding and reopening the request. Recheck the plan if time runs out.
 3. Use `bunker approve MANIFEST APPROVAL --profile /absolute/path` on the local node. The CLI takes the original public YAML and signed approval, then obtains its own caller-bound preview. An edited plan needs a matching signature. Clearing a request in the UI cannot revoke copies or signatures already issued. The component requires separate release approval.
 
@@ -159,7 +159,16 @@ The [installer](install_mac.py) accepts a build from this workspace on a trusted
 
 ## Local Apple silicon app
 
-Run `python3 -B apps/desktop/package_mac.py` from the workspace root on an Apple silicon Mac. This uses the locked local Go, Rust and pnpm dependencies, Node headers, Xcode command line tools, the reviewed `target/paper-index.component.wasm` and the cached `apps/desktop/.vite/electron-v45.6.1-darwin-arm64.zip`. The archive and component must match pinned SHA-256 values. Finish other builds first. Packaging also requires the cached [Mac compiler kit](../../sdk/c/README.md) under `.build/mac-wasm/kit-<digest>`. The package step verifies the kit and the two [offline recipe images](../../runtime/builder/README.md#local-rust-and-typescript). It places one-session [Codex and Claude Code launchers](../../tools/harness/README.md) beside the output directory. Packaging works offline.
+Packaging runs offline on Apple silicon and requires the exact inputs listed in the [build script](package_mac.py). Finish other builds first.
+
+1. Prepare the [native toolchains](../../docs/development.md#native-builds), [locked frontend dependencies](../../docs/development.md#frontend-builds), Node headers and Xcode command line tools. Build the [reference component](../../docs/development.md#public-guest-fixture) at `target/paper-index.component.wasm`.
+2. Cache `apps/desktop/.vite/electron-v45.6.1-darwin-arm64.zip`. The archive must match `ELECTRON_SHA`.
+3. Prepare the [base C kit](../../sdk/c/README.md#provision-the-optional-kit) under `.build/mac-wasm/kit-<digest>`. Packaging requires the exact `REVIEW_KIT` digest. The kit includes locally built and signed binaries, so rebuilding on a different machine can produce a different digest.
+4. Prepare the [compiler archives](../../runtime/builder/README.md#local-rust-and-typescript). With the archives cached, run `python3 -B runtime/builder/package_recipes.py` from the project root for all five additional images. Check the Rust, TypeScript, JavaScript, Python and Go images against `RECIPE_IMAGES`. Each `<language>-<digest>.cpio.gz` file belongs in `.build/mac-wasm/` beside the kit directory.
+
+If any digest differs, stop and check the inputs. You can still [preview a plan](../../docs/development.md#preview-a-public-plan) with the Go CLI and daemon alone.
+
+With all inputs ready, run `python3 -B apps/desktop/package_mac.py` from the workspace root. It also places one-session [Codex and Claude Code launchers](../../tools/harness/README.md) beside the output directory.
 
 The [build script](package_mac.py) compiles the trusted product from this workspace. It uses Cargo’s reported executable paths, signs fresh copies of the Rust binaries with hardened runtime options, runs Electron Forge with Vite and verifies the assembled app and native payload. The native payload includes the CLI, daemon, worker, validator, reference WASM, native owner prompt, Rust signer and the pinned offline compiler kit. Credentials and profiles stay outside the bundle. This is a local developer build. Its ad hoc signatures and adjacent `build.json` help detect local changes. They provide no independent publisher identity.
 

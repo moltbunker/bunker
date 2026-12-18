@@ -30,7 +30,7 @@ import (
 
 // Keep the interactive author alive while a separate reviewer reconstructs
 // the request and the Rust vault issues its approval. Only the signer receives
-// the disposable passphrase. No compiler, daemon or network participates.
+// the disposable passphrase. A local daemon holds the ephemeral author key. No compiler or network participates.
 func TestMacPaperBuildCLI(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 80*time.Second)
 	defer cancel()
@@ -41,7 +41,8 @@ func TestMacPaperBuildCLI(t *testing.T) {
 	paperFixtureOK(t, os.Chmod(dir, 0700))
 	cacheDir, err := filepath.Abs(cache(t))
 	paperFixtureOK(t, err)
-	cli := filepath.Join(root, ".build/bin/bunker")
+	cli := filepath.Join(root, ".build/bin/bunker-builder")
+	node := testkit.PaperNode(t, filepath.Join(root, ".build/bin/bunkerd-builder"))
 	vault := filepath.Join(dir, "owner.vault")
 	signer := filepath.Join(root, "target/debug/bunker-authority")
 	manifest := filepath.Join(root, "paper-index.yaml")
@@ -54,6 +55,9 @@ func TestMacPaperBuildCLI(t *testing.T) {
 		}
 	}
 	command := func(ctx context.Context, exe string, args ...string) *exec.Cmd {
+		if exe == cli {
+			args = append([]string{"--node", node}, args...)
+		}
 		cmd := exec.CommandContext(ctx, exe, args...)
 		cmd.Dir, cmd.Env, cmd.WaitDelay = dir, []string{}, time.Second
 		return cmd

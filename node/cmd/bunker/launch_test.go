@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"bunker.local/node/internal/identity"
+	"bunker.local/node/internal/manifest"
+	"bunker.local/node/internal/release"
 	"bunker.local/node/internal/routing"
 	"bunker.local/node/internal/rpc"
 	pb "bunker.local/node/internal/rpc/controlv1"
@@ -148,7 +150,15 @@ func commitFixture(t *testing.T) *pb.CommitLaunchRequest {
 	}
 	cmd := &cobra.Command{}
 	cmd.SetContext(t.Context())
-	v, text, err := readRelease(cmd, args[:3], pin, 2*routing.MaxEnvelope+1)
+	files, text, err := paperReleaseInput(cmd, args[:3], pin, 2*routing.MaxEnvelope+1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := manifest.ParseYAML(files.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := release.Verify(t.Context(), plan, pin, files.Approval, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

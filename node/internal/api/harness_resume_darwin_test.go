@@ -1,6 +1,6 @@
 //go:build darwin && arm64 && cgo && builder_vm
 
-package main
+package api
 
 import (
 	"testing"
@@ -17,8 +17,8 @@ func pendingHarnessDecision(phase string) (*harnessJob, *pb.Agent) {
 	}
 	j.Plan = harnessPlan{Generation: 1, Agent: j.Agent, Component: j.Component, Receipt: j.Receipt,
 		Routes: []string{j.Route}, Release: harnessHash("release"), Expires: time.Now().Unix() + 600}
-	a := &pb.Agent{Id: mustPinBytes(j.Agent), Release: mustPinBytes(j.Plan.Release), Owner: mustPinBytes(j.Owner),
-		Component: mustPinBytes(j.Component), Routes: []string{j.Route}, ExpiresUnix: uint64(j.Plan.Expires)}
+	a := &pb.Agent{Id: harnessPin(j.Agent), Release: harnessPin(j.Plan.Release), Owner: harnessPin(j.Owner),
+		Component: harnessPin(j.Component), Routes: []string{j.Route}, ExpiresUnix: uint64(j.Plan.Expires)}
 	if phase == "activation_approval" || phase == "activate" {
 		j.Activation = harnessHash("activation")
 	}
@@ -41,7 +41,7 @@ func TestHarnessResumeApproval(t *testing.T) {
 			a.State = pb.Agent_STATE_READY
 			if j.Activation != "" {
 				a.State = pb.Agent_STATE_SERVING
-				a.Activation = mustPinBytes(j.Activation)
+				a.Activation = harnessPin(j.Activation)
 				want = "verify"
 			}
 			for _, state := range []pb.Agent_State{a.State, pb.Agent_STATE_STARTING, pb.Agent_STATE_DEGRADED} {
@@ -83,7 +83,7 @@ func TestHarnessResumeRefusesMismatchedDecision(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			j, a := pendingHarnessDecision("activation_approval")
 			a.State = pb.Agent_STATE_SERVING
-			a.Activation = mustPinBytes(j.Activation)
+			a.Activation = harnessPin(j.Activation)
 			change(j, a)
 			if got, err := j.resumePhase(a); err == nil || got != "" {
 				t.Fatal("used a mismatched decision", got)

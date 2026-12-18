@@ -77,6 +77,24 @@ service Control {
   rpc PrepareWasmRelease(PrepareWasmReleaseRequest) returns (WasmReleaseDraft);
   // Read through a dedicated session for a stopped reader profile.
   rpc ReadWasm(WasmReaderRequest) returns (WasmReaderReply);
+  rpc GetDeploymentTerms(DeploymentTermsRequest) returns (DeploymentTermsReply);
+  rpc RunHarness(HarnessRequest) returns (HarnessReply);
+  // Local standalone checks. None of these authorizes a deployment.
+  rpc ValidateManifest(ValidateManifestRequest) returns (PlanResponse);
+  rpc VerifyPlan(VerifyPlanRequest) returns (VerifiedPlan);
+  rpc VerifyRelease(VerifyReleaseRequest) returns (VerifiedRelease);
+  rpc VerifyActivation(VerifyActivationRequest) returns (VerifiedActivation);
+  // Public reference builds keep the ephemeral author separate from the owner.
+  rpc ReviewPaperBuild(ReviewPaperBuildRequest) returns (PaperBuildReview);
+  rpc ProposePaperBuild(ProposePaperBuildRequest) returns (PaperProposal);
+  rpc VerifyPaperBuild(VerifyPaperBuildRequest) returns (VerifiedPaperBuild);
+  rpc MeasureBuilder(MeasureBuilderRequest) returns (BuilderMeasurement);
+  // Only on a dedicated, one-call endpoint for a stopped profile.
+  rpc ApplyPaperBuild(ApplyPaperBuildRequest) returns (PaperBuildResult);
+  // The daemon owns the listener for the lifetime of the authenticated stream.
+  rpc ServePublicReader(PublicReaderRequest) returns (stream PublicReaderReady);
+  // Only for the local authoring principals. No inputs or signatures are returned.
+  rpc GetBuildStatus(BuildStatusRequest) returns (BuildStatus);
 }
 
 message Header {
@@ -1018,4 +1036,275 @@ message WasmReaderReply {
   bytes provider = 7;
   uint32 slot = 8;
   bytes reply = 9;
+}
+
+// A read-only proposal for a fresh deployment. No approval or extension.
+message DeploymentTermsRequest {
+  Header header = 1;
+  string scope = 2; // deploy, legacy (up to one hour), trial (fixed 15 minutes), or existing
+  string tier = 3; // empty requests the default tier
+  uint32 days = 4;
+  uint32 minutes = 5; // days and minutes are mutually exclusive
+  bytes agent = 6; // existing release only
+  bytes release = 7;
+}
+
+message DeploymentTermsReply {
+  string request_id = 1;
+  string profile = 2;
+  uint64 generation = 3;
+  string scope = 4;
+  string tier = 5;
+  uint32 seconds = 6;
+  uint64 memory_bytes = 7;
+  bytes agent = 8;
+  bytes release = 9;
+}
+
+// Inputs are public, bounded text. The authenticated principal selects
+// the actor namespace. There is no tool path, signed packet or shell.
+message HarnessRequest {
+  Header header = 1;
+  string operation = 2;
+  string operation_id = 3;
+  string language = 4;
+  string source = 5;
+  string route = 6;
+  optional string input = 7;
+  optional string expected = 8;
+  bytes component = 9;
+  bytes release = 10;
+}
+
+message HarnessReply {
+  string request_id = 1;
+  string operation = 2;
+  string operation_id = 3;
+  string state = 4;
+  string phase = 5;
+  string reason = 6;
+  repeated string languages = 7;
+  string scope = 8;
+  bytes component = 9;
+  bytes receipt = 10;
+  bytes source = 11;
+  string language = 12;
+  string route = 13;
+  bytes release = 14;
+  bytes activation = 15;
+  bytes provider = 16;
+  int64 expires = 17;
+  int64 observed = 18;
+  optional string reply = 19;
+  bytes reply_hash = 20;
+  optional uint32 serving = 21;
+  optional bool running = 22;
+  optional bool active = 23;
+  uint32 attempts = 24;
+}
+
+message ValidateManifestRequest {
+  Header header = 1;
+  bytes manifest = 2;
+  bool form = 3;
+}
+message VerifyPlanRequest {
+  Header header = 1;
+  bytes manifest = 2;
+  bool form = 3;
+  string network = 4;
+  bytes owner = 5;
+  bytes approval = 6;
+}
+message VerifiedPlan {
+  bytes plan_sha256 = 1;
+  string network = 2;
+}
+message PaperReleasePin {
+  bytes manifest = 1;
+  string network = 2;
+  bytes owner = 3;
+  bytes agent = 4;
+  uint64 generation = 5;
+  bytes release = 6;
+  bytes approval = 7;
+}
+message VerifyReleaseRequest {
+  Header header = 1;
+  PaperReleasePin pin = 2;
+  bytes chunk = 3;
+  uint32 offset = 4;
+  uint32 size = 5;
+  bytes upload = 6;
+}
+message VerifiedRelease {
+  bytes release = 1;
+  bytes upload = 2;
+  uint32 received = 3;
+  bytes plan = 4;
+  bytes component = 5;
+  bytes evidence = 6;
+  int64 expires = 7;
+}
+message VerifyActivationRequest {
+  Header header = 1;
+  PaperReleasePin pin = 2;
+  bytes activation = 3;
+  bytes approval = 4;
+  uint32 skew_ms = 5;
+}
+message VerifiedActivation {
+  bytes release = 1;
+  bytes activation = 2;
+  uint32 members = 3;
+  int64 expires_ms = 4;
+  int64 handover_ms = 5;
+  repeated bytes eligible = 6;
+  repeated bytes sources = 7;
+}
+message PaperSources {
+  bool public = 1;
+  bytes manifest = 2;
+  string template_root = 3;
+  string cache = 4;
+  bytes index = 5;
+  bytes lib = 6;
+  bytes owner = 7;
+  bytes audience = 8;
+  bytes builder = 9;
+  bytes image = 10;
+  bytes toolchain = 11;
+  bytes packer = 12;
+  bytes harness = 13;
+  uint64 generation = 14;
+  bytes previous = 15;
+}
+message ReviewPaperBuildRequest {
+  Header header = 1;
+  PaperSources source = 2;
+  // Exactly one of a new lifetime or an independently pinned request.
+  uint32 lifetime = 3;
+  bytes agent = 4;
+  bytes author = 5;
+  bytes request = 6;
+}
+message PaperBuildReview {
+  bytes request = 1;
+  bytes review = 2;
+  bytes head = 3;
+  bytes agent = 4;
+  bytes author = 5;
+  string network = 6;
+  int64 start = 7;
+  int64 end = 8;
+  bytes plan = 9;
+  bytes revision = 10;
+  bytes resource = 11;
+  bytes destination = 12;
+  uint32 input_size = 13;
+  bytes candidate = 14;
+  bytes rebuild = 15;
+  uint32 limit = 16;
+  uint32 cpus = 17;
+  uint64 memory = 18;
+  uint64 scratch = 19;
+  uint32 output_size = 20;
+  uint32 wall = 21;
+}
+message ProposePaperBuildRequest {
+  Header header = 1;
+  bytes review = 2;
+  bytes approval = 3;
+  bool cancel = 4;
+}
+message PaperProposal {
+  bytes review = 1;
+  bytes proposal = 2;
+  bytes digest = 3;
+}
+message PaperBuildPacket {
+  PaperSources source = 1;
+  bytes agent = 2;
+  bytes author = 3;
+  bytes review = 4;
+  bytes head = 5;
+  bytes proposal = 6;
+}
+message VerifyPaperBuildRequest {
+  Header header = 1;
+  PaperBuildPacket packet = 2;
+}
+message VerifiedPaperBuild {
+  bytes proposal_sha256 = 1;
+  bytes review = 2;
+  bytes head = 3;
+}
+message BuilderMedia {
+  string root = 1;
+  bytes kernel = 2;
+  bytes base = 3;
+  bytes host = 4;
+  bytes inventory = 5;
+}
+message MeasureBuilderRequest {
+  Header header = 1;
+  BuilderMedia media = 2;
+}
+message BuilderMeasurement {
+  bytes image = 1;
+  bytes toolchain = 2;
+  uint32 files = 3;
+}
+message ApplyPaperBuildRequest {
+  Header header = 1;
+  PaperBuildPacket packet = 2;
+  string action = 3; // checkpoint or qualify
+  BuilderMedia media = 4;
+  string workspace = 5;
+  string output = 6;
+}
+message PaperBuildResult {
+  bytes head = 1;
+  uint64 generation = 2;
+  string directory = 3;
+  bytes component = 4;
+  bytes record = 5;
+}
+
+message PublicReaderRequest {
+  Header header = 1;
+  uint64 generation = 2;
+  string uri = 3;
+  bytes activation = 4;
+  bool public = 5;
+  reserved 6, 7;
+  reserved "socket", "pin";
+}
+
+message PublicReaderReady {
+  string request_id = 1;
+  uint64 generation = 2;
+  int64 expires_ms = 3;
+  string url = 4;
+  reserved 5;
+  reserved "socket";
+}
+
+message BuildStatusRequest {
+  Header header = 1;
+  // Select exactly one operation or the most recent build at a destination.
+  string operation_id = 2;
+  string directory = 3;
+}
+
+message BuildStatus {
+  string request_id = 1;
+  uint64 generation = 2;
+  string operation_id = 3;
+  string directory = 4;
+  string kind = 5;
+  string state = 6;
+  string output = 7;
+  bytes receipt = 8;
+  uint64 component_bytes = 9;
 }

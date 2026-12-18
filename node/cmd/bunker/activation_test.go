@@ -153,6 +153,7 @@ func activationScheduleFixture(t *testing.T, offset time.Duration, handover time
 }
 
 func TestVerifyActivationHandover(t *testing.T) {
+	startPaperNode(t)
 	providers := func(seeds ...byte) []any {
 		keys := make([]any, len(seeds))
 		for i, seed := range seeds {
@@ -191,6 +192,7 @@ func TestVerifyActivationHandover(t *testing.T) {
 }
 
 func TestVerifyActivationRequiresMatchingClockOptIn(t *testing.T) {
+	startPaperNode(t)
 	v1, _, _ := activationFixture(t, 0)
 	rejectActivation(t, append(v1, "--clock-error-ms", "1"), nil)
 	v2, _, _ := activationScheduleFixture(t, 0, time.Now())
@@ -201,6 +203,7 @@ func TestVerifyActivationRequiresMatchingClockOptIn(t *testing.T) {
 }
 
 func TestVerifyActivationOfflineInputsAndClaims(t *testing.T) {
+	startPaperNode(t)
 	args, input, want := activationFixture(t, 0)
 	for i := -1; i < len(input); i++ {
 		call := slices.Clone(args)
@@ -229,6 +232,7 @@ func rejectActivation(t *testing.T, args []string, data []byte) {
 }
 
 func TestVerifyActivationRequiresIndependentPinsAndCurrentWindow(t *testing.T) {
+	startPaperNode(t)
 	args, _, _ := activationFixture(t, 0)
 	for i := 3; i < len(args); i += 2 {
 		rejectActivation(t, slices.Delete(slices.Clone(args), i, i+2), nil)
@@ -259,6 +263,7 @@ func TestVerifyActivationRequiresIndependentPinsAndCurrentWindow(t *testing.T) {
 }
 
 func TestVerifyActivationRejectsCorruptOrUnboundedInputs(t *testing.T) {
+	startPaperNode(t)
 	args, input, _ := activationFixture(t, 0)
 	for i, limit := range []int{manifest.MaxBytes, 2*release.MaxEnvelope + 1, 2*routing.MaxEnvelope + 1} {
 		call := slices.Clone(args)

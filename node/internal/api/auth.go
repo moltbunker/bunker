@@ -38,7 +38,7 @@ func (g grant) valid(now time.Time) bool {
 
 type auth struct {
 	providerControl, providerControlOnly bool
-	readerOnly                           bool
+	readerOnly, paperOnly                bool
 	desktopAvailability                  bool
 	desktopReview                        bool
 	desktopPaper                         bool
@@ -174,7 +174,9 @@ func (a *auth) authorize(ctx context.Context, method string, req rpc.ControlRequ
 	// Keep the signed v1 status mask stable. These operations require
 	// their own exact method proof and role, plus daemon opt-in.
 	var allowed bool
-	if a.readerOnly != (method == v1.Control_ReadWasm_FullMethodName) ||
+	if harnessRole(g.role) != (method == v1.Control_RunHarness_FullMethodName) ||
+		a.paperOnly != (method == v1.Control_ApplyPaperBuild_FullMethodName) ||
+		a.readerOnly != (method == v1.Control_ReadWasm_FullMethodName) ||
 		a.providerControlOnly && method != v1.Control_ProviderControl_FullMethodName {
 		return grant{}, denied
 	}

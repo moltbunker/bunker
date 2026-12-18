@@ -157,6 +157,7 @@ export const builderErrors = {
 const messages: Partial<Record<SetupError, string>> = {
   ...builderErrors,
   denied: "Return to the Bunker window and try again.",
+  node: "Start the daemon from the Bunker screen. If builds are unavailable, update the app and daemon together.",
   unavailable: "The builder is unavailable. Check that the packaged Mac app has its offline tools.",
   busy: "The runtime is busy. Wait a moment and try again.",
   destination: "Choose a new folder name in a private local directory.",
@@ -256,6 +257,24 @@ function TestField({
 }
 
 type Job = ["source", AgentLanguage] | ["compile", AgentDraft] | ["test", string];
+
+// Native dialogs can return "cancelled" before submission. After Stop waiting,
+// the same reply only confirms that the client stopped waiting for the result.
+export function buildProgress(stopping: boolean, result?: WasmSetupResult) {
+  if (!result) return {
+    action: "Stop waiting",
+    stopping,
+    message: stopping ? "Closing the build request…" :
+      "Waiting for the build and test results. Stopping here won’t cancel a build the daemon has accepted.",
+  };
+  if (result.ok || result.error !== "cancelled") return undefined;
+  return {
+    message: stopping ?
+      "Stopped waiting. If the daemon accepted the build, it keeps running. Reopen the same build folder to see the result." :
+      "Build request cancelled. Your draft is still here.",
+  };
+}
+
 // What the last build of this draft answered: the build, the name it will
 // carry, and the test it passed.
 type Built = { build: WasmBuild; name: string; input: string; reply: string };
@@ -278,11 +297,11 @@ export function WasmBuilder({
   const { hint, help } = guidance[language];
   const [built, setBuilt] = useState<Built>();
   const [sent, setSent] = useState<{ input: string; reply: string }>();
-  const [operation, setOperation] = useState<Job[0] | "cancelling">();
+  const [operation, setOperation] = useState<Job[0]>();
   const [failure, setFailure] = useState<{ job: Job[0]; error?: SetupError; text: string }>();
-  const [cancelled, setCancelled] = useState(false);
+  const [progress, setProgress] = useState<ReturnType<typeof buildProgress>>();
   const [confirm, setConfirm] = useState<"close" | "replace">();
-  const pending = useRef(false);
+  const pending = useRef<{ stopping: boolean } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const works = useRef<HTMLHeadingElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
@@ -298,7 +317,6 @@ export function WasmBuilder({
   const keepEditing = useCallback(() => setConfirm(undefined), []);
 
   const busy = !!operation;
-  const compiling = operation === "compile" || operation === "cancelling";
   const badName = !/^[a-zA-Z][a-zA-Z0-9-]{0,47}$/.test(draft.name);
   const badRoute = !/^[a-z][a-z0-9-]{0,62}$/.test(draft.route);
   const badSource = !draft.source.trim() || invalid(draft.source, 65536);
@@ -316,7 +334,7 @@ export function WasmBuilder({
     setBuilt(undefined);
     setSent(undefined);
     setFailure(undefined);
-    setCancelled(false);
+    setProgress(undefined);
     setConfirm(undefined);
   }
 
@@ -343,25 +361,24 @@ export function WasmBuilder({
   async function run(...args: Job) {
     if (pending.current) return;
     const [job] = args;
-    pending.current = true;
+    const request = { stopping: false };
+    pending.current = request;
     setOperation(job);
     setConfirm(undefined);
     setFailure(undefined);
-    setCancelled(false);
+    setProgress(job === "compile" ? buildProgress(false) : undefined);
     let response: WasmSetupResult;
     try {
       response = await setup(...args);
     } catch {
       response = { ok: false, error: "unavailable" };
     }
-    pending.current = false;
+    pending.current = null;
     setOperation(undefined);
+    if (job === "compile") setProgress(buildProgress(request.stopping, response));
     if (!response.ok) {
       const { error } = response;
-      if (error === "cancelled") {
-        setCancelled(job === "compile");
-        return;
-      }
+      if (error === "cancelled") return;
       if (["stale", "build", "validation"].includes(error)) setBuilt(undefined);
       const text = error === "compile" ? `${builderErrors.compile} ${help}` :
         error === "source" ? `Open a .${extension} source file. ${builderErrors.source}` :
@@ -387,13 +404,16 @@ export function WasmBuilder({
     }
   }
 
-  async function cancel() {
-    if (operation !== "compile") return;
-    setOperation("cancelling");
-    // Only the original request can confirm the VM has stopped.
+  async function stopWaiting() {
+    const request = pending.current;
+    if (operation !== "compile" || !request || request.stopping) return;
+    request.stopping = true;
+    setProgress(buildProgress(true));
     const response = await setup("cancel-build").catch(() => undefined);
-    if (!response?.ok) {
-      setOperation((current) => current === "cancelling" ? "compile" : current);
+    // The compile reply can arrive first. Never overwrite it or a later job.
+    if (!response?.ok && pending.current === request) {
+      request.stopping = false;
+      setProgress(buildProgress(false));
     }
   }
 
@@ -438,17 +458,17 @@ export function WasmBuilder({
               <Ic name="file-code" />
               Open file
             </button>
-            {compiling ? (
+            {progress?.action ? (
               <button
                 type="button"
                 id="agent-cancel"
                 className="btn"
                 data-bunker-setup="cancel-build"
-                disabled={operation === "cancelling"}
-                onClick={() => void cancel()}
+                disabled={progress.stopping}
+                onClick={() => void stopWaiting()}
               >
                 <Ic name="x" />
-                Cancel build
+                {progress.action}
               </button>
             ) : (
               <button
@@ -547,14 +567,12 @@ export function WasmBuilder({
             {badSource && <p role="alert">Enter {label} source up to 64 KiB without null characters.</p>}
           </div>
           <aside>
-            <h2 ref={works} tabIndex={-1}>{built ? "It works" : failedBuild ? "It doesn’t work yet" : "Not built yet"}</h2>
+            <h2 ref={works} tabIndex={-1}>
+              {progress ? (built ? "Previous build passed" : "Build checks") :
+                built ? "It works" : failedBuild ? "It doesn’t work yet" : "Not built yet"}
+            </h2>
             <Checks rows={buildChecks(!!built, failedBuild ? failure.error : undefined)} />
-            <p role="status" className="soft small">
-              {operation === "cancelling" ? "Stopping the builder…" :
-                compiling ? "Compiling twice offline and testing the agent in the sandbox…" :
-                cancelled ? "Build cancelled. Your draft is still here." :
-                ""}
-            </p>
+            <p role="status" className="soft small">{progress?.message}</p>
             {failure?.job !== "test" && problem}
             <h2 style={{ margin: "30px 0 10px" }}>Talk to it</h2>
             <TestField

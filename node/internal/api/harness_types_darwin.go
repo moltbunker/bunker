@@ -1,16 +1,13 @@
 //go:build darwin && arm64 && cgo && builder_vm
 
-package main
+package api
 
 import "context"
 
 type macHarness struct {
 	actor, root string
-	// control reaches the shared daemon. start launches it when needed, so
-	// that a coding agent never depends on an open Mac app.
-	control agentControl
-	start   func(context.Context) error
-	consent func(string) bool
+	control     *control
+	consent     func(context.Context, string) bool
 }
 
 // Durable, private journal. Inputs are public, and the owner vault and
@@ -26,6 +23,9 @@ type harnessJob struct {
 	Plan                                                 harnessPlan
 	Signed                                               string
 	Activation, ActivationApproval                       string
+	// Older pending placements omitted the memory field in their
+	// idempotent request. Preserve those exact bytes on recovery.
+	TrialMemory uint64 `json:",omitempty"`
 }
 
 type harnessPlan struct {

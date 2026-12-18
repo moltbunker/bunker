@@ -1,14 +1,18 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { prepareAgent } from "./control/agent-client";
 import { AgentFailure } from "./control/agents";
 import * as builder from "./control/build-client";
 import { ControlError } from "./control/endpoint";
 import { BuildFailure } from "./control/grpc";
+import { openOwner } from "./control/owner-client";
 import { compileAgent, hash, inspectBuild, testAgent } from "./main-wasm-build";
+import { WasmPreparation } from "./main-wasm-setup";
 import type { Operation } from "./main-wasm-tools";
-import type { AgentDraft, WasmBuild } from "./wasm-setup";
+import { type AgentDraft, type WasmBuild, setupReply } from "./wasm-setup";
 
-const { choose, confirm, stat, open } = vi.hoisted(() => ({
+const { choose, select, confirm, stat, open } = vi.hoisted(() => ({
   choose: vi.fn(),
+  select: vi.fn(),
   confirm: vi.fn(),
   stat: vi.fn(),
   open: vi.fn(),
@@ -17,15 +21,18 @@ const { choose, confirm, stat, open } = vi.hoisted(() => ({
 // Keep all selections, folder identities and responses in memory. The actual
 // main-process consent, receipt, output and stale-selection guards still run.
 vi.mock("electron", () => ({
-  app: { getPath: () => "/private/tmp" },
-  dialog: { showSaveDialog: choose, showMessageBox: confirm },
+  app: { getPath: () => "/private/tmp", focus: vi.fn() },
+  dialog: { showSaveDialog: choose, showOpenDialog: select, showMessageBox: confirm },
 }));
 vi.mock("node:fs", () => ({ constants: {}, lstatSync: stat }));
 vi.mock("node:fs/promises", () => ({ open }));
 vi.mock("./local-node", () => ({ ownedDirectory: () => 501 }));
+vi.mock("./control/agent-client", () => ({ prepareAgent: vi.fn() }));
+vi.mock("./control/owner-client", () => ({ openOwner: vi.fn() }));
 vi.mock("./control/build-client", () => ({
   buildAgent: vi.fn(),
   inspectBuild: vi.fn(),
+  resumeBuild: vi.fn(),
   testBuild: vi.fn(),
 }));
 
@@ -47,7 +54,7 @@ const review: WasmBuild = {
   expected: hash(draft.expected),
   route: draft.route,
 };
-const build = { folder, review, created: true };
+const build = { name: "example", folder, review, created: true };
 const result = { review, reply: Buffer.from(draft.expected) };
 const entry = { uid: 501n, mode: 0o40700n, dev: folder.dev, ino: folder.ino };
 let controller: AbortController;
@@ -58,7 +65,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   controller = new AbortController();
   op = {
-    window: {} as Operation["window"],
+    window: { focus: vi.fn() } as unknown as Operation["window"],
     profile: "/private/tmp/profile",
     signal: controller.signal,
     current: () => !controller.signal.aborted,
@@ -99,6 +106,31 @@ test("approval precedes the daemon build, independent inspection and a digest-bo
     "new input",
   );
   expect(open).not.toHaveBeenCalled();
+});
+
+const project = "/private/tmp/Paper Index";
+const output = `${project}/.bunker/build-012345abcdef`;
+test.each([
+  { selected: project, name: "paper-index" },
+  { selected: output, name: "build-012345abcdef" },
+])("prepares the reviewed name and resolved build directory for $selected", async ({ selected, name }) => {
+  const preparation = new WasmPreparation();
+  const owner = "3".repeat(64);
+  select.mockResolvedValueOnce({ canceled: false, filePaths: [selected] })
+    .mockResolvedValueOnce({ canceled: false, filePaths: ["/private/tmp/owner/owner.vault"] });
+  vi.mocked(builder.resumeBuild).mockResolvedValueOnce({ output, review });
+  vi.mocked(openOwner).mockResolvedValueOnce({ key: owner, generation: 1n });
+  vi.mocked(prepareAgent).mockRejectedValueOnce(new AgentFailure("busy"));
+
+  const preview = await preparation.perform(op, ["inspect"]);
+  expect(setupReply("inspect", preview)).toEqual({ ok: true, name, build: review });
+  expect(builder.resumeBuild).toHaveBeenCalledExactlyOnceWith(op.profile, op.signal, selected);
+  await preparation.perform(op, ["open-owner"]);
+  await expect(preparation.perform(op, ["release", draft.input])).rejects.toMatchObject({ code: "busy" });
+  expect(prepareAgent).toHaveBeenCalledExactlyOnceWith(op.profile, op.signal, {
+    name, buildDir: output, component: review.component, receipt: review.receipt, owner, input: draft.input,
+  });
+  expect(confirm).not.toHaveBeenCalled();
 });
 
 test("cancellation, existing folders and protected destinations block the operation before RPC", async () => {
@@ -160,7 +192,7 @@ test("maps daemon refusals to closed setup codes without leaking diagnostics or 
     [new BuildFailure("wasm_create_toolchain"), "unavailable"],
     [new BuildFailure("private diagnostic"), "compile"],
     [new AgentFailure("busy"), "capacity"],
-    [new AgentFailure("unsupported"), "unavailable"],
+    [new AgentFailure("unsupported"), "node"],
     [new ControlError("timeout"), "timeout"],
     [new ControlError("denied"), "node"],
     [new Error("private diagnostic"), "compile"],

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -8,9 +9,10 @@ import (
 	"os"
 	"time"
 
+	"bunker.local/node/internal/api"
 	"bunker.local/node/internal/identity"
 	"bunker.local/node/internal/manifest"
-	"bunker.local/node/internal/records"
+	pb "bunker.local/node/internal/rpc/controlv1"
 	"github.com/spf13/cobra"
 	"golang.org/x/sys/unix"
 )
@@ -35,31 +37,49 @@ func readInput(cmd *cobra.Command, path string, limit int) ([]byte, error) {
 	}
 	return data, nil
 }
-func readPlan(cmd *cobra.Command, name string, form bool) (manifest.Plan, error) {
-	data, err := readInput(cmd, name, manifest.MaxBytes)
+
+// Standalone paper commands can work without a network or an owner key.
+// All interpretation, verification and signing still require the local daemon.
+func paperClient(ctx context.Context, cmd *cobra.Command) (*api.Client, error) {
+	dir, _ := cmd.Root().PersistentFlags().GetString("node")
+	c := (&product{dir: dir}).control()
+	if c.ensure(ctx) != nil {
+		return nil, errNodeOffline
+	}
+	client, err := api.Dial(ctx, c.dir, "cli")
 	if err != nil {
-		return manifest.Plan{}, err
+		return nil, errNodeOffline
 	}
-	if form {
-		return manifest.ParseForm(data)
-	}
-	return manifest.ParseYAML(data)
+	return client, nil
 }
+
 func validateCommand() *cobra.Command {
 	var form bool
 	cmd := &cobra.Command{
 		Use: "validate MANIFEST", Short: "Check an offline manifest and print its plan and SHA-256 digest",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			plan, err := readPlan(cmd, args[0], form)
+			raw, err := readInput(cmd, args[0], manifest.MaxBytes)
 			if err != nil {
 				return err
 			}
-			preview, err := plan.Preview()
+			ctx, cancel := context.WithTimeout(cmd.Context(), 15*time.Second)
+			defer cancel()
+			client, err := paperClient(ctx, cmd)
 			if err != nil {
 				return err
 			}
-			return json.NewEncoder(cmd.OutOrStdout()).Encode(preview)
+			defer client.Close()
+			r, err := client.ValidateManifest(ctx, &pb.ValidateManifestRequest{Header: client.Header(""), Manifest: raw, Form: form})
+			if err != nil {
+				return errInput
+			}
+			var view manifest.Preview
+			if json.Unmarshal(r.NormalizedJson, &view.Plan) != nil {
+				return errReply
+			}
+			view.Digest = hex.EncodeToString(r.PlanSha256)
+			return emit(json.NewEncoder(cmd.OutOrStdout()), view)
 		},
 	}
 	cmd.Flags().BoolVar(&form, "form", false, "Read a JSON form with decimal string quantities")
@@ -76,31 +96,38 @@ func verifyCommand() *cobra.Command {
 			if args[0] == "-" && args[1] == "-" {
 				return errors.New("only one input may use standard input")
 			}
-			owner, err := identity.PinOwner(network, public)
+			var owner [32]byte
+			if !decodePin(public, &owner) {
+				return errInput
+			}
+			plan, err := readInput(cmd, args[0], manifest.MaxBytes)
 			if err != nil {
 				return err
 			}
-			plan, err := readPlan(cmd, args[0], form)
-			if err != nil {
-				return err
-			}
-			approval, err := readInput(cmd, args[1], 2*records.MaxRecordBytes+1)
+			approval, err := readInput(cmd, args[1], 2*maxApprovalBytes+1)
 			if err != nil {
 				return err
 			}
 			raw, err := identity.DecodeApproval(approval)
 			if err != nil {
-				return err
+				return errInput
 			}
-			digest, err := owner.VerifyPlan(cmd.Context(), plan, raw, time.Now())
+			ctx, cancel := context.WithTimeout(cmd.Context(), 15*time.Second)
+			defer cancel()
+			client, err := paperClient(ctx, cmd)
 			if err != nil {
 				return err
 			}
-			return json.NewEncoder(cmd.OutOrStdout()).Encode(struct {
+			defer client.Close()
+			r, err := client.VerifyPlan(ctx, &pb.VerifyPlanRequest{Header: client.Header(""), Manifest: plan, Form: form, Owner: owner[:], Network: network, Approval: raw})
+			if err != nil {
+				return errInput
+			}
+			return emit(json.NewEncoder(cmd.OutOrStdout()), struct {
 				Plan    string `json:"plan_sha256"`
 				Network string `json:"network"`
 				Valid   bool   `json:"signature_verified"`
-			}{hex.EncodeToString(digest[:]), network, true})
+			}{hex.EncodeToString(r.PlanSha256), r.Network, true})
 		},
 	}
 	cmd.Flags().StringVar(&network, "network", "", "Expected network ID")

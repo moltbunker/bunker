@@ -15,11 +15,10 @@ import (
 
 	"bunker.local/node/internal/rpc"
 	pb "bunker.local/node/internal/rpc/controlv1"
-	"bunker.local/node/internal/wasmapp"
 )
 
 func macProduct(p *product) []*cobra.Command {
-	return []*cobra.Command{deployCommand(p), followCommand(p), kitCommand(p), setupCommand(p), daemonCommand(p)}
+	return []*cobra.Command{deployCommand(p), resumeCommand(p), followCommand(p), kitCommand(p), setupCommand(p), daemonCommand(p)}
 }
 
 func macChecks(r *pb.DiagnosticsReply) (out []check) {
@@ -86,20 +85,33 @@ func size(n int) string {
 	return fmt.Sprintf("%d bytes", n)
 }
 
+func deploymentSigning(planOnly, prepareOnly bool) string {
+	switch {
+	case planOnly:
+		return "Preview only. No signatures requested."
+	case prepareOnly:
+		return "Save an unsigned release for later review with bunker resume."
+	default:
+		return "Sign the release, then sign activation when all three clones are ready."
+	}
+}
+
 func deployCommand(p *product) *cobra.Command {
-	var name, vault, input, tier string
+	var name, vault, input, tier, buildID string
 	var days, minutes uint32
-	var here, nodes, planOnly, follow bool
+	var here, nodes, planOnly, prepareOnly, follow bool
 	cmd := &cobra.Command{Use: "deploy FOLDER or LINK", GroupID: groupAgents,
 		Short: "Put an agent on three clones",
-		Long: "Builds and tests the agent on this computer, shows what it can do, then asks you to sign in a window. Nothing runs before you sign. " +
-			"You sign once for the whole runtime. The agent stops when it is over, and bunker stop ends it sooner. " +
+		Long: "Builds and tests the agent on this computer and shows what it can do. " +
+			"Sign the release to start the clones. Sign activation separately to go live. " +
+			"The expiry stays fixed. The agent stops when it is over, and bunker stop ends it sooner. " +
 			"Today the three clones run on this Mac and cost nothing.\n\n" +
 			"A link to a public GitHub repository works like a folder. Bunker reads " + projectFile + " and the one source file of one exact commit, " +
 			"runs nothing from the repository and builds offline as always.",
 		Example: "bunker deploy ./prover\tBuild it, test it and run it for 30 days\n" +
 			"bunker deploy ./prover --tier standard --days 90\tMore memory, for longer\n" +
 			"bunker deploy ./prover --plan\tShow everything, deploy nothing\n" +
+			"bunker deploy ./prover --prepare-only\tSave an unsigned release for later review\n" +
 			"bunker deploy https://github.com/OWNER/REPO\tFrom a public repository, at its newest commit\n" +
 			"bunker deploy https://github.com/OWNER/REPO/tree/v1.2/agents/prover\tOne tag or branch, one folder\n" +
 			"bunker deploy https://github.com/OWNER/REPO --follow\tAlso build new commits, and ask before they go live",
@@ -109,12 +121,14 @@ func deployCommand(p *product) *cobra.Command {
 			}
 			return nil
 		}}
+	bindUniqueString(cmd, "build-id", "Stable request ID to reattach to this build, including the original repository commit", &buildID)
 	cmd.Flags().StringVar(&tier, "tier", "minimal", "minimal (512 MB of memory), standard (1 GB) or performance (4 GB)")
 	cmd.Flags().Uint32Var(&days, "days", 30, "How long to reserve runtime, up to 366 days")
 	cmd.Flags().Uint32Var(&minutes, "minutes", 0, "A short trial instead of days")
 	cmd.Flags().StringVar(&name, "name", "", "Another name for the agent (default: the one in "+projectFile+")")
 	cmd.Flags().BoolVar(&here, "here", false, "Use only this computer. Today every agent runs here")
 	cmd.Flags().BoolVar(&nodes, "nodes", false, "Put each clone on its own hosting node. Needs a node started with a list of them")
+	cmd.Flags().BoolVar(&prepareOnly, "prepare-only", false, "Save an unsigned release for review in the app or with bunker resume")
 	cmd.Flags().BoolVar(&planOnly, "plan", false, "Show everything, deploy nothing")
 	cmd.Flags().BoolVar(&follow, "follow", false, "For a link: build new commits of its branch too. Nothing goes live without you")
 	cmd.Flags().StringVar(&vault, "vault", "", "Your encrypted owner vault (default: ~/.bunker-owner/owner.vault)")
@@ -123,6 +137,8 @@ func deployCommand(p *product) *cobra.Command {
 	_ = cmd.Flags().MarkHidden("input")
 	_ = cmd.Flags().MarkHidden("minutes")
 	_ = cmd.Flags().MarkHidden("nodes")
+	cmd.MarkFlagsMutuallyExclusive("prepare-only", "plan")
+	cmd.MarkFlagsMutuallyExclusive("prepare-only", "follow")
 	cmd.MarkFlagsMutuallyExclusive("days", "minutes")
 	cmd.MarkFlagsMutuallyExclusive("here", "nodes")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
@@ -135,16 +151,12 @@ func deployCommand(p *product) *cobra.Command {
 			w = cmd.ErrOrStderr()
 		}
 		l := p.look(w)
-		memory, ok := tierMemory[tier]
-		if !ok {
-			return errors.New("choose a tier with --tier: minimal, standard or performance")
+		options, err := deploymentOptions(cmd, "deploy", tier, days, minutes)
+		if err != nil {
+			return err
 		}
-		seconds := uint64(days) * 24 * 3600
-		if cmd.Flags().Changed("minutes") {
-			seconds = uint64(minutes) * 60
-		}
-		if seconds < 60 || seconds > wasmapp.MaxRunSeconds || len(input) > 1024 {
-			return errors.New("an agent can run for 1 to 366 days. Choose with --days")
+		if len(input) > 1024 {
+			return errors.New("use at most 1 KiB of test input")
 		}
 		var folder, source, branch string
 		var result *pb.ProjectBuildReply
@@ -152,9 +164,18 @@ func deployCommand(p *product) *cobra.Command {
 		if err := c.ensure(ctx); err != nil {
 			return err
 		}
+		terms, err := c.deploymentTerms(ctx, options)
+		if err != nil {
+			return err
+		}
+		seconds, memory := uint64(terms.Seconds), terms.MemoryBytes
+		if buildID == "" {
+			buildID = rand.Text()
+		}
+		say("Build ID " + buildID)
 		if isLink(args[0]) {
 			say("Asking the daemon to read and test the public GitHub project…")
-			fetched, err := c.buildGitHub(ctx, args[0], follow)
+			fetched, err := c.buildGitHub(ctx, args[0], follow, buildID)
 			if err != nil {
 				return err
 			}
@@ -174,7 +195,7 @@ func deployCommand(p *product) *cobra.Command {
 				return errors.New("cannot open that folder")
 			}
 			say("Asking the daemon to check the project and build it if needed…")
-			if result, err = c.buildProject(ctx, folder); err != nil {
+			if result, err = c.buildProject(ctx, folder, buildID); err != nil {
 				return err
 			}
 		}
@@ -195,7 +216,7 @@ func deployCommand(p *product) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		d.name, d.seconds, d.memory, d.request, d.source, d.nodes = name, uint32(seconds), memory, rand.Text(), source, nodes
+		d.name, d.seconds, d.memory, d.request, d.source, d.nodes = name, terms.Seconds, memory, rand.Text(), source, nodes
 		row := func(label, text string) { fmt.Fprintf(w, "  %s%s\n", l.soft(pad(label, 12)), text) }
 		if source != "" {
 			row("From", describeSource(source))
@@ -207,7 +228,8 @@ func deployCommand(p *product) *cobra.Command {
 		} else {
 			row("Clones", "3, on this Mac")
 		}
-		row("Runtime", span(time.Duration(seconds)*time.Second)+", signed once")
+		row("Runtime", span(time.Duration(seconds)*time.Second))
+		row("Signing", deploymentSigning(planOnly, prepareOnly))
 		row("It can", "answer public questions, with up to "+size(int(memory))+" of memory")
 		row("It can't", "use the internet, read your files or keep data")
 		if nodes {
@@ -231,15 +253,23 @@ func deployCommand(p *product) *cobra.Command {
 					Clones    int    `json:"clones"`
 					Deployed  bool   `json:"deployed"`
 					Source    string `json:"source,omitempty"`
-				}{name, buildHex(d.component), d.size, tier, memory, seconds / 60, seconds, 3, false, source})
+				}{name, buildHex(d.component), d.size, terms.Tier, memory, seconds / 60, seconds, 3, false, source})
 			}
 			fmt.Fprintln(w, "\nNothing was deployed. "+l.soft("Run it again without --plan to deploy."))
 			return nil
 		}
 		fmt.Fprintln(w)
-		a, err := launchAgent(ctx, p.control(), d, receipt, vault, say)
+		a, err := launchAgent(ctx, p.control(), d, receipt, vault, prepareOnly, say)
 		if err != nil {
 			return err
+		}
+		if prepareOnly && !p.json {
+			fmt.Fprintf(w, "Saved unsigned release for %s. Review it in Bunker or run bunker resume %x", a.Name, a.Id)
+			if vault != "" {
+				fmt.Fprint(w, " --vault <path to owner.vault>")
+			}
+			fmt.Fprintln(w)
+			return nil
 		}
 		if follow {
 			if a, err = p.control().follow(ctx, a, branch); err != nil {

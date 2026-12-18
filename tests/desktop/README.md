@@ -6,6 +6,17 @@ Use `make mac-desktop-check` for the full local Mac sequence. Finish other Cargo
 
 Use `python3 -B tests/desktop/owner_panel.py "$APP"` for the [local Mac package](../../apps/desktop/README.md#local-apple-silicon-app). Add an existing, empty preview directory as the last argument to save PNGs with synthetic paths and digests. The driver requires AppKit but never presents a window. It tests the native panel and prompt code in a separate test executable, including keyboard cancellation, mismatched entries, long paths and full fingerprints. It uses the packaged Rust authority to create and unlock a disposable vault, then compares the public identities. This check does not exercise foreground focus or a real user's input.
 
+## Headless handoff between clients
+
+Use a locally signed Apple silicon package as `APP`. These checks use fresh private profiles and temporary directories. The desktop side uses the production control modules and packaged native peer verifier. No app or owner window opens.
+
+```sh
+node apps/desktop/tests/provider-control.mjs "$APP"
+python3 -B tests/desktop/headless_owner.py "$APP"
+```
+
+The first check covers bootstrap, provider settings, disabled roles and lifecycle controls. The second runs the packaged CLI and desktop transport under macOS sandbox rules that limit network access to the profile socket and block helper execution. A fixture daemon pins a windowless driver to one disposable vault. The Rust authority signs the test release and activation independently. The test checks handoff in both directions, original expiry, replay after restart and an interrupted VM build. The driver never ships in the app. Use the separate native panel test for window behavior.
+
 ## Build, sign and serve a WASM agent
 
 Use the [Apple silicon package](../../apps/desktop/README.md#local-apple-silicon-app) as `APP` with the pinned Electron test host in a Mac graphical session.

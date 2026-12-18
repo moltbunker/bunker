@@ -6,6 +6,8 @@ import {
   BuildAgentReplySchema,
   BuildAgentRequestSchema,
   BuildReviewSchema,
+  BuildStatusSchema,
+  BuildStatusRequestSchema,
   Control,
   HeaderSchema,
   InspectBuildRequestSchema,
@@ -13,7 +15,7 @@ import {
   TestBuildRequestSchema,
 } from "../generated/bunker/control/v1/control_pb";
 import type { AgentDraft } from "../wasm-setup";
-import { buildAgent, inspectBuild, reviewReceipt, testBuild } from "./build-client";
+import { buildAgent, buildStatus, inspectBuild, resumeBuild, reviewReceipt, testBuild } from "./build-client";
 import { sign, withSession } from "./client";
 
 vi.mock("./client", () => ({ sign: vi.fn(), withSession: vi.fn() }));
@@ -279,4 +281,39 @@ test("recognizes build stages only for an empty BuildAgent refusal", async () =>
     code: "unsupported",
   });
   expect(request).toHaveBeenCalledTimes(6);
+});
+
+const recorded = (change = {}) => Buffer.from(toBinary(BuildStatusSchema, create(BuildStatusSchema, {
+  requestId, generation: 1n, operationId: "operation", directory, kind: "project", state: "built",
+  output: `${directory}/.bunker/build-123456abcdef`, componentBytes: 1234n, receipt: receipt(), ...change,
+})));
+
+test("import waits by ID, even when another build could become the latest", async () => {
+  const first = respond(recorded({ state: "running", receipt: new Uint8Array(), output: "", componentBytes: 0n }));
+  const second = respond(recorded());
+  expect(await resumeBuild(target.dir, signal, directory)).toEqual({
+    output: `${directory}/.bunker/build-123456abcdef`, review,
+  });
+  expect(fromBinary(BuildStatusRequestSchema, first())).toMatchObject({ directory, operationId: "" });
+  expect(fromBinary(BuildStatusRequestSchema, second())).toMatchObject({ directory: "", operationId: "operation" });
+});
+
+test("import only asks the daemon for legacy inspection on a missing entry", async () => {
+  respond(undefined, "5");
+  respond(inspection());
+  expect(await resumeBuild(target.dir, signal, directory)).toEqual({ output: directory, review });
+  respond(undefined, "12");
+  await expect(resumeBuild(target.dir, signal, directory)).rejects.toMatchObject({ code: "unsupported" });
+  respond(recorded({ state: "interrupted", receipt: new Uint8Array(), output: "", componentBytes: 0n }));
+  await expect(resumeBuild(target.dir, signal, directory)).rejects.toMatchObject({ code: "state" });
+  expect(request).toHaveBeenCalledTimes(4);
+});
+
+test("rejects a stale generation, different selection, changed scope and unbound result", async () => {
+  for (const change of [{ generation: 2n }, { directory: "/elsewhere" }, { kind: "source" },
+    { operationId: "other" }, { output: `${directory}/.bunker/other` }, { state: "failed" },
+    { state: "completed" }, { componentBytes: 0n }, { requestId: "different" }]) {
+    respond(recorded(change));
+    await expect(buildStatus(target.dir, signal, { operationId: "operation" })).rejects.toThrow("incompatible");
+  }
 });

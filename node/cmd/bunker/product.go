@@ -265,7 +265,7 @@ func writeHelp(cmd *cobra.Command, p *product) {
 
 // helpOrder is the order of the commands in the help: the order in which a
 // new owner meets them.
-var helpOrder = []string{"new", "deploy", "ls", "show", "ask", "retire", "kit", "setup", "status", "daemon", "doctor"}
+var helpOrder = []string{"new", "deploy", "resume", "ls", "show", "ask", "retire", "kit", "setup", "status", "daemon", "doctor"}
 
 func writeRootHelp(w io.Writer, root *cobra.Command, l look) {
 	title := []string{l.bold("MoltBunker"), l.soft(root.Short), "", l.soft("Run ") + l.red("bunker") + l.soft(" alone to open the full-screen view.")}

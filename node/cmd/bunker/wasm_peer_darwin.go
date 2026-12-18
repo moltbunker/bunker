@@ -3,14 +3,11 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"encoding/hex"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -134,55 +131,9 @@ func readerMeetingFile(path string) ([]byte, error) {
 // A regular node would change the stopped reader's boot generation. The
 // pinned sibling creates its own one-call endpoint while holding the lock.
 func launchWasmReader(parent context.Context, dir string, q *pb.WasmReaderRequest) (*pb.WasmReaderReply, error) {
-	if dir == "/" || dir != filepath.Clean(dir) || !filepath.IsAbs(dir) {
-		return nil, errWasmPeer
-	}
-	daemon, err := bundledTool("bunkerd")
-	if err != nil || !harnessPinned(parent, daemon, macHarnessDaemon) {
-		return nil, errors.New("the matching reader daemon is unavailable")
-	}
-	ctx, cancel := context.WithTimeout(parent, 100*time.Second)
-	defer cancel()
-	process := exec.CommandContext(ctx, daemon, "reader-control", "--profile", dir)
-	process.Dir, process.Env = "/", []string{}
-	process.Cancel = func() error { return process.Process.Signal(os.Interrupt) }
-	process.WaitDelay = 4 * time.Second
-	pipe, err := process.StdoutPipe()
-	if err != nil {
-		return nil, errWasmPeer
-	}
-	if process.Start() != nil {
-		pipe.Close()
-		return nil, errWasmPeer
-	}
-	timeout := time.AfterFunc(5*time.Second, func() { _ = pipe.Close() })
-	line, err := bufio.NewReaderSize(pipe, 256).ReadSlice('\n')
-	timeout.Stop()
-	_ = pipe.Close()
-	endpoint := strings.TrimSuffix(string(line), "\n")
-	if filepath.Dir(endpoint) == "/tmp" {
-		endpoint = "/private" + endpoint
-	}
-	var reply *pb.WasmReaderReply
-	if err != nil || filepath.Clean(endpoint) != endpoint || filepath.Dir(endpoint) != "/private/tmp" || !strings.HasPrefix(filepath.Base(endpoint), "bunker-reader-") {
-		err = errWasmPeer
-	} else {
-		reply, err = callWasmReader(ctx, endpoint, q)
-	}
-	if err != nil {
-		cancel()
-	}
-	wait := process.Wait()
-	if parent.Err() != nil {
-		return nil, parent.Err()
-	}
-	if err != nil {
-		return nil, err
-	}
-	if wait != nil {
-		return nil, errWasmPeer
-	}
-	return reply, nil
+	return launchStopped(parent, dir, "reader-control", "bunker-reader-", 100*time.Second, errWasmPeer, func(ctx context.Context, endpoint string) (*pb.WasmReaderReply, error) {
+		return callWasmReader(ctx, endpoint, q)
+	})
 }
 
 func callWasmReader(ctx context.Context, endpoint string, q *pb.WasmReaderRequest) (*pb.WasmReaderReply, error) {

@@ -16,6 +16,7 @@ import (
 )
 
 func TestMeasureBuilderCommand(t *testing.T) {
+	startPaperNode(t)
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

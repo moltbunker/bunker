@@ -28,6 +28,7 @@ func init() {
 }
 
 type wasmOptions struct {
+	operationID                                   string
 	public, creating                              bool
 	language                                      string
 	digest, route, input, expect, expectHash, out string
@@ -40,7 +41,7 @@ func wasmCommand() *cobra.Command {
 		root.Short = "Review and deploy public WASM applications on this Mac"
 		return root
 	}
-	root.AddCommand(wasmCreateCommand())
+	root.AddCommand(wasmCreateCommand(), wasmResumeCommand())
 	for _, spec := range []struct {
 		use, short string
 		compiling  bool
@@ -63,6 +64,7 @@ func wasmCommand() *cobra.Command {
 		cmd.Flags().StringVar(&o.input, "input", "", "Public UTF-8 request bytes (default empty)")
 		if spec.compiling {
 			cmd.Long = spec.short + ". Use - for source from a pipe. Each new output directory authorizes one build pair. A failed or interrupted build consumes that directory. No deployment or signing."
+			bindUniqueString(cmd, "operation-id", "Stable ID for checking or reattaching to this exact build", &o.operationID)
 			bindUniqueString(cmd, "language", "Pinned recipe language (c, rust, typescript, javascript, python, go via TinyGo)", &o.language)
 			bindUniqueString(cmd, "out", "New directory for this one-shot build, not reused", &o.out)
 			cmd.Flags().StringVar(&o.expect, "expect", "", "Exact public test reply, including empty")

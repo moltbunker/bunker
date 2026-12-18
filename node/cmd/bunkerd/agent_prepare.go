@@ -103,12 +103,35 @@ func (h *agentHost) Prepare(ctx context.Context, req *v1.PrepareAgentRequest) (*
 	return h.show(a), bytes.Clone(a.record.Payload), nil
 }
 
+// ExistingDeploymentTerms reviews the immutable release kept by this node.
+// No new defaults, builds, permissions or time are added by resumption.
+func (h *agentHost) ExistingDeploymentTerms(ctx context.Context, id, release [32]byte) (uint32, uint64, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, 0, err
+	}
+	a, err := h.find(id, release)
+	if err != nil {
+		return 0, 0, err
+	}
+	r, err := records.DecodeUnsigned[wasmapp.Release](a.record.Payload)
+	if err != nil || r.Agent != id || r.Issued != a.record.Created || r.Expires != a.record.Expires ||
+		fleetHex(r.Owner) != a.record.Owner || fleetHex(r.Component) != a.record.Component {
+		return 0, 0, api.ErrAgentState
+	}
+	raw, err := r.Payload(time.Now())
+	if err != nil || sha256.Sum256(raw) != release || !bytes.Equal(raw, a.record.Payload) {
+		return 0, 0, api.ErrAgentState
+	}
+	memory, _ := r.Limits()
+	return uint32(r.Expires - r.Issued), memory, nil
+}
+
 // The caller pins both files by digest. The folder itself is not trusted, and
 // the receipt only says what the build tested.
 func agentRelease(ctx context.Context, req *v1.PrepareAgentRequest, id [32]byte) (wasmapp.Release, []byte, error) {
 	memory := req.MemoryBytes
 	if memory == 0 {
-		memory = 512 << 20
+		memory = rpc.MinimalMemory
 	}
 	r := wasmapp.Release{Domain: "bunker/wasm-release", Version: 3, Network: "wasm", Generation: 1, Agent: id, Memory: memory,
 		Owner: [32]byte(req.Owner), Component: [32]byte(req.Component), Receipt: [32]byte(req.Receipt), Probe: append([]byte{}, req.Input...)}

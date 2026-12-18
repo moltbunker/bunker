@@ -279,9 +279,14 @@ func TestAgentReloadAfterCrashAndDamage(t *testing.T) {
 func TestAgentExpiry(t *testing.T) {
 	f := newAgentFixture(t)
 	h := f.open(t)
-	req := f.request("short", 1)
+	// The lease includes creation of six private profiles. The first
+	// snapshot must precede expiry or it already consumed the event.
+	req := f.request("short", 8)
 	a, payload := f.prepare(t, h, req)
-	_, cursor, changed := h.Snapshot()
+	initial, cursor, changed := h.Snapshot()
+	if len(initial) != 1 || initial[0].State != v1.Agent_STATE_PREPARED {
+		t.Fatal("missing prepared snapshot before expiry")
+	}
 	time.Sleep(time.Until(time.Unix(int64(a.ExpiresUnix), 0)) + 50*time.Millisecond)
 	if agentState(t, h, a.Id) != v1.Agent_STATE_EXPIRED {
 		t.Fatal("expired agent not shown as expired")
@@ -298,6 +303,9 @@ func TestAgentExpiry(t *testing.T) {
 		t.Fatal("prepared an expired draft again", err)
 	}
 	id, release := [32]byte(a.Id), [32]byte(a.Release)
+	if _, _, err := h.ExistingDeploymentTerms(t.Context(), id, release); !errors.Is(err, api.ErrAgentState) {
+		t.Fatal("resumed expired terms", err)
+	}
 	if _, err := h.Enroll(t.Context(), id, release, f.seal(t, f.key, payload)); !errors.Is(err, api.ErrAgentInvalid) {
 		t.Fatal("enrolled an expired release", err)
 	}

@@ -198,8 +198,12 @@ func TestAgentOnFourNodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	terms, err := c.deploymentTerms(ctx, &pb.DeploymentTermsRequest{Scope: "deploy", Minutes: 60})
+	if err != nil {
+		t.Fatal("deployment terms:", err)
+	}
 	d := agentDeployment{request: rand.Text(), name: "shift", build: build, component: sha256.Sum256(data), receipt: sha256.Sum256(raw),
-		owner: [32]byte(public), input: input, seconds: 3600, memory: tierMemory["minimal"], size: len(data), nodes: true}
+		owner: [32]byte(public), input: input, seconds: terms.Seconds, memory: terms.MemoryBytes, size: len(data), nodes: true}
 
 	// Three nodes are one too few, and the daemon says so.
 	if _, err := c.prepare(ctx, d); !errors.Is(err, errAgentNodes) {

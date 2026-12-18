@@ -58,9 +58,9 @@ func releaseFixture(t *testing.T, expiry int64) ([]string, [3][]byte, map[string
 		Evidence: sha256.Sum256([]byte("evidence commitment")), Previous: sha256.Sum256([]byte("previous")),
 		Generation: 9007199254740993, Issued: expiry - 1200, Expires: expiry,
 	}
-	// Deliberately only test integrity here. A component header and two chunks
+	// Deliberately only test integrity here. A component header and multiple chunks
 	// cannot establish a working guest or build provenance.
-	component := make([]byte, artifacts.ChunkSize+3)
+	component := make([]byte, 2*artifacts.ChunkSize+(256<<10)+3)
 	copy(component, "\x00asm\x0d\x00\x01\x00")
 	payload, err := release.ForReview(t.Context(), plan, review, component)
 	if err != nil {
@@ -96,6 +96,7 @@ func releaseFixture(t *testing.T, expiry int64) ([]string, [3][]byte, map[string
 }
 
 func TestVerifyReleaseFilesOrSingleStdin(t *testing.T) {
+	startPaperNode(t)
 	args, input, want := releaseFixture(t, time.Now().Unix()+600)
 	for i := -1; i < len(input); i++ {
 		call := slices.Clone(args)
@@ -116,6 +117,7 @@ func TestVerifyReleaseFilesOrSingleStdin(t *testing.T) {
 }
 
 func TestVerifyReleaseRejectsUntrustedOrAmbiguousPins(t *testing.T) {
+	startPaperNode(t)
 	args, _, _ := releaseFixture(t, time.Now().Unix()+600)
 	reject := func(call []string) {
 		t.Helper()
@@ -147,6 +149,7 @@ func TestVerifyReleaseRejectsUntrustedOrAmbiguousPins(t *testing.T) {
 }
 
 func TestVerifyReleaseRejectsCorruptOrUnboundedInputs(t *testing.T) {
+	startPaperNode(t)
 	args, input, _ := releaseFixture(t, time.Now().Unix()+600)
 	reject := func(call []string, data []byte) {
 		t.Helper()

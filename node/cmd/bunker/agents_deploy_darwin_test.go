@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"bunker.local/node/internal/api"
@@ -20,12 +21,50 @@ import (
 	"bunker.local/node/internal/profile"
 	"bunker.local/node/internal/rpc"
 	pb "bunker.local/node/internal/rpc/controlv1"
+	"bunker.local/node/internal/runtime"
 	"bunker.local/node/internal/storage"
 	"bunker.local/node/internal/wasmapp"
 	"github.com/spf13/cobra"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+func TestCloneStartupContext(t *testing.T) {
+	maxWait := time.Minute + 2*runtime.StartAllowance(artifacts.MaxSize)
+	for _, tt := range []struct {
+		name           string
+		size           int
+		lifetime, want time.Duration
+	}{
+		{"small", 2 << 20, time.Hour, time.Minute},
+		{"large", 2<<20 + 1, time.Hour, 136 * time.Second},
+		{"maximum", artifacts.MaxSize, time.Hour, maxWait},
+		{"resume", 0, time.Hour, maxWait},
+		{"short-release", artifacts.MaxSize, 42 * time.Second, 42 * time.Second},
+		{"resume-near-expiry", 0, 5 * time.Second, 5 * time.Second},
+		{"expired", 0, 0, 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				start := time.Now()
+				ctx, cancel := cloneStartupContext(t.Context(), uint64(start.Add(tt.lifetime).Unix()), tt.size)
+				defer cancel()
+				<-ctx.Done()
+				if got := time.Since(start); got != tt.want || ctx.Err() != context.DeadlineExceeded {
+					t.Fatalf("waited %v, want %v, error %v", got, tt.want, ctx.Err())
+				}
+			})
+		})
+	}
+
+	parent, stop := context.WithCancel(t.Context())
+	ctx, cancel := cloneStartupContext(parent, uint64(time.Now().Add(time.Hour).Unix()), 0)
+	defer cancel()
+	stop()
+	if ctx.Err() != context.Canceled {
+		t.Fatal("resume ignored caller cancellation")
+	}
+}
 
 func noAgentControl(t *testing.T) func() agentControl {
 	return func() agentControl { t.Fatal("reached the node"); return agentControl{} }
@@ -50,12 +89,9 @@ func runDeployWith(t *testing.T, control func() agentControl, args ...string) er
 // anything is read or signed.
 func TestAgentDeployTiers(t *testing.T) {
 	want := map[string]uint64{"minimal": 512 << 20, "standard": 1 << 30, "performance": 4 << 30}
-	if len(tierMemory) != len(want) {
-		t.Fatal("tiers changed", tierMemory)
-	}
 	for tier, memory := range want {
-		if tierMemory[tier] != memory {
-			t.Errorf("%s: %d bytes", tier, tierMemory[tier])
+		if got := rpc.DeploymentMemory(tier); got != memory {
+			t.Errorf("%s: %d bytes", tier, got)
 		}
 		q := &pb.PrepareAgentRequest{Header: &pb.Header{Major: rpc.Major, Profile: "lab", RequestId: "id"}, Name: "shift",
 			BuildDir: "/private/tmp/build", Component: make([]byte, 32), Receipt: make([]byte, 32), Owner: make([]byte, 32),
@@ -163,6 +199,11 @@ func (tooLargeAgents) Prepare(context.Context, *pb.PrepareAgentRequest) (*pb.Age
 
 func deployControl(t *testing.T, builder api.Builder) agentControl {
 	t.Helper()
+	return deployServices(t, builder, tooLargeAgents{}, nil)
+}
+
+func deployServices(t *testing.T, builder api.Builder, agents api.AgentHost, owner api.OwnerService) agentControl {
+	t.Helper()
 	// A short path keeps the control socket inside the disposable profile.
 	dir, err := os.MkdirTemp("/private/tmp", "bk-large-")
 	if err != nil || os.Chmod(dir, 0700) != nil {
@@ -179,7 +220,7 @@ func deployControl(t *testing.T, builder api.Builder) agentControl {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	server, err := api.Start(api.Config{Dir: p.Dir(), State: db, Agents: tooLargeAgents{}, Builder: builder})
+	server, err := api.Start(api.Config{Dir: p.Dir(), State: db, Agents: agents, Builder: builder, OwnerService: owner})
 	if err != nil {
 		t.Fatal(err)
 	}

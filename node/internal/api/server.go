@@ -60,6 +60,9 @@ type Config struct {
 	ProviderControl func(context.Context, *v1.ProviderControlRequest) (*v1.ProviderControlReply, error)
 	// ProviderControlOnly restricts a stopped-profile maintenance session.
 	ProviderControlOnly bool
+	Harness             *HarnessConfig
+	PaperBuild          bool
+	ApplyPaperBuild     func(context.Context, *v1.ApplyPaperBuildRequest) (*v1.PaperBuildResult, error)
 	// WasmReader restricts this server to the dedicated reader method.
 	WasmReader func(context.Context, *v1.WasmReaderRequest) (*v1.WasmReaderReply, error)
 	// Workflow is set only for a trusted local executor. A CLI proof does
@@ -96,7 +99,9 @@ type Server struct {
 	stop    sync.Once
 }
 type control struct {
-	report diagnosticReport
+	report        diagnosticReport
+	paperSessions paperSessions
+	builds        buildOperations
 	v1.UnimplementedControlServer
 	cfg         Config
 	auth        *auth
@@ -117,6 +122,7 @@ type control struct {
 	reservedSlots uint32
 	publicReads   uint32
 	workflowJobs  uint32
+	buildJobs     uint32
 	previews      map[previewID]planPreview
 	approvals     map[string]approval
 	commits       chan struct{}
@@ -139,6 +145,7 @@ func Start(cfg Config) (*Server, error) {
 	a.desktopReview = cfg.DesktopReview
 	a.providerControl, a.providerControlOnly = cfg.ProviderControl != nil, cfg.ProviderControlOnly
 	a.readerOnly = cfg.WasmReader != nil
+	a.paperOnly = cfg.ApplyPaperBuild != nil
 	a.desktopPaper = cfg.DesktopPaper && cfg.Paper != nil
 	if err := a.enroll(ep, cfg); err != nil {
 		a.clear()
@@ -153,7 +160,7 @@ func Start(cfg Config) (*Server, error) {
 		cursor: 1, changed: make(chan struct{}), previews: map[previewID]planPreview{}, approvals: map[string]approval{}, commits: make(chan struct{}, 1)}
 	opts := append(rpc.ControlServerOptions(), grpc.Creds(localCredentials{}), grpc.UnaryInterceptor(c.unary),
 		grpc.MaxConcurrentStreams(16), grpc.MaxHeaderListSize(8192), grpc.ConnectionTimeout(3*time.Second), grpc.WaitForHandlers(true),
-		grpc.KeepaliveParams(keepalive.ServerParameters{MaxConnectionIdle: 30 * time.Second, MaxConnectionAge: time.Minute, MaxConnectionAgeGrace: 4 * time.Minute}))
+		grpc.KeepaliveParams(keepalive.ServerParameters{MaxConnectionIdle: 30 * time.Second, MaxConnectionAge: time.Minute, MaxConnectionAgeGrace: 16 * time.Minute}))
 	s := &Server{grpc: grpc.NewServer(opts...), service: c, done: make(chan error, 1)}
 	v1.RegisterControlServer(s.grpc, c)
 	go s.serve(&limitedListener{listener, make(chan struct{}, 32)})
@@ -193,6 +200,8 @@ func (s *Server) Shutdown(ctx context.Context) error {
 			<-complete
 			result = ctx.Err()
 		}
+		s.service.builds.jobs.Wait()
+		s.service.paperSessions.close()
 		s.service.auth.clear()
 	})
 	return result
@@ -216,6 +225,14 @@ func unaryTimeout(method string, fallback time.Duration) time.Duration {
 		v1.Control_PlanAgentData_FullMethodName, v1.Control_InspectBuild_FullMethodName, v1.Control_ProviderControl_FullMethodName,
 		v1.Control_PrepareWasmRelease_FullMethodName:
 		return challengeTTL
+	case v1.Control_RunHarness_FullMethodName:
+		return 15 * time.Minute
+	case v1.Control_ApplyPaperBuild_FullMethodName:
+		return 7 * time.Minute
+	case v1.Control_ReviewPaperBuild_FullMethodName, v1.Control_VerifyPaperBuild_FullMethodName:
+		return 100 * time.Second
+	case v1.Control_MeasureBuilder_FullMethodName:
+		return 120 * time.Second
 	case v1.Control_ReadWasm_FullMethodName:
 		return 95 * time.Second
 	case v1.Control_GetDiagnostics_FullMethodName, v1.Control_GetReportPage_FullMethodName:
@@ -287,6 +304,9 @@ func (c *control) unary(ctx context.Context, req any, info *grpc.UnaryServerInfo
 		return nil, status.Error(codes.Unavailable, "node is stopping")
 	default:
 	}
+	if c.cfg.State != nil && (info.FullMethod == v1.Control_BuildAgent_FullMethodName || info.FullMethod == v1.Control_BuildProject_FullMethodName || info.FullMethod == v1.Control_BuildGitHub_FullMethodName) {
+		return c.runBuild(ctx, info.FullMethod, req.(rpc.ControlRequest), handler)
+	}
 	return handler(ctx, req)
 }
 func (c *control) Challenge(ctx context.Context, req *v1.ChallengeRequest) (*v1.ChallengeResponse, error) {
@@ -339,7 +359,7 @@ func (c *control) activitySnapshot() (*v1.Activity, <-chan struct{}) {
 		state = v1.Status_STATE_DRAINING
 	}
 	s := &v1.Status{Major: rpc.Major, Profile: c.auth.profile, Generation: c.auth.generation,
-		Cursor: c.cursor, State: state, ConnectedPeers: c.peers, ActiveJobs: c.localJobs + c.publicReads + c.workflowJobs}
+		Cursor: c.cursor, State: state, ConnectedPeers: c.peers, ActiveJobs: c.localJobs + c.publicReads + c.workflowJobs + c.buildJobs}
 	return &v1.Activity{Status: s, ReservedSlots: c.reservedSlots}, c.changed
 }
 func (c *control) GetStatus(ctx context.Context, _ *v1.StatusRequest) (*v1.Status, error) {

@@ -64,6 +64,34 @@ This address identifies the token. Never send funds to it. [Base Sepolia](https:
 
 ## Quickstart
 
+On an Apple silicon Mac, you can check a deployment plan with Go 1.26, Make and the Xcode command line tools. The TypeScript deployment below uses the [Mac app and its pinned compiler kit](apps/desktop/README.md#local-apple-silicon-app).
+
+<details>
+<summary><strong>Try the CLI without installing the app or creating an owner key</strong></summary>
+
+In the repository root, build the CLI and daemon. Start the daemon with a fresh profile and leave it running.
+
+```sh
+GOFLAGS=-tags=builder_vm make go-build
+profile_dir="$(mktemp -d)"
+printf '%s\n' "$profile_dir"
+.build/bin/bunkerd run --profile "$profile_dir"
+```
+
+Wait for `ready`. In a second terminal at the repository root, replace the example path with the directory printed above.
+
+```sh
+profile_dir="/absolute/path/from/first/terminal"
+.build/bin/bunker --node "$profile_dir" validate paper-index.yaml
+.build/bin/bunker --node "$profile_dir" validate --form tests/fixtures/plan.json
+```
+
+Both inputs describe the same deployment, so both commands print identical JSON and the same `plan_sha256`. Halve `wasm_memory_bytes` in a copy of the [YAML manifest](paper-index.yaml) and compare the new digest. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the first terminal to stop the daemon.
+
+</details>
+
+### Run your first agent
+
 Start **Cell Generator** as a TypeScript project called `cells`. Before you write the grid logic, use the built-in uppercase test to check that each clone can answer.
 
 <details>
@@ -75,7 +103,7 @@ Start **Cell Generator** as a TypeScript project called `cells`. Before you writ
 
 **Local setup.** All three clones run on one Mac. If it sleeps, all three go offline. Use public code, public inputs and disposable test keys.
 
-On an Apple silicon Mac, [build the app](apps/desktop/README.md#local-apple-silicon-app) with the [offline compiler kit](sdk/c/README.md#provision-the-optional-kit) and [install it locally](apps/desktop/README.md#install-the-local-build). The app bundles the CLI, daemon, worker and signer.
+[Build the app](apps/desktop/README.md#local-apple-silicon-app) with the cached Electron archive, [base compiler kit](sdk/c/README.md#provision-the-optional-kit) and [five additional recipe images](runtime/builder/README.md#local-rust-and-typescript). Then [install it locally](apps/desktop/README.md#install-the-local-build). The app bundles the CLI, daemon, worker and signer.
 
 Use a test macOS account and start in the repository root. `setup` starts that account's daemon and creates owner keys if needed.
 
@@ -116,7 +144,10 @@ Use the CLI bundled with the [Mac app](apps/desktop/README.md#local-apple-silico
 | `bunker status` | Check the daemon and count live agents and clones. |
 | `bunker new cells` | Pick a [language](#six-languages-one-test) and create a project with a test. |
 | `bunker deploy ./cells --days 1 --plan` | Build and test the project, then stop before signing. |
-| `bunker deploy ./cells --days 1` | Review and sign a one-day release, then approve activation. |
+| `bunker deploy ./cells --days 1` | Sign a one-day release, then sign activation once all three clones are ready. |
+| `bunker deploy ./cells --prepare-only` | Save an unsigned release to review later. The clock starts at preparation. |
+| `bunker resume AGENT_ID` | Finish signing with the full agent ID from `bunker ls --json`. |
+| `bunker wasm resume ./cells --wait` | Wait for the recorded build of this project without starting another one. |
 | `bunker ls --all` | List agents, including those whose runtime has expired. |
 | `bunker show cells --watch` | Watch clone health, routes and remaining runtime. |
 | `bunker ask cells "hello"` | Send a public request to one clone. |
@@ -125,6 +156,8 @@ Use the CLI bundled with the [Mac app](apps/desktop/README.md#local-apple-silico
 | `bunker agents start cells` | Resume a stopped agent while its release is valid. |
 | `bunker retire cells` | Permanently remove the deployment after confirmation. |
 | `bunker doctor` | Check the daemon, bundled programs, memory and disk. |
+
+If you lose the terminal during a build, the daemon keeps working once it has accepted the request. For a GitHub build, use `bunker wasm resume --operation-id ID --wait` with the **Build ID** printed by `deploy`. See [build and release recovery](docs/interfaces.md#resume-a-build-or-release) for the other lookup options.
 
 In the dashboard, switch between **Agents** and **This computer** with <kbd>←</kbd> <kbd>→</kbd>. Select an agent with <kbd>↑</kbd> <kbd>↓</kbd>, press <kbd>Enter</kbd> to inspect it and <kbd>Esc</kbd> to go back.
 
@@ -193,21 +226,6 @@ If a request fails, save its request ID. With the daemon running, `bunker doctor
 Use a private terminal. `bunker kit make` shows the twelve recovery words and checks your copy. `bunker kit check` verifies an existing copy. Keep the words offline. Anyone with them can sign as you.
 
 On a Mac without an owner key, start the daemon with `bunker daemon start`, then run `bunker kit restore` **before** `bunker setup`. The [recovery kit](protocol/recovery-kit.md) restores the owner key. You still need separate backups for projects and saved data.
-
-</details>
-
-<details>
-<summary><strong>Try the CLI without creating keys</strong></summary>
-
-You can validate the paper index example without installing the app or starting a daemon. On an Apple silicon Mac with Go 1.26, Make and the Xcode command line tools, run these commands from the repository root.
-
-```sh
-GOFLAGS=-tags=builder_vm make go-build
-.build/bin/bunker validate paper-index.yaml
-.build/bin/bunker validate --form tests/fixtures/plan.json
-```
-
-Both inputs describe the same deployment, so the two checks print identical JSON and the same `plan_sha256`. Halve `wasm_memory_bytes` in a copy of the [YAML manifest](paper-index.yaml), validate it again and compare the digest.
 
 </details>
 

@@ -34,6 +34,24 @@ func owned(path string, mode os.FileMode) bool {
 	stat, ok := st.Sys().(*syscall.Stat_t)
 	return ok && stat.Uid == uint32(os.Geteuid()) && (mode.IsDir() || stat.Nlink == 1)
 }
+
+// ControlSocketAbsent permits automatic bootstrap only when a missing
+// endpoint is certain. An unsafe or unresponsive socket is not absent.
+func ControlSocketAbsent(dir string) bool {
+	if !filepath.IsAbs(dir) || filepath.Clean(dir) != dir || dir == "/" {
+		return false
+	}
+	if _, err := os.Lstat(dir); err != nil {
+		return errors.Is(err, os.ErrNotExist)
+	}
+	ep, err := locate(dir, false)
+	if err != nil {
+		return errors.Is(err, os.ErrNotExist)
+	}
+	_, err = os.Lstat(ep.path)
+	return errors.Is(err, os.ErrNotExist)
+}
+
 func locate(dir string, create bool) (endpoint, error) {
 	var ep endpoint
 	if !filepath.IsAbs(dir) || !owned(filepath.Clean(dir), os.ModeDir|0700) {
@@ -65,6 +83,9 @@ func locate(dir string, create bool) (endpoint, error) {
 			}
 		}
 		if !owned(base, os.ModeDir|0700) {
+			if _, err := os.Lstat(base); !create && errors.Is(err, os.ErrNotExist) {
+				return endpoint{}, errors.Join(ErrLocal, os.ErrNotExist)
+			}
 			return endpoint{}, ErrLocal
 		}
 	}
@@ -103,6 +124,14 @@ type secret [32]byte
 // malformed file or unsafe permission never triggers automatic replacement.
 func (ep endpoint) key(role string, create bool) (secret, error) {
 	var k secret
+	if harnessRole(role) && !create {
+		parent, err := ep.key("cli", false)
+		if err != nil {
+			return k, err
+		}
+		defer clear(parent[:])
+		return harnessKey(parent, role), nil
+	}
 	if !owned(ep.dir, os.ModeDir|0700) {
 		return k, ErrLocal
 	}

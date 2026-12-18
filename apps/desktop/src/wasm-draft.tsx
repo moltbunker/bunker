@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Done, Ic, Kv, Part, St } from "./v2/kit";
-import { type WasmBuild, agentLanguages } from "./wasm-setup";
+import { type WasmBuild, agentLanguages, trialSeconds } from "./wasm-setup";
 import "./v2/sign.css";
 
 type ProbeStatus = "checking" | "match" | "mismatch" | "invalid" | "unavailable";
@@ -29,10 +29,6 @@ function useProbe(input: string, expected: string): ProbeStatus {
   }, [input, expected]);
   return check?.input === input && check.expected === expected ? check.status : "checking";
 }
-
-// How long a release signed from this window runs. The main process asks the
-// daemon for the same number of seconds.
-export const runSeconds = 900;
 
 function compact(id: string) {
   return `${id.slice(0, 10)}…${id.slice(-6)}`;
@@ -104,7 +100,7 @@ export function WasmDraft({
               <Kv rows={[
                 ...(name ? [["Agent", name] as const] : []),
                 ["Built as", <span key="built" className="wasm-caption">{language} · Public WASM · This Mac</span>],
-                ["Lifetime", `${runSeconds / 60} minutes`],
+                ["Lifetime", `${trialSeconds / 60} minutes`],
                 ["Clones", "Three, each with a spare, on this Mac"],
                 ["Visibility", "Only computers you invited"],
                 ["Payment", "Nothing is charged in this version"],
