@@ -1,0 +1,25 @@
+[package]
+name = "agent"
+version = "1.0.0"
+edition = "2024"
+publish = false
+build = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+
+[lib]
+path = "adapter.rs"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "z"
+panic = "abort"
+strip = "symbols"
+codegen-units = 1
+lto = true
+incremental = false
+overflow-checks = true
+
+[workspace]

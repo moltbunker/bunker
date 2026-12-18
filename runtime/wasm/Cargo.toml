@@ -1,0 +1,32 @@
+[package]
+name = "bunker-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "=1.0.104"
+libc = "=0.2.191"
+sha2 = "=0.10.9"
+bunker-agent = { path = "../../sdk/rust" }
+wit-parser.workspace = true
+wasmparser = "=0.261.0"
+wasmtime = { version = "=36.0.24", default-features = false, features = ["component-model", "cranelift", "pulley", "runtime", "std"] }
+wit-component = "=0.261.0"
+
+# Loading a stored compiled program needs one audited unsafe function.
+[lints.rust]
+unsafe_code = "deny"
+
+[features]
+reference-tests = []
+typescript-guest-tests = []
+
+[dev-dependencies]
+wasm-encoder = "=0.261.0"
+serde_json = "=1.0.157"
+
+[[test]]
+name = "reference"
+required-features = ["reference-tests"]
