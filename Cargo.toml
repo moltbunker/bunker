@@ -1,0 +1,45 @@
+[workspace]
+members = [
+    "runtime/crypto/authority",
+    "runtime/worker",
+    "runtime/wasm",
+    "sdk/rust",
+    "sdk/rust/paper-index",
+    "sdk/rust/tests/runtime-probe",
+]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+publish = false
+
+[workspace.dependencies]
+wit-parser = { version = "=0.261.0", default-features = false, features = ["std"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug = 0
+incremental = false
+
+# Compile dependencies with optimizations. An unoptimized Wasmtime compiles a
+# large agent about ten times slower, past its time limit. The workspace's
+# own crates keep their overflow checks and debug assertions.
+[profile.dev.package."*"]
+opt-level = 3
+
+# Test the owner vault at its full memory and time costs even in debug builds.
+[profile.dev.package.argon2]
+opt-level = 3
+
+# The portable guest has no unwinder or debug paths. Keep the host profile separate.
+[profile.guest]
+inherits = "release"
+opt-level = "s"
+codegen-units = 1
+lto = true
+strip = "symbols"
+panic = "abort"

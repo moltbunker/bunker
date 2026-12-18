@@ -1,0 +1,32 @@
+# Local builds and installed apps
+/local/
+.build/
+target/
+dist/
+dist-*/
+out/
+node_modules/
+.turbo/
+.vite/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Secrets and local data
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*.sqlite
+*.sqlite-*
+*.db
+
+# System files and logs
+.DS_Store
+*.log
+*.bak

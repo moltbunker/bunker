@@ -1,0 +1,25 @@
+{
+  "name": "bunker",
+  "private": true,
+  "packageManager": "pnpm@11.2.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "turbo run build --cache=local:rw --no-update-notifier",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome lint --css-parse-tailwind-directives=true apps/desktop/src apps/desktop/build.mjs apps/desktop/forge.config.cjs packages/*/src",
+    "test": "vitest run apps/desktop/src packages",
+    "generate:control": "protoc -I protocol/protobuf --plugin=protoc-gen-es=apps/desktop/node_modules/.bin/protoc-gen-es --es_out=apps/desktop/src/generated --es_opt=target=ts protocol/protobuf/bunker/control/v1/control.proto"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.0",
+    "tailwindcss": "^4.2.0",
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "24.19.4",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "4.1.12"
+  }
+}
