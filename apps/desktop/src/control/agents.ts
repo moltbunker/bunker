@@ -8,12 +8,14 @@ import {
   Agent_State,
   Clone_State,
   Control,
+  DeploymentTermsReplySchema,
   PreparedAgentSchema,
 } from "../generated/bunker/control/v1/control_pb";
 import {
   type AgentEvent, type WasmFleet, agentEventKinds, agentStates, cloneProblems, cloneStates, validEvents, validFleet,
 } from "../wasm-bridge";
 import { ControlError } from "./endpoint";
+import { trialSeconds } from "../wasm-setup";
 
 const path = (rpc: { name: string }) => `/${Control.typeName}/${rpc.name}`;
 export const agentMethods = {
@@ -21,6 +23,7 @@ export const agentMethods = {
   openOwner: path(Control.method.openOwner),
   approveRelease: path(Control.method.approveAgentRelease),
   approveActivation: path(Control.method.approveAgentActivation),
+  terms: path(Control.method.getDeploymentTerms),
   prepare: path(Control.method.prepareAgent),
   prove: path(Control.method.proveAgent),
   change: path(Control.method.changeAgent),
@@ -35,6 +38,8 @@ export const agentReplyLimits = new Map<string, number>([
   [path(Control.method.buildAgent), 270 * 1024],
   [path(Control.method.testBuild), 270 * 1024],
   [path(Control.method.inspectBuild), 5 * 1024],
+  [path(Control.method.getBuildStatus), 12 * 1024],
+  [agentMethods.terms, 512],
   [agentMethods.prepare, 16 * 1024],
   [agentMethods.prove, 16 * 1024],
   [agentMethods.change, 4096],
@@ -106,7 +111,7 @@ function exact<T>(raw: Buffer, read: () => { value: T; bytes: Uint8Array }): T {
   }
 }
 
-export type AgentListing = { fleets: WasmFleet[]; events: AgentEvent[] };
+export type AgentListing = { fleets: WasmFleet[]; events: AgentEvent[]; generation: bigint };
 
 export function decodeAgents(raw: Buffer, profile: string, generation: bigint): AgentListing {
   const list = exact(raw, () => {
@@ -126,7 +131,7 @@ export function decodeAgents(raw: Buffer, profile: string, generation: bigint): 
     spare: event.spare,
   }));
   if (!validEvents(events)) throw new ControlError("incompatible");
-  return { fleets: agents, events };
+  return { fleets: agents, events, generation };
 }
 
 export function decodeAgentReply(raw: Buffer, requestId: string, activation?: string): WasmFleet {
@@ -140,6 +145,23 @@ export function decodeAgentReply(raw: Buffer, requestId: string, activation?: st
 }
 
 export type AgentDraftRecord = { fleet: WasmFleet; payload: Buffer };
+
+export function decodeTerms(raw: Buffer, requestId: string, generation: bigint, profile: string, existing?: WasmFleet) {
+  const terms = exact(raw, () => {
+    const value = fromBinary(DeploymentTermsReplySchema, raw, { readUnknownFields: false });
+    return { value, bytes: toBinary(DeploymentTermsReplySchema, value) };
+  });
+  if (!generation || terms.requestId !== requestId || terms.generation !== generation || terms.profile !== profile)
+    throw new ControlError("incompatible");
+  if (existing) {
+    if (terms.scope !== "existing" || terms.tier || hex(terms.agent) !== existing.agent || hex(terms.release) !== existing.release ||
+        terms.seconds !== existing.expires - existing.created || terms.seconds < 1 || terms.seconds > 366 * 86400 ||
+        terms.memoryBytes === 0n || terms.memoryBytes > 4n << 30n || terms.memoryBytes % 65536n !== 0n)
+      throw new ControlError("incompatible");
+  } else if (terms.scope !== "trial" || terms.tier !== "minimal" || terms.seconds !== trialSeconds || terms.agent.length || terms.release.length ||
+      terms.memoryBytes !== 512n << 20n) throw new ControlError("incompatible");
+  return terms;
+}
 
 export function decodePrepared(raw: Buffer, requestId: string): AgentDraftRecord {
   const reply = exact(raw, () => {

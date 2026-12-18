@@ -1,10 +1,13 @@
 //go:build darwin && arm64 && cgo && builder_vm
 
-package main
+package api
 
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,12 +17,66 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"bunker.local/node/internal/authoring"
 	"bunker.local/node/internal/darwinacl"
 	"bunker.local/node/internal/harness"
+	"bunker.local/node/internal/rpc"
 	pb "bunker.local/node/internal/rpc/controlv1"
 	"bunker.local/node/internal/wasmapp"
 	"golang.org/x/sys/unix"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
+
+var errHarness = errors.New("local agent operation unavailable")
+var errDecision = errors.New("owner decision required")
+
+func harnessHash(s string) string { d := sha256.Sum256([]byte(s)); return hex.EncodeToString(d[:]) }
+
+func harnessPin(s string) []byte {
+	d, ok := wasmapp.Digest(s)
+	if !ok {
+		return nil
+	}
+	return d[:]
+}
+
+func (c *control) runHarness(ctx context.Context, actor string, req harness.Request) harness.Result {
+	a := macHarness{actor: actor, root: filepath.Join(c.cfg.Harness.Root, actor), control: c, consent: c.cfg.Harness.Consent}
+	return a.request(ctx, req)
+}
+
+func (j *harnessJob) header() *pb.Header {
+	return &pb.Header{Major: rpc.Major, Profile: j.adapter.control.auth.profile, RequestId: rand.Text()}
+}
+
+// Internal steps keep their individual limits, typed checks and response
+// bindings. Only this workflow selects the method and constructs its inputs.
+func harnessAction[Q rpc.ControlRequest, R any](ctx context.Context, c *control, method string, q Q, call func(context.Context, Q) (R, error)) (R, error) {
+	var zero R
+	if ctx.Err() != nil || rpc.CheckRequest(q) != nil || q.GetHeader().Profile != c.auth.profile {
+		return zero, errHarness
+	}
+	step, cancel := context.WithTimeout(ctx, unaryTimeout(method, challengeTTL))
+	defer cancel()
+	r, err := call(step, q)
+	if err != nil {
+		if status.Code(err) == codes.Canceled && ctx.Err() == nil {
+			return zero, errDecision
+		}
+		return zero, err
+	}
+	if step.Err() != nil {
+		return zero, step.Err()
+	}
+	switch any(r).(type) {
+	case *pb.PreparedAgent, *pb.AgentReply, *pb.AgentProof, *pb.AgentAnswer, *pb.AgentList:
+		if checkAgentCall(c.auth.profile, c.auth.generation, q, r) != nil {
+			return zero, errHarness
+		}
+	}
+	return r, nil
+}
 
 func privateHarnessDir(path string) bool {
 	if err := os.Mkdir(path, 0700); err != nil && !errors.Is(err, os.ErrExist) {
@@ -58,12 +115,14 @@ func (j *harnessJob) save(phase string) error {
 // Discover the kit on the same node that will run the build. Do not retry
 // discovery for a recorded operation, which may outlive its original kit.
 func (a *macHarness) recipes(ctx context.Context) ([]string, error) {
-	if ctx.Err() != nil || a.start(ctx) != nil {
-		return nil, errNodeOffline
+	if ctx.Err() != nil || a.control.cfg.Diagnostics == nil || a.control.cfg.Agents == nil {
+		return nil, errHarness
 	}
-	host, err := a.control.diagnostics(ctx)
-	if err != nil || !host.Agents || host.System != "darwin" {
-		return nil, errNodeOffline
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	host, err := a.control.cfg.Diagnostics(ctx)
+	if err != nil || host == nil || ctx.Err() != nil {
+		return nil, errHarness
 	}
 	return host.Recipes, nil
 }
@@ -79,7 +138,7 @@ func (a *macHarness) request(ctx context.Context, req harness.Request) (r harnes
 		}
 		r.Languages = recipes
 		r.State, r.Reason = "succeeded", ""
-		r.Scope = "macOS public stateless single-file text, source/reply <=65536 bytes, input <=1024 bytes, native owner prompts, loopback 3+3, 900 seconds, zero spend"
+		r.Scope = rpc.HarnessScope
 		return r
 	}
 	if ctx.Err() != nil || !darwinacl.RuntimeDir(a.root) && (!privateHarnessDir(filepath.Dir(a.root)) || !privateHarnessDir(a.root)) {
@@ -115,7 +174,7 @@ func (a *macHarness) request(ctx context.Context, req harness.Request) (r harnes
 			r.Reason = "recipe_unavailable"
 			return r
 		}
-		if ctx.Err() != nil || !a.consent(fmt.Sprintf("Approve two offline builds and a sandbox test for %s?\n\nPublic %s source • route %s • zero spend\nSource SHA-256\n%s\nTest input SHA-256\n%s\nExpected reply SHA-256\n%s\n\nNo deployment or signing is included.", a.actor, req.Language, req.Route, harnessHash(req.Source), harnessHash(req.Input), harnessHash(req.Expected))) || ctx.Err() != nil {
+		if ctx.Err() != nil || !a.consent(ctx, fmt.Sprintf("Approve two offline builds and a sandbox test for %s?\n\nPublic %s source • route %s • zero spend\nSource SHA-256\n%s\nTest input SHA-256\n%s\nExpected reply SHA-256\n%s\n\nNo deployment or signing is included.", a.actor, req.Language, req.Route, harnessHash(req.Source), harnessHash(req.Input), harnessHash(req.Expected))) || ctx.Err() != nil {
 			r.Phase, r.Reason = "build", "approval_denied"
 			return r
 		}
@@ -145,7 +204,7 @@ func (a *macHarness) request(ctx context.Context, req harness.Request) (r harnes
 			r.Reason = "profile_unavailable"
 			return r
 		}
-		data, e := readPrivateBuildFile(ctx, j.path("state.json"), 1<<20)
+		data, e := authoring.ReadPrivateFile(ctx, j.path("state.json"), 1<<20)
 		if e != nil || json.Unmarshal(data, &j) != nil || j.ID != req.ID || j.Actor != a.actor || j.Version != 1 {
 			r.Reason = "journal_unavailable"
 			return r
@@ -220,12 +279,10 @@ func (a *macHarness) request(ctx context.Context, req harness.Request) (r harnes
 }
 
 func (j *harnessJob) test(ctx context.Context, r *harness.Result, input string) bool {
-	if j.adapter.start(ctx) != nil {
-		return false
-	}
-	out, err := j.adapter.control.testBuild(ctx, &pb.TestBuildRequest{
-		Component: j.path("build", "agent.wasm"), ComponentSha256: mustPinBytes(j.Component), Route: j.Route, Input: []byte(input),
-	})
+	c := j.adapter.control
+	out, err := harnessAction(ctx, c, pb.Control_TestBuild_FullMethodName, &pb.TestBuildRequest{Header: j.header(),
+		Component: j.path("build", "agent.wasm"), ComponentSha256: harnessPin(j.Component), Route: j.Route, Input: []byte(input),
+	}, c.TestBuild)
 	return err == nil && setHarnessReply(r, append([]byte{}, out.Reply...))
 }
 
@@ -245,13 +302,11 @@ func setHarnessReply(r *harness.Result, data []byte) bool {
 }
 
 func (j *harnessJob) compile(ctx context.Context, source string) error {
-	if j.adapter.start(ctx) != nil {
-		return errHarness
-	}
-	out, err := j.adapter.control.buildAgent(ctx, &pb.BuildAgentRequest{
+	c := j.adapter.control
+	out, err := harnessAction(ctx, c, pb.Control_BuildAgent_FullMethodName, &pb.BuildAgentRequest{Header: j.header(),
 		Directory: j.path("build"), Language: j.Language, Route: j.Route, Source: []byte(source),
-		Input: []byte(j.Input), SourceSha256: mustPinBytes(j.Source), ExpectedSha256: mustPinBytes(harnessHash(j.Expected)), SaveSource: true,
-	})
+		Input: []byte(j.Input), SourceSha256: harnessPin(j.Source), ExpectedSha256: harnessPin(harnessHash(j.Expected)), SaveSource: true,
+	}, c.BuildAgent)
 	if err != nil || string(out.Reply) != j.Expected {
 		return errHarness
 	}
@@ -263,16 +318,14 @@ func (j *harnessJob) compile(ctx context.Context, source string) error {
 }
 
 func (j *harnessJob) inspect(ctx context.Context) error {
-	if j.adapter.start(ctx) != nil {
-		return errHarness
-	}
-	review, err := j.adapter.control.inspectBuild(ctx, j.path("build"))
+	c := j.adapter.control
+	review, err := harnessAction(ctx, c, pb.Control_InspectBuild_FullMethodName, &pb.InspectBuildRequest{Header: j.header(), Directory: j.path("build")}, c.InspectBuild)
 	if err != nil {
 		return errHarness
 	}
 	out, err := wasmapp.ParseReceipt(review.Receipt)
 	digest := harnessHash(string(review.Receipt))
-	if err != nil || profileLanguage(out.Profile) != j.Language || out.Route != j.Route || out.Source != j.Source ||
+	if err != nil || authoring.Language(out.Profile) != j.Language || out.Route != j.Route || out.Source != j.Source ||
 		out.Input != harnessHash(j.Input) || out.Expected != harnessHash(j.Expected) ||
 		j.Component != "" && out.Component != j.Component || j.Receipt != "" && digest != j.Receipt {
 		return errHarness

@@ -102,7 +102,7 @@ if (
       const cancel = args[0] === "cancel-build";
       if (cancel ? !building : runningFleetRequest) return { ok: false, error: "busy" };
       if (!click || click.action !== args[0] || performance.now() > click.until ||
-          (args[0] === "activate" && click.agent !== args[1]))
+          ((args[0] === "activate" || args[0] === "resume") && click.agent !== args[1]))
         return { ok: false, error: "denied" };
       runningFleetRequest = true;
       building = args[0] === "compile";

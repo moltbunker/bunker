@@ -1,6 +1,10 @@
+import { basename, dirname, join, normalize } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { AgentFailure } from "./agents";
 import { createHash } from "node:crypto";
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import {
+  BuildStatusSchema, BuildStatusRequestSchema,
   BuildAgentReplySchema, BuildAgentRequestSchema, BuildReviewSchema, Control,
   InspectBuildRequestSchema, TestBuildReplySchema, TestBuildRequestSchema,
 } from "../generated/bunker/control/v1/control_pb";
@@ -39,13 +43,13 @@ export function reviewReceipt(raw: Uint8Array): WasmBuild {
 
 async function request<T>(
   profile: string, signal: AbortSignal, method: { name: string }, timeout: number,
-  encode: (header: OperationHeader) => Uint8Array, decode: (raw: Buffer, id: string) => T,
+  encode: (header: OperationHeader) => Uint8Array, decode: (raw: Buffer, id: string, generation: bigint) => T,
 ) {
   return withSession(profile, signal, timeout + 1000, async (session, target) => {
     const path = `/${Control.typeName}/${method.name}`;
     const signed = await sign(session, target, "lifecycle", path, encode);
     const raw = await unary(session, signed.path, signed.request, timeout);
-    return decode(raw, signed.requestId);
+    return decode(raw, signed.requestId, signed.generation);
   });
 }
 
@@ -90,4 +94,57 @@ export function testBuild(profile: string, signal: AbortSignal, component: strin
           Buffer.from(r.componentSha256).toString("hex") !== review.component) throw new ControlError("incompatible");
       return Buffer.from(r.reply);
     });
+}
+
+// A selection can be an original project or a one-shot build folder.
+// Only the main process sees filesystem paths and operation identifiers.
+type Selector = { directory: string; operationId?: never } | { operationId: string; directory?: never };
+const selected = (value: string) => value.startsWith("/") && value !== "/" && !value.endsWith("/") &&
+  normalize(value) === value && Buffer.byteLength(value) < 1024 && !/\p{Cc}/u.test(value);
+
+export function buildStatus(profile: string, signal: AbortSignal, selector: Selector) {
+  return request(profile, signal, Control.method.getBuildStatus, 15_000,
+    (header) => {
+      const bytes = toBinary(BuildStatusRequestSchema, create(BuildStatusRequestSchema, { header, ...selector }));
+      if (bytes.length > 4096) throw new ControlError("incompatible");
+      return bytes;
+    },
+    (raw, id, generation) => {
+      const r = fromBinary(BuildStatusSchema, raw, { readUnknownFields: false });
+      if (r.requestId !== id || r.generation !== generation || !raw.equals(toBinary(BuildStatusSchema, r)) ||
+          !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(r.operationId) ||
+          (r.kind === "repository" && r.state !== "built" ? r.directory !== "" : !selected(r.directory)) ||
+          (selector.operationId !== undefined && r.operationId !== selector.operationId) ||
+          (selector.directory !== undefined && r.directory !== selector.directory) ||
+          (r.kind !== "project" && r.kind !== "source" && r.kind !== "repository")) throw new ControlError("incompatible");
+      if (r.state === "built") {
+        if (!selected(r.output) || r.componentBytes < 1n || r.componentBytes > 67108864n ||
+            ((r.output !== r.directory || r.kind === "repository") && (r.kind === "source" || dirname(r.output) !== join(r.directory, ".bunker") ||
+              !/^build-[a-f0-9]{12}$/.test(basename(r.output))))) throw new ControlError("incompatible");
+        return { operationId: r.operationId, directory: r.directory, state: r.state, output: r.output, review: reviewReceipt(r.receipt) };
+      }
+      if (!["running", "failed", "interrupted", "changed"].includes(r.state) ||
+          r.componentBytes !== 0n || r.output || r.receipt.length) throw new ControlError("incompatible");
+      return { operationId: r.operationId, directory: r.directory, state: r.state };
+    });
+}
+
+export async function resumeBuild(profile: string, signal: AbortSignal, directory: string) {
+  let status: Awaited<ReturnType<typeof buildStatus>>;
+  try {
+    status = await buildStatus(profile, signal, { directory });
+  } catch (e) {
+    // Builds exported before the journal was introduced remain importable.
+    if (!(e instanceof AgentFailure && e.code === "missing")) throw e;
+    return { output: directory, review: await inspectBuild(profile, signal, directory) };
+  }
+  const end = performance.now() + 180_000;
+  while (status.state === "running") {
+    if (performance.now() >= end) throw new ControlError("timeout");
+    await delay(750, undefined, { signal });
+    status = await buildStatus(profile, signal, { operationId: status.operationId });
+    if (status.directory !== directory) throw new ControlError("incompatible");
+  }
+  if (!status.review || !status.output) throw new AgentFailure("state");
+  return { output: status.output, review: status.review };
 }

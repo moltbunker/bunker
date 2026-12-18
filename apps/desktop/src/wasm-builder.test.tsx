@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { buildChecks, WasmBuilder } from "./wasm-builder";
+import { buildChecks, buildProgress, WasmBuilder } from "./wasm-builder";
 
 const draw = () => renderToStaticMarkup(
   <WasmBuilder visible setup={vi.fn()} onReview={vi.fn()} onClose={vi.fn()} />,
@@ -48,6 +48,29 @@ test("a tick only comes from what a build answered", () => {
   for (const error of ["timeout", "capacity", "validation", "unavailable", "busy", "destination", "stale", "denied"] as const) {
     expect(buildChecks(false, error).map((c) => c.state)).toEqual(["wait", "wait", "wait"]);
   }
+});
+
+test("stopping the wait leaves accepted builds running and explains how to recover the result", () => {
+  const active = buildProgress(false);
+  expect(active).toMatchObject({ action: "Stop waiting", stopping: false });
+  expect(active?.message).toContain("won’t cancel a build the daemon has accepted");
+  const stopping = buildProgress(true);
+  expect(stopping).toMatchObject({ action: "Stop waiting", stopping: true });
+  expect(stopping?.message).not.toMatch(/stopping the builder|build cancelled/i);
+
+  const cancelled = { ok: false, error: "cancelled" } as const;
+  expect(buildProgress(true, cancelled)).toEqual({
+    message: "Stopped waiting. If the daemon accepted the build, it keeps running. Reopen the same build folder to see the result.",
+  });
+  expect(buildProgress(false, cancelled)).toEqual({
+    message: "Build request cancelled. Your draft is still here.",
+  });
+});
+
+test("the original compile result takes precedence over a simultaneous stop request", () => {
+  expect(buildProgress(true, { ok: true, reply: "done" })).toBeUndefined();
+  expect(buildProgress(true, { ok: false, error: "compile" })).toBeUndefined();
+  expect(buildProgress(false, { ok: false, error: "mismatch" })).toBeUndefined();
 });
 
 test("reserve runtime is the one red button and waits for a tested build", () => {

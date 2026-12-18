@@ -3,6 +3,7 @@
 package leases
 
 import (
+	"bunker.local/node/internal/testkit"
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -199,9 +200,10 @@ func fixtureWithOwner(t *testing.T, successor bool) (fixtureRelease, approveSche
 		t.Fatal("release mismatch")
 	}
 
+	node := testkit.PaperNode(t, local(t, ".build/bin/bunkerd"))
 	for _, gen := range []string{"1", "2"} {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-		cmd := exec.CommandContext(ctx, local(t, ".build/bin/bunker"), "verify-release",
+		cmd := exec.CommandContext(ctx, local(t, ".build/bin/bunker"), "--node", node, "verify-release",
 			"--network", pin.Network, "--owner", pub, "--agent", hex.EncodeToString(pin.Agent[:]),
 			"--generation", gen, "--release", digest, local(t, "paper-index.yaml"), "-", local(t, file))
 		cmd.Dir, cmd.Env, cmd.Stdin = dir, []string{}, bytes.NewReader(text)

@@ -126,6 +126,9 @@ type signedRequest struct {
 // Check the selected boot against the challenge before signing a CLI request.
 func cliBoot(method string, req rpc.ControlRequest) (uint64, bool) {
 	switch method {
+	case v1.Control_ServePublicReader_FullMethodName:
+		r, _ := req.(*v1.PublicReaderRequest)
+		return r.GetGeneration(), true
 	case v1.Control_Workflow_FullMethodName:
 		r, _ := req.(*v1.WorkflowRequest)
 		return r.GetGeneration(), true
@@ -164,6 +167,9 @@ func (c *Client) authenticated(ctx context.Context, method string, value any) (*
 	if isProvider != (method == v1.Control_ProviderControl_FullMethodName) || isProvider && !providerRole(c.role, provider.Action) {
 		return nil, denied
 	}
+	if harnessRole(c.role) != (method == v1.Control_RunHarness_FullMethodName) {
+		return nil, denied
+	}
 	if agent, allowed := agentAccess(method, c.role, req); agent && !allowed {
 		return nil, status.Error(codes.PermissionDenied, "client scope does not permit this operation")
 	}
@@ -190,6 +196,9 @@ func (c *Client) authenticated(ctx context.Context, method string, value any) (*
 	}
 	key, res, err := c.issue(ctx)
 	if err != nil {
+		if harnessRole(c.role) && status.Code(err) == codes.Unauthenticated {
+			return nil, ErrHarnessAuth
+		}
 		return nil, err
 	}
 	defer clear(key[:])
@@ -250,6 +259,21 @@ func (c *Client) unary(ctx context.Context, method string, req, reply any, cc *g
 		return err
 	}
 	switch request := signed.ControlRequest.(type) {
+	case *v1.DeploymentTermsRequest:
+		r, _ := reply.(*v1.DeploymentTermsReply)
+		err = checkDeploymentTermsReply(request, r, signed.generation)
+	case *v1.HarnessRequest:
+		r, _ := reply.(*v1.HarnessReply)
+		err = checkHarnessReply(request, r)
+	case *v1.BuildStatusRequest:
+		r, _ := reply.(*v1.BuildStatus)
+		err = checkBuildStatus(request, r, signed.generation)
+	case *v1.ValidateManifestRequest, *v1.VerifyPlanRequest,
+		*v1.VerifyReleaseRequest, *v1.VerifyActivationRequest,
+		*v1.ReviewPaperBuildRequest, *v1.ProposePaperBuildRequest,
+		*v1.VerifyPaperBuildRequest, *v1.MeasureBuilderRequest,
+		*v1.ApplyPaperBuildRequest:
+		err = checkPaperReply(request, reply)
 	case *v1.PrepareWasmReleaseRequest:
 		r, _ := reply.(*v1.WasmReleaseDraft)
 		err = checkWasmReleaseReply(request, r)
@@ -386,12 +410,16 @@ type watchStream struct {
 	// gRPC permits a sender and receiver to run concurrently. Only the
 	// single signed WatchRequest can establish this stream's generation.
 	generation atomic.Uint64
+	reader     atomic.Pointer[v1.PublicReaderRequest]
 }
 
 func (s *watchStream) SendMsg(m any) error {
 	signed, err := s.client.authenticated(s.ctx, s.method, m)
 	if err == nil {
 		if s.generation.CompareAndSwap(0, signed.generation) {
+			if q, ok := signed.ControlRequest.(*v1.PublicReaderRequest); ok {
+				s.reader.Store(q)
+			}
 			err = s.ClientStream.SendMsg(signed.ControlRequest)
 		} else {
 			err = denied
@@ -405,7 +433,12 @@ func (s *watchStream) SendMsg(m any) error {
 func (s *watchStream) RecvMsg(m any) error {
 	err := s.ClientStream.RecvMsg(m)
 	if err == nil {
-		err = s.client.checkSnapshot(s.method, s.generation.Load(), m)
+		if s.method == v1.Control_ServePublicReader_FullMethodName {
+			r, _ := m.(*v1.PublicReaderReady)
+			err = checkPublicReader(s.reader.Swap(nil), r)
+		} else {
+			err = s.client.checkSnapshot(s.method, s.generation.Load(), m)
+		}
 	}
 	if err != nil {
 		s.cancel()
@@ -413,7 +446,7 @@ func (s *watchStream) RecvMsg(m any) error {
 	return err
 }
 func (c *Client) stream(ctx context.Context, desc *grpc.StreamDesc, cc *grpc.ClientConn, method string, start grpc.Streamer, opts ...grpc.CallOption) (grpc.ClientStream, error) {
-	if method != v1.Control_Watch_FullMethodName && method != v1.Control_WatchActivity_FullMethodName && method != v1.Control_WatchAgents_FullMethodName {
+	if method != v1.Control_Watch_FullMethodName && method != v1.Control_WatchActivity_FullMethodName && method != v1.Control_WatchAgents_FullMethodName && method != v1.Control_ServePublicReader_FullMethodName {
 		return nil, errors.New("unsupported control stream")
 	}
 	ctx, cancel := context.WithCancel(ctx)

@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"io"
 	"os"
@@ -37,18 +38,16 @@ func fixtureHarness(t *testing.T) (macHarness, string) {
 		if err != nil {
 			t.Fatal("missing executable")
 		}
-		return harnessHash(string(raw))
+		return buildHex(sha256.Sum256(raw))
 	}
 	// A disposable node profile, never the one shared with the Mac app.
 	node, daemon := filepath.Join(work, "node"), filepath.Join(bin, "bunkerd")
 	daemonPin := pin(daemon)
-	a := macHarness{actor: "codex", root: work,
+	a := macHarness{actor: "codex",
 		control: agentControl{node},
 		start: func(ctx context.Context) error {
-			_, err := startNode(ctx, node, daemon, daemonPin)
-			return err
+			return startHarnessDaemon(ctx, node, daemon, daemonPin)
 		},
-		consent: func(string) bool { t.Fatal("unexpected confirmation"); return false },
 	}
 	// The node outlives a coding-agent session by design. Stop this one.
 	t.Cleanup(func() {
@@ -83,9 +82,7 @@ func TestMacCodingAgent(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 370*time.Second)
 	defer cancel()
 	a, language := fixtureHarness(t)
-	work := a.root
-	decisions := 0
-	a.consent = func(string) bool { decisions++; return true }
+	work := filepath.Dir(a.control.dir)
 	if language == "typescript" || language == "python" {
 		a.actor = "claude-code"
 	}
@@ -96,15 +93,18 @@ func TestMacCodingAgent(t *testing.T) {
 	}
 	build := harness.Request{Version: 1, ID: id, Operation: "build", Language: language, Source: string(source),
 		Route: "upper", Input: "Bunker 2.0", Expected: "BUNKER 2.0"}
-	j := harnessJob{adapter: &a, Version: 1, ID: id, Actor: a.actor}
-	reused := darwinacl.RuntimeDir(j.path("build"))
+	job := filepath.Join(a.control.dir+".harness", a.actor, id)
+	reused := darwinacl.RuntimeDir(filepath.Join(job, "build"))
 	if reused {
 		// Simulate the precise recovery boundary after a successful VM
 		// pair and before the harness receives the build acknowledgment.
 		canonical, _ := json.Marshal(build)
-		j.RequestPin = harnessHash(a.actor + "\n" + string(canonical))
-		j.Source, j.Language, j.Input, j.Expected, j.Route = harnessHash(build.Source), language, build.Input, build.Expected, build.Route
-		if j.save("building") != nil {
+		state, err := json.Marshal(map[string]any{
+			"ID": id, "Actor": a.actor, "Version": 1, "Phase": "building",
+			"RequestPin": buildHex(sha256.Sum256([]byte(a.actor + "\n" + string(canonical)))),
+			"Source":     buildHex(sha256.Sum256(source)), "Language": language, "Input": build.Input, "Expected": build.Expected, "Route": build.Route,
+		})
+		if err != nil || os.WriteFile(filepath.Join(job, "state.json"), state, 0600) != nil {
 			t.Fatal("fixture persistence")
 		}
 	}
@@ -140,9 +140,6 @@ func TestMacCodingAgent(t *testing.T) {
 	got := call(harness.Request{Version: 1, ID: id, Operation: "query", Release: live.Release, Input: test.Input})
 	if got.Reply == nil || *got.Reply != "A TEST!" || got.Provider == "" {
 		t.Fatal("query mismatch")
-	}
-	if reused && decisions != 1 || !reused && decisions != 2 {
-		t.Fatal("consent count")
 	}
 	t.Logf("%s reused=%v component=%s release=%s", language, reused, live.Component, live.Release)
 }
@@ -181,7 +178,7 @@ func harnessCalls(t *testing.T, ctx context.Context, a macHarness, source []byte
 		rpc("tools/call", map[string]any{"name": "bunker_" + req.Operation, "arguments": arguments}, &response)
 		r := response.Result.StructuredContent
 		sanitized, _ := json.Marshal(r)
-		if bytes.Contains(sanitized, []byte(a.root)) || len(source) != 0 && bytes.Contains(sanitized, source) {
+		if bytes.Contains(sanitized, []byte(filepath.Dir(a.control.dir))) || len(source) != 0 && bytes.Contains(sanitized, source) {
 			t.Fatal("private detail in response")
 		}
 		if r.Version != 1 || r.Operation != req.Operation || r.ID != req.ID || r.State != "succeeded" {

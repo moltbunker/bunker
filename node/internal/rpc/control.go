@@ -51,6 +51,31 @@ func controlLimit(m proto.Message) int {
 		return 8 << 10
 	case *controlv1.WasmReleaseDraft:
 		return 13 << 10
+	case *controlv1.DeploymentTermsRequest, *controlv1.DeploymentTermsReply,
+		*controlv1.VerifiedPlan, *controlv1.VerifiedRelease,
+		*controlv1.VerifiedActivation, *controlv1.VerifiedPaperBuild,
+		*controlv1.BuilderMeasurement:
+		return 1024
+	case *controlv1.BuildStatusRequest, *controlv1.PublicReaderReady,
+		*controlv1.PaperBuildResult:
+		return 4 << 10
+	case *controlv1.BuildStatus:
+		return 12 << 10
+	case *controlv1.HarnessRequest:
+		return 134 << 10
+	case *controlv1.HarnessReply:
+		return 68 << 10
+	case *controlv1.ValidateManifestRequest, *controlv1.VerifyPlanRequest,
+		*controlv1.VerifyActivationRequest, *controlv1.PublicReaderRequest:
+		return 160 << 10
+	case *controlv1.VerifyReleaseRequest, *controlv1.ReviewPaperBuildRequest,
+		*controlv1.VerifyPaperBuildRequest, *controlv1.ApplyPaperBuildRequest:
+		return 416 << 10
+	case *controlv1.ProposePaperBuildRequest, *controlv1.MeasureBuilderRequest,
+		*controlv1.PaperBuildReview:
+		return 8 << 10
+	case *controlv1.PaperProposal:
+		return 9 << 10
 	case *controlv1.WasmReaderRequest:
 		return 280 << 10
 	case *controlv1.WasmReaderReply:
@@ -178,6 +203,19 @@ func controlRoot(m proto.Message) bool {
 		*controlv1.AgentDataRequest, *controlv1.AgentDataPlan,
 		*controlv1.RecoveryKitRequest, *controlv1.CreateProjectRequest, *controlv1.CreateProjectReply,
 		*controlv1.PrepareWasmReleaseRequest, *controlv1.WasmReleaseDraft,
+		*controlv1.DeploymentTermsRequest, *controlv1.DeploymentTermsReply,
+		*controlv1.VerifiedPlan, *controlv1.VerifiedRelease,
+		*controlv1.VerifiedActivation, *controlv1.VerifiedPaperBuild,
+		*controlv1.BuilderMeasurement, *controlv1.BuildStatusRequest,
+		*controlv1.PublicReaderReady, *controlv1.PaperBuildResult,
+		*controlv1.BuildStatus, *controlv1.HarnessRequest,
+		*controlv1.HarnessReply, *controlv1.ValidateManifestRequest,
+		*controlv1.VerifyPlanRequest, *controlv1.VerifyActivationRequest,
+		*controlv1.PublicReaderRequest, *controlv1.VerifyReleaseRequest,
+		*controlv1.ReviewPaperBuildRequest, *controlv1.VerifyPaperBuildRequest,
+		*controlv1.ApplyPaperBuildRequest, *controlv1.ProposePaperBuildRequest,
+		*controlv1.MeasureBuilderRequest, *controlv1.PaperBuildReview,
+		*controlv1.PaperProposal,
 		*controlv1.WasmReaderRequest, *controlv1.WasmReaderReply,
 		*controlv1.ProviderControlRequest, *controlv1.ProviderControlReply,
 		*controlv1.OpenOwnerRequest, *controlv1.OwnerAgentRequest, *controlv1.OwnerReply,
@@ -217,6 +255,19 @@ func checkControl(m proto.Message) error {
 		return CheckProjectReply(r)
 	case *controlv1.WasmReleaseDraft:
 		return CheckWasmReleaseDraft(r)
+	case *controlv1.DeploymentTermsReply:
+		return CheckDeploymentTermsReply(r)
+	case *controlv1.HarnessReply:
+		return CheckHarnessReply(r)
+	case *controlv1.BuildStatus:
+		return CheckBuildStatus(r)
+	case *controlv1.PublicReaderReady:
+		return CheckPublicReaderReady(r)
+	case *controlv1.VerifiedPlan, *controlv1.VerifiedRelease,
+		*controlv1.VerifiedActivation, *controlv1.PaperBuildReview,
+		*controlv1.PaperProposal, *controlv1.VerifiedPaperBuild,
+		*controlv1.BuilderMeasurement, *controlv1.PaperBuildResult:
+		return CheckPaperReply(r)
 	case *controlv1.WasmReaderReply:
 		return CheckWasmReaderReply(r)
 	case *controlv1.ProviderControlReply:

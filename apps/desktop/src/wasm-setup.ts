@@ -1,6 +1,8 @@
 import { type WasmFleet, validFleet } from "./wasm-bridge";
 
 export const wasmSetupChannel = "bunker:wasm-setup";
+// What the trial screen offers. Refuse any different terms from the daemon.
+export const trialSeconds = 15 * 60;
 export const agentLanguages = {
   c: { label: "C11", extension: "c" },
   rust: { label: "Rust", extension: "rs" },
@@ -29,7 +31,7 @@ export type SetupArgs =
   | ["compile", AgentDraft]
   | ["test", string]
   | ["inspect" | "new-owner" | "open-owner"]
-  | ["activate" | "release", string];
+  | ["activate" | "release" | "resume", string];
 export type WasmBuild = {
   language?: AgentLanguage;
   component: string;
@@ -76,7 +78,7 @@ export function setupArgs(args: unknown[]): args is SetupArgs {
   if (action === "compile") return args.length === 2 && validAgentDraft(input);
   if (action === "release" || action === "test") return args.length === 2 && bounded(input, 1024);
   if (action === "source") return args.length === 2 && validLanguage(input);
-  if (action === "activate") return args.length === 2 && digest(input);
+  if (action === "activate" || action === "resume") return args.length === 2 && digest(input);
   return args.length === 1 &&
     (action === "cancel-build" || action === "inspect" || action === "new-owner" || action === "open-owner");
 }
@@ -118,7 +120,7 @@ export function setupReply(action: SetupArgs[0], value: unknown): WasmSetupResul
   if (action === "cancel-build" && result.cancelled === true) return { ok: true, cancelled: true };
   if ((action === "new-owner" || action === "open-owner") && digest(result.owner))
     return { ok: true, owner: result.owner };
-  if ((action === "release" || action === "activate") && validFleet(result.fleet))
+  if ((action === "release" || action === "activate" || action === "resume") && validFleet(result.fleet))
     return { ok: true, fleet: result.fleet };
   return denied;
 }

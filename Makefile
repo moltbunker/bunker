@@ -36,10 +36,13 @@ mac-builder-cli:
 	test "$$(uname -sm)" = "Darwin arm64"
 	test "$$(go env CGO_ENABLED)" = 1
 	mkdir -p .build/bin
-	cd node && GOWORK=off GOPROXY=off go build -mod=readonly -tags=builder_vm -trimpath -o ../.build/bin/bunker-builder ./cmd/bunker
+	cd node && GOWORK=off GOPROXY=off go build -mod=readonly -tags=builder_vm -trimpath -o ../.build/bin/bunkerd-builder ./cmd/bunkerd
+	cd node && GOWORK=off GOPROXY=off go build -mod=readonly -tags=builder_vm -trimpath \
+		-ldflags="-X main.macPaperDaemon=$$(shasum -a 256 ../.build/bin/bunkerd-builder | cut -d' ' -f1)" \
+		-o ../.build/bin/bunker-builder ./cmd/bunker
 
 .PHONY: mac-author-check
-mac-author-check:
+mac-author-check: mac-builder-cli
 	test "$$(uname -sm)" = "Darwin arm64"
 	GOPROXY=off $(MAKE) go-build
 	CARGO_NET_OFFLINE=true cargo build --locked --bin bunker-authority

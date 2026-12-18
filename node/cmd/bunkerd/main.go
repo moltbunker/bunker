@@ -21,7 +21,7 @@ func main() {
 	root.AddCommand(platformCommands()...)
 	limits := providerLimitsCommand()
 	if profile.ManagedLimitsSupported {
-		root.AddCommand(limits, providerControlCommand(), readerControlCommand())
+		root.AddCommand(limits, providerControlCommand(), readerControlCommand(), paperControlCommand())
 	}
 	selected, err := root.ExecuteContextC(ctx)
 	stop()

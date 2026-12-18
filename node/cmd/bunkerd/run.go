@@ -633,6 +633,7 @@ func run(ctx context.Context, dir string, log *slog.Logger, options runOptions) 
 			watches.reader.Store(reader)
 		}
 	}
+	control.PaperBuild = options.agents
 	var agents agentSession
 	if startErr == nil && options.agents && openAgents != nil {
 		var reach agentNet
@@ -647,6 +648,7 @@ func run(ctx context.Context, dir string, log *slog.Logger, options runOptions) 
 			control.Agents = agents
 			control.OwnerService = newOwnerService(p.Dir())
 			control.Builder = localBuilder()
+			control.Harness = localHarness(p.Dir())
 			installGitHub(&control)
 		}
 	}

@@ -3,12 +3,13 @@ import {
   AgentRequestSchema,
   ChangeAgentRequestSchema,
   ChangeAgentRequest_Change,
+  DeploymentTermsRequestSchema,
   PrepareAgentRequestSchema,
   StatusRequestSchema,
 } from "../generated/bunker/control/v1/control_pb";
 import type { WasmFleet } from "../wasm-bridge";
 import {
-  type AgentDraftRecord, type AgentListing, type AgentProofRecord, agentMethods, decodeAgentReply, decodeAgents, decodePrepared, decodeProof,
+  type AgentDraftRecord, type AgentListing, type AgentProofRecord, agentMethods, decodeAgentReply, decodeAgents, decodePrepared, decodeProof, decodeTerms,
 } from "./agents";
 import { type OperationHeader, sign, withSession } from "./client";
 import { ControlError } from "./endpoint";
@@ -25,11 +26,14 @@ async function call<T>(
   method: string,
   encode: (header: OperationHeader) => Uint8Array,
   decode: (reply: Buffer, requestId: string, generation: bigint, profile: string) => T,
+  proposal?: { generation: bigint; profile: string },
 ) {
   const reading = method === agentMethods.list;
   const timeout = reading ? 4000 : changeMillis;
   return withSession(profile, signal, timeout + 1000, async (session, target) => {
     const signed = await sign(session, target, reading ? "desktop" : "lifecycle", method, encode);
+    if (proposal && (signed.generation !== proposal.generation || target.profile !== proposal.profile))
+      throw new ControlError("incompatible");
     const reply = await unary(session, signed.path, signed.request, timeout);
     return decode(reply, signed.requestId, signed.generation, target.profile);
   });
@@ -42,20 +46,32 @@ export function listAgents(profile: string, signal: AbortSignal): Promise<AgentL
 }
 
 export type AgentBuild = {
-  name: string; buildDir: string; component: string; receipt: string; owner: string; input: string; seconds: number;
+  name: string; buildDir: string; component: string; receipt: string; owner: string; input: string;
 };
 
 export async function prepareAgent(profile: string, signal: AbortSignal, build: AgentBuild): Promise<AgentDraftRecord> {
+  const terms = await call(profile, signal, agentMethods.terms,
+    (header) => toBinary(DeploymentTermsRequestSchema, create(DeploymentTermsRequestSchema, { header, scope: "trial" })),
+    decodeTerms);
   const body = {
     name: build.name, buildDir: build.buildDir, component: bytes(build.component), receipt: bytes(build.receipt),
-    owner: bytes(build.owner), input: new TextEncoder().encode(build.input), seconds: build.seconds,
+    owner: bytes(build.owner), input: new TextEncoder().encode(build.input), seconds: terms.seconds, memoryBytes: terms.memoryBytes,
   } satisfies MessageInitShape<typeof PrepareAgentRequestSchema>;
   const draft = await call(profile, signal, agentMethods.prepare,
-    (header) => toBinary(PrepareAgentRequestSchema, create(PrepareAgentRequestSchema, { header, ...body })), decodePrepared);
+    (header) => toBinary(PrepareAgentRequestSchema, create(PrepareAgentRequestSchema, { header, ...body })), decodePrepared, terms);
   const { fleet } = draft;
-  if (fleet.name !== build.name || fleet.component !== build.component || fleet.owner !== build.owner)
+  if (fleet.name !== build.name || fleet.component !== build.component || fleet.owner !== build.owner ||
+      fleet.expires - fleet.created !== terms.seconds)
     throw new ControlError("incompatible");
   return draft;
+}
+
+export function existingTerms(profile: string, signal: AbortSignal, fleet: WasmFleet) {
+  return call(profile, signal, agentMethods.terms,
+    (header) => toBinary(DeploymentTermsRequestSchema, create(DeploymentTermsRequestSchema, {
+      header, scope: "existing", agent: bytes(fleet.agent), release: bytes(fleet.release),
+    })),
+    (reply, id, generation, target) => decodeTerms(reply, id, generation, target, fleet));
 }
 
 function same(fleet: WasmFleet, result: WasmFleet) {

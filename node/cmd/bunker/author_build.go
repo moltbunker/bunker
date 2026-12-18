@@ -4,8 +4,6 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -14,11 +12,13 @@ import (
 	"path/filepath"
 	"time"
 
-	"bunker.local/node/internal/build"
+	"bunker.local/node/internal/api"
 	"bunker.local/node/internal/identity"
-	"bunker.local/node/internal/identity/workload"
-	"bunker.local/node/internal/policy"
+	"bunker.local/node/internal/manifest"
+	pb "bunker.local/node/internal/rpc/controlv1"
 	"github.com/spf13/cobra"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 var (
@@ -29,16 +29,12 @@ var (
 
 type buildOptions struct {
 	public                                                      bool
-	afterVerify                                                 func(*cobra.Command, *build.VerifiedPaper) error
+	maintenance                                                 func(*cobra.Command, *pb.PaperBuildPacket) error
 	template, cache, index, lib                                 string
 	owner, audience, builder, image, toolchain, packer, harness string
 	generation, previous, lifetime                              string
 	agent, author, review, head                                 string
 }
-
-type buildClock struct{}
-
-func (buildClock) Now() time.Time { return time.Now() }
 
 var platformBuildCommands []func() *cobra.Command
 
@@ -58,10 +54,10 @@ func addBuild(root *cobra.Command) {
 	}
 }
 
-// Local controller actions receive only a verified packet. The offline
-// commands install no action and never open the controller profile.
-func newBuildCommand(use, short string, count int, afterVerify func(*cobra.Command, *build.VerifiedPaper) error) *cobra.Command {
-	o := &buildOptions{afterVerify: afterVerify}
+// Stopped-profile actions use a separate endpoint. Only the daemon can
+// verify the submitted packet and advance the controller checkpoint.
+func newBuildCommand(use, short string, count int, maintenance func(*cobra.Command, *pb.PaperBuildPacket) error) *cobra.Command {
+	o := &buildOptions{maintenance: maintenance}
 	cmd := &cobra.Command{Use: use, Short: short, Args: func(_ *cobra.Command, args []string) error {
 		if len(args) != count {
 			return errBuildPins
@@ -74,7 +70,7 @@ func newBuildCommand(use, short string, count int, afterVerify func(*cobra.Comma
 		return nil
 	}, RunE: o.run}
 	cmd.Long = short + ". Use only local regular files and independently trusted lowercase hex pins."
-	if afterVerify == nil {
+	if maintenance == nil {
 		cmd.Long += " The command never initializes policy, reserves an attempt, compiles or deploys."
 	}
 	if cmd.Name() == "review-build" {
@@ -102,12 +98,12 @@ func newBuildCommand(use, short string, count int, afterVerify func(*cobra.Comma
 	bindUniqueString(cmd, "generation", "Proposed policy generation (default 1)", &o.generation)
 	bindUniqueString(cmd, "previous", "Trusted previous head digest for generation 2 and later", &o.previous)
 	if cmd.Name() == "author-build" {
-		cmd.Long += " Authenticate the generated agent ID and public key through the local session. Independently run review-build before signing. Send one lowercase approval hex line and close the dedicated anonymous input pipe. The session signs both the candidate and the rebuild. Keep owner credentials outside this process."
+		cmd.Long += " Authenticate the generated agent ID and public key through the local session. Independently run review-build before signing. Send one lowercase approval hex line and close the dedicated anonymous input pipe. The session signs both the candidate and the rebuild. Keep owner credentials outside both the CLI and the daemon."
 		bindUniqueString(cmd, "lifetime", "Approval lifetime in whole seconds (1 to 3600, default 600)", &o.lifetime)
 	} else {
 		bindUniqueString(cmd, "agent", "Authenticated agent ID", &o.agent)
 		bindUniqueString(cmd, "author", "Authenticated author public key", &o.author)
-		if cmd.Name() == "verify-build" || afterVerify != nil {
+		if cmd.Name() == "verify-build" || maintenance != nil {
 			bindUniqueString(cmd, "review", "Independently reviewed request SHA-256", &o.review)
 			bindUniqueString(cmd, "head", "Independently accepted policy head SHA-256", &o.head)
 		}
@@ -119,66 +115,70 @@ func validBuildRoot(path string) bool {
 	return filepath.IsAbs(path) && filepath.Clean(path) == path && path != "/"
 }
 
+func paperPin(value string) []byte {
+	var pin [32]byte
+	if !decodePin(value, &pin) {
+		return nil
+	}
+	return pin[:]
+}
+
 func (o *buildOptions) run(cmd *cobra.Command, args []string) error {
-	var env build.Environment
-	var pins build.PaperPins
-	if !o.public || !validBuildRoot(o.template) || !validBuildRoot(o.cache) || o.index == "" || o.lib == "" || o.index == "-" || o.lib == "-" ||
-		!decodePin(o.owner, (*[32]byte)(&pins.Owner)) || !decodePin(o.audience, (*[32]byte)(&pins.Audience)) ||
-		!decodePin(o.builder, (*[32]byte)(&env.Builder)) || !decodePin(o.image, (*[32]byte)(&env.Image)) ||
-		!decodePin(o.toolchain, (*[32]byte)(&env.Toolchain)) || !decodePin(o.packer, (*[32]byte)(&env.Packer)) ||
-		!decodePin(o.harness, (*[32]byte)(&env.Harness)) {
+	x := &pb.PaperSources{
+		Public: o.public, TemplateRoot: o.template, Cache: o.cache, Owner: paperPin(o.owner), Audience: paperPin(o.audience), Builder: paperPin(o.builder),
+		Image: paperPin(o.image), Toolchain: paperPin(o.toolchain), Packer: paperPin(o.packer), Harness: paperPin(o.harness), Generation: 1,
+	}
+	if !x.Public || !validBuildRoot(o.template) || !validBuildRoot(o.cache) || o.index == "" || o.lib == "" || o.index == "-" || o.lib == "-" ||
+		x.Owner == nil || x.Audience == nil || x.Builder == nil || x.Image == nil || x.Toolchain == nil || x.Packer == nil || x.Harness == nil {
 		return errBuildPins
 	}
-	pins.Generation = 1
 	if o.generation != "" {
 		n, ok := decimalCounter(o.generation)
 		if !ok || n == 0 || n > math.MaxInt64 {
 			return errBuildPins
 		}
-		pins.Generation = n
+		x.Generation = n
 	}
-	if pins.Generation == 1 && o.previous != "" || pins.Generation > 1 && !decodePin(o.previous, (*[32]byte)(&pins.Previous)) {
+	x.Previous = paperPin(o.previous)
+	if x.Generation == 1 && o.previous != "" || x.Generation > 1 && x.Previous == nil {
 		return errBuildPins
 	}
-	if cmd.Name() != "author-build" && (!decodePin(o.agent, (*[32]byte)(&pins.Author.ID)) || !decodePin(o.author, (*[32]byte)(&pins.Author.Key))) {
+	packet := &pb.PaperBuildPacket{Source: x, Agent: paperPin(o.agent), Author: paperPin(o.author), Review: paperPin(o.review), Head: paperPin(o.head)}
+	author := cmd.Name() == "author-build"
+	verify := cmd.Name() == "verify-build" || o.maintenance != nil
+	if !author && (packet.Agent == nil || packet.Author == nil) || verify && (packet.Review == nil || packet.Head == nil) {
 		return errBuildPins
 	}
-
-	var review, head policy.Digest
-	packet := cmd.Name() == "verify-build" || o.afterVerify != nil
-	if packet && (!decodePin(o.review, (*[32]byte)(&review)) || !decodePin(o.head, (*[32]byte)(&head))) {
-		return errBuildPins
-	}
-	seconds := uint64(600)
+	seconds := uint32(600)
 	if o.lifetime != "" {
 		n, ok := decimalCounter(o.lifetime)
 		if !ok || n == 0 || n > 3600 {
 			return errBuildPins
 		}
-		seconds = n
+		seconds = uint32(n)
 	}
-	plan, err := readPlan(cmd, args[0], false)
-	if err != nil {
+	var err error
+	x.Manifest, err = readInput(cmd, args[0], manifest.MaxBytes)
+	if err != nil || len(x.Manifest) == 0 {
 		return errInput
 	}
-	index, err := readInput(cmd, o.index, 256<<10)
-	if err != nil || len(index) == 0 {
+	x.Index, err = readInput(cmd, o.index, 256<<10)
+	if err != nil || len(x.Index) == 0 {
 		return errInput
 	}
-	lib, err := readInput(cmd, o.lib, 256<<10)
-	if err != nil || len(lib) == 0 {
+	x.Lib, err = readInput(cmd, o.lib, 256<<10)
+	if err != nil || len(x.Lib) == 0 || len(x.Index)+len(x.Lib) > 256<<10 {
 		return errInput
 	}
-	snapshot, err := build.FreezePaper(cmd.Context(), plan, env, o.template, o.cache, index, lib)
-	if err != nil {
-		return errors.New("cannot freeze the public build, check the manifest, template, source and locked archive cache")
+	if author {
+		if !validApprovalPipe(cmd.InOrStdin()) {
+			return errBuildApproval
+		}
+		return reviewPaper(cmd, &pb.ReviewPaperBuildRequest{Source: x, Lifetime: seconds})
 	}
-	if cmd.Name() == "author-build" {
-		return o.authorRequest(cmd, snapshot, pins, seconds)
-	}
-	limit := build.MaxPaperRequest
-	if packet {
-		limit = build.MaxPaperPacket
+	limit := 512
+	if verify {
+		limit = 8192
 	}
 	input, err := readInput(cmd, args[1], 2*limit+1)
 	if err != nil {
@@ -188,50 +188,72 @@ func (o *buildOptions) run(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return errInput
 	}
-	if cmd.Name() == "review-build" {
-		r, err := snapshot.ReviewPaper(pins, raw, time.Now())
-		if err != nil {
-			return errBuildReview
-		}
-		return showBuildReview(cmd, snapshot.Preview(), pins, r)
+	if !verify {
+		return reviewPaper(cmd, &pb.ReviewPaperBuildRequest{Source: x, Agent: packet.Agent, Author: packet.Author, Request: raw})
 	}
-	verified, err := snapshot.VerifyPaper(cmd.Context(), pins, review, head, raw, buildClock{})
+	packet.Proposal = raw
+	if o.maintenance != nil {
+		return o.maintenance(cmd, packet)
+	}
+	ctx, cancel := context.WithTimeout(cmd.Context(), 105*time.Second)
+	defer cancel()
+	client, err := paperClient(ctx, cmd)
 	if err != nil {
-		return errBuildReview
+		return err
 	}
-	if o.afterVerify != nil {
-		return o.afterVerify(cmd, verified)
+	defer client.Close()
+	r, err := client.VerifyPaperBuild(ctx, &pb.VerifyPaperBuildRequest{Header: client.Header(""), Packet: packet})
+	if err != nil {
+		return buildReviewError(err)
 	}
 	return writeBuildOutput(cmd, struct {
 		Verified bool   `json:"signature_verified"`
 		Proposal string `json:"proposal_sha256"`
 		Review   string `json:"review_sha256"`
 		Head     string `json:"head_sha256"`
-	}{true, fmt.Sprintf("%x", sha256.Sum256(raw)), o.review, o.head})
+	}{true, hex.EncodeToString(r.ProposalSha256), hex.EncodeToString(r.Review), hex.EncodeToString(r.Head)})
 }
 
-func (o buildOptions) authorRequest(cmd *cobra.Command, snapshot *build.Snapshot, pins build.PaperPins, seconds uint64) error {
-	if !validApprovalPipe(cmd.InOrStdin()) {
-		return errBuildApproval
+func buildReviewError(err error) error {
+	if status.Code(err) == codes.FailedPrecondition {
+		return errors.New("cannot freeze the public build, check the manifest, template, source and locked archive cache")
 	}
-	if _, err := rand.Read(pins.Author.ID[:]); err != nil {
-		return errInput
-	}
-	agent, err := workload.NewAgent(snapshot.Preview().Network, pins.Author.ID)
-	if err != nil {
-		return errInput
-	}
-	defer agent.Close()
-	pins.Author.Key = policy.Key(agent.Public())
-	now := time.Now()
-	deadline := time.Unix(now.Unix()+int64(seconds), 0)
-	ctx, cancel := context.WithTimeout(cmd.Context(), deadline.Sub(now))
+	return errBuildReview
+}
+
+func reviewPaper(cmd *cobra.Command, q *pb.ReviewPaperBuildRequest) error {
+	ctx, cancel := context.WithTimeout(cmd.Context(), 105*time.Second)
 	defer cancel()
-	r, err := snapshot.NewPaperReview(pins, now.Unix(), deadline.Unix(), now)
+	client, err := paperClient(ctx, cmd)
 	if err != nil {
-		return errBuildReview
+		return err
 	}
-	if err := showBuildReview(cmd, snapshot.Preview(), pins, r); err != nil {
+	defer client.Close()
+	q.Header = client.Header("")
+	r, err := client.ReviewPaperBuild(ctx, q)
+	if err != nil {
+		return buildReviewError(err)
+	}
+	if q.Lifetime == 0 {
+		return showBuildReview(cmd, q.Source, r)
+	}
+	return finishPaperAuthor(cmd, client, q.Source, r)
+}
+
+// Read only from the dedicated anonymous approval pipe. The daemon owns
+// the ephemeral signing key until completion, explicit cancellation or expiry.
+func finishPaperAuthor(cmd *cobra.Command, client *api.Client, x *pb.PaperSources, r *pb.PaperBuildReview) error {
+	ctx, cancel := context.WithDeadline(cmd.Context(), time.Unix(r.End, 0))
+	defer cancel()
+	answered := false
+	defer func() {
+		if !answered {
+			cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+			defer stop()
+			_, _ = client.ProposePaperBuild(cleanup, &pb.ProposePaperBuildRequest{Header: client.Header(""), Review: r.Review, Cancel: true})
+		}
+	}()
+	if err := showBuildReview(cmd, x, r); err != nil {
 		return errOutput
 	}
 	approval, err := readBuildApproval(ctx, cmd.InOrStdin())
@@ -239,22 +261,23 @@ func (o buildOptions) authorRequest(cmd *cobra.Command, snapshot *build.Snapshot
 		return errBuildApproval
 	}
 	defer clear(approval)
-	packet, err := r.Propose(ctx, agent, approval, buildClock{})
+	proposal, err := client.ProposePaperBuild(ctx, &pb.ProposePaperBuildRequest{Header: client.Header(""), Review: r.Review, Approval: approval})
 	if err != nil {
 		return errBuildApproval
 	}
-	if err := agent.Close(); err != nil {
-		return errBuildApproval
-	}
+	answered = true
 	return writeBuildOutput(cmd, struct {
 		Proposal string `json:"proposal_hex"`
 		Digest   string `json:"proposal_sha256"`
-	}{hex.EncodeToString(packet), fmt.Sprintf("%x", sha256.Sum256(packet))})
+	}{hex.EncodeToString(proposal.Proposal), hex.EncodeToString(proposal.Digest)})
 }
 
-func showBuildReview(cmd *cobra.Command, p build.Preview, pins build.PaperPins, r *build.PaperReview) error {
-	start, end := r.Window()
-	env := p.Environment
+func showBuildReview(cmd *cobra.Command, x *pb.PaperSources, r *pb.PaperBuildReview) error {
+	previous := x.Previous
+	if len(previous) == 0 {
+		previous = make([]byte, 32)
+	}
+	h := hex.EncodeToString
 	return writeBuildOutput(cmd, struct {
 		Request     string `json:"request_hex"`
 		Review      string `json:"review_sha256"`
@@ -287,15 +310,10 @@ func showBuildReview(cmd *cobra.Command, p build.Preview, pins build.PaperPins, 
 		Output      uint32 `json:"output_bytes_per_build"`
 		Wall        uint32 `json:"wall_seconds_per_build"`
 	}{
-		Request: hex.EncodeToString(r.Request()), Review: buildHex(r.Digest()), Head: buildHex(r.Head()),
-		Agent: buildHex(pins.Author.ID), Author: buildHex(pins.Author.Key), Owner: buildHex(pins.Owner),
-		Audience: buildHex(pins.Audience), Builder: buildHex(env.Builder), Network: p.Network,
-		Generation: fmt.Sprint(pins.Generation), Previous: buildHex(pins.Previous), Start: start, End: end,
-		Plan: buildHex(p.Plan), Revision: buildHex(p.Revision), Resource: buildHex(p.Binding.Scope.Resource),
-		Destination: buildHex(p.Binding.Scope.Destination), Image: buildHex(env.Image), Toolchain: buildHex(env.Toolchain),
-		Packer: buildHex(env.Packer), Harness: buildHex(env.Harness), Input: p.Binding.Maximum.InputBytes,
-		Candidate: buildHex(r.Operation()), Rebuild: buildHex(r.RebuildOperation()), Limit: p.Limit, CPUs: p.Budget.CPUs,
-		Memory: p.Budget.MemoryBytes, Scratch: p.Budget.ScratchBytes, Output: p.Budget.OutputBytes, Wall: p.Budget.WallSeconds,
+		Request: h(r.Request), Review: h(r.Review), Head: h(r.Head), Agent: h(r.Agent), Author: h(r.Author), Owner: h(x.Owner), Audience: h(x.Audience), Builder: h(x.Builder), Network: r.Network,
+		Generation: fmt.Sprint(x.Generation), Previous: h(previous), Start: r.Start, End: r.End,
+		Plan: h(r.Plan), Revision: h(r.Revision), Resource: h(r.Resource), Destination: h(r.Destination), Image: h(x.Image), Toolchain: h(x.Toolchain), Packer: h(x.Packer),
+		Harness: h(x.Harness), Input: r.InputSize, Candidate: h(r.Candidate), Rebuild: h(r.Rebuild), Limit: r.Limit, CPUs: r.Cpus, Memory: r.Memory, Scratch: r.Scratch, Output: r.OutputSize, Wall: r.Wall,
 	})
 }
 func buildHex(value [32]byte) string { return hex.EncodeToString(value[:]) }

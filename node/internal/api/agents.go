@@ -71,6 +71,43 @@ func agentAccess(method, role string, req rpc.ControlRequest) (agent, allowed bo
 	case v1.Control_CheckFollows_FullMethodName:
 		_, matches = req.(*v1.CheckFollowsRequest)
 		return true, matches && role == "cli"
+	case v1.Control_GetDeploymentTerms_FullMethodName:
+		_, matches = req.(*v1.DeploymentTermsRequest)
+	case v1.Control_GetBuildStatus_FullMethodName:
+		_, matches = req.(*v1.BuildStatusRequest)
+	case v1.Control_ServePublicReader_FullMethodName:
+		_, matches = req.(*v1.PublicReaderRequest)
+		return true, matches && role == "cli"
+	case v1.Control_RunHarness_FullMethodName:
+		_, matches = req.(*v1.HarnessRequest)
+		return true, matches && harnessRole(role)
+	case v1.Control_ValidateManifest_FullMethodName:
+		_, matches = req.(*v1.ValidateManifestRequest)
+		return true, matches && role == "cli"
+	case v1.Control_VerifyPlan_FullMethodName:
+		_, matches = req.(*v1.VerifyPlanRequest)
+		return true, matches && role == "cli"
+	case v1.Control_VerifyRelease_FullMethodName:
+		_, matches = req.(*v1.VerifyReleaseRequest)
+		return true, matches && role == "cli"
+	case v1.Control_VerifyActivation_FullMethodName:
+		_, matches = req.(*v1.VerifyActivationRequest)
+		return true, matches && role == "cli"
+	case v1.Control_ReviewPaperBuild_FullMethodName:
+		_, matches = req.(*v1.ReviewPaperBuildRequest)
+		return true, matches && role == "cli"
+	case v1.Control_ProposePaperBuild_FullMethodName:
+		_, matches = req.(*v1.ProposePaperBuildRequest)
+		return true, matches && role == "cli"
+	case v1.Control_VerifyPaperBuild_FullMethodName:
+		_, matches = req.(*v1.VerifyPaperBuildRequest)
+		return true, matches && role == "cli"
+	case v1.Control_MeasureBuilder_FullMethodName:
+		_, matches = req.(*v1.MeasureBuilderRequest)
+		return true, matches && role == "cli"
+	case v1.Control_ApplyPaperBuild_FullMethodName:
+		_, matches = req.(*v1.ApplyPaperBuildRequest)
+		return true, matches && role == "cli"
 	case v1.Control_PrepareWasmRelease_FullMethodName:
 		_, matches = req.(*v1.PrepareWasmReleaseRequest)
 		return true, matches && role == "cli"
@@ -356,10 +393,14 @@ func (c *control) QueryAgent(ctx context.Context, req *v1.QueryAgentRequest) (*v
 
 // checkAgentCall binds a reply to its request, and a list to this daemon boot.
 func (c *Client) checkAgentCall(generation uint64, req rpc.ControlRequest, reply any) error {
+	return checkAgentCall(c.ep.profile, generation, req, reply)
+}
+
+func checkAgentCall(profile string, generation uint64, req rpc.ControlRequest, reply any) error {
 	ok := false
 	switch r := reply.(type) {
 	case *v1.AgentList:
-		ok = rpc.CheckAgentReply(r) == nil && generation != 0 && r.Generation == generation && r.Profile == c.ep.profile
+		ok = rpc.CheckAgentReply(r) == nil && generation != 0 && r.Generation == generation && r.Profile == profile
 	case *v1.PreparedAgent:
 		q, _ := req.(*v1.PrepareAgentRequest)
 		ok = rpc.CheckPreparedAgent(q, r) == nil

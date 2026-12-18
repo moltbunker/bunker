@@ -19,11 +19,14 @@ func serveMaintenance(ctx context.Context, ready io.Writer, cfg api.Config) (res
 	done := make(chan struct{})
 	var prefix string
 	switch {
-	case cfg.ProviderControl != nil && cfg.WasmReader == nil:
+	case cfg.ApplyPaperBuild != nil && cfg.WasmReader == nil && cfg.ProviderControl == nil:
+		prefix = "bunker-paper-"
+		cfg.ApplyPaperBuild = singleControlCall(ctx, done, cfg.ApplyPaperBuild)
+	case cfg.ProviderControl != nil && cfg.WasmReader == nil && cfg.ApplyPaperBuild == nil:
 		prefix = "bunker-maint-"
 		cfg.DesktopLifecycle, cfg.ProviderControlOnly = true, true
 		cfg.ProviderControl = singleControlCall(ctx, done, cfg.ProviderControl)
-	case cfg.WasmReader != nil && cfg.ProviderControl == nil:
+	case cfg.WasmReader != nil && cfg.ProviderControl == nil && cfg.ApplyPaperBuild == nil:
 		prefix = "bunker-reader-"
 		cfg.WasmReader = singleControlCall(ctx, done, cfg.WasmReader)
 	default:

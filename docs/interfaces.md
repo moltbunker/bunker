@@ -11,10 +11,10 @@ These contracts describe the proposed implementation. Method names are illustrat
 | Renderer → preload → Electron main | Named `contextBridge` methods | Read status, preview a public plan, query an explicitly enabled local paper index and request a [user-selected console file](../apps/desktop/README.md#developer-console) by kind only. Lifecycle controls are native menu actions only. The one exception is `startNode()`: after a fresh trusted click on the Start daemon button it asks main to show the native start dialog, with no arguments, and the owner still decides there | Generic IPC, unexpected sender or origin, invalid arguments, secrets in return values |
 | Main or CLI → Go daemon | Versioned gRPC on a user-private Unix socket | Authenticated operations allowed by the caller's grant | Wrong profile, unpaired process, unsupported major version or excessive frame |
 | Coding harness → local adapter → node | [Harness contract](#agent-harness-contract) through typed CLI or local MCP | Submit approved inputs, observe work and request scoped deployment | Caller-selected executables, raw signing, unapproved paths, different content under a reused operation ID or privilege escalation |
-| Local browser → CLI | [Temporary loopback reader](#local-public-browser-reader) with a per-session capability | Search one public paper index or fetch a document | Other origins, mismatched session, expired schedule or a different release |
+| Local browser → daemon | [Temporary loopback reader](#local-public-browser-reader) with a per-session capability | Search one public paper index or fetch a document | Other origins, mismatched session, expired schedule or a different release |
 | Node → isolated worker | Dedicated per-launch connection with bounded length-prefixed Protobuf messages | Negotiate limits, invoke, cancel, receive one decision or terminal failure | Wrong generation, stale reply, unknown tag, unsolicited callback, privileged operation or second result |
 | Worker → guest | [WIT world](../agent.wit) | One synchronous `handle(event, snapshot)` export | Unknown imports, extra interfaces or unsupported types |
-| Electron → Mac agent builder | [Setup bridge](../apps/desktop/src/wasm-setup.ts) and [build orchestration](../apps/desktop/src/main-wasm-build.ts) | Pick public C, Rust, TypeScript, JavaScript, Python or Go via TinyGo text, approve a language-specific draft, cancel that build or retest its pinned component. Text limits are 64 KiB for source and replies and 1,024 bytes for input | Caller paths, extra fields, invalid UTF-8, NUL, existing destinations, mismatched source, receipt, component or reply |
+| Electron → Mac agent builder | [Setup bridge](../apps/desktop/src/wasm-setup.ts) and [build orchestration](../apps/desktop/src/main-wasm-build.ts) | Pick public C, Rust, TypeScript, JavaScript, Python or Go via TinyGo text, approve a language-specific draft, stop waiting for the result or retest its pinned component. Text limits are 64 KiB for source and replies and 1,024 bytes for input | Caller paths, extra fields, invalid UTF-8, NUL, existing destinations, mismatched source, receipt, component or reply |
 | Electron → WASM preparation | [Setup bridge](../apps/desktop/src/wasm-setup.ts) and [native orchestration](../apps/desktop/src/main-wasm-setup.ts) | Inspect a build, create or select a vault, request a release or activation | Renderer-supplied filenames, raw signing requests, mismatched probe, changed folders, stale evidence or untrusted gestures |
 | Native secure prompt → Rust authority | [Private pipe](../apps/desktop/native/owner.m) | One vault operation or one exact WASM decision per prompt. The three [recovery kit](../protocol/recovery-kit.md) commands open no window: the checked authority takes over the caller's terminal | Unexpected command, wrong authority digest, cancelled prompt, invalid passphrase, or a kit command without a terminal |
 | Electron → agents | [Typed preload](../apps/desktop/src/wasm-bridge.ts) and [native handler](../apps/desktop/src/main-wasm.ts) | List the daemon's agents with its recorded history, newest 512 events. After a native confirmation, start, stop or remove one, or restart one clone. History is display only and never an input to a decision | Renderer paths, arbitrary commands, stale releases, untrusted gestures, unrelated frames, records that disagree with their own clones |
@@ -45,24 +45,47 @@ The [control schema](../protocol/protobuf/bunker/control/v1/control.proto) keeps
 
 Every call consumes a fresh proof during admission. Longer execution budgets cover offline builds, owner decisions, peer reads and repository checks. They do not extend the proof's lifetime. Neither prepared work nor an open vault authorizes a later activation. Closing a client leaves serving agents under daemon supervision.
 
-The adapter still maintains its own operation journal. Standalone paper build qualification and offline record tools have separate workflows. Their behavior is outside the shared agent operations above.
+The desktop and CLI can reattach to builds and deployments on the same profile. The daemon owns the operation records. Closing the requesting client leaves admitted builds running within their original deadline. A daemon stop interrupts unfinished builds and preserves the spent destination. The two clients can inspect those records after restart.
+
+| Entry point | Control methods | Scope |
+|---|---|---|
+| Startup, activity, limits and shutdown | Challenge, GetStatus, Watch, GetActivity, WatchActivity, GetProviderStatus, Drain, Stop | A verified launcher can bootstrap the daemon. A desktop stop requires its lifecycle grant and a drained, idle node. |
+| Plans, jobs, runs and local questions | Plan, Approve, Deploy, Inspect, Cancel, Invoke, CancelInvocation, QueryLocalPaper, Workflow | The daemon checks the caller, profile and relevant plan, invocation or workflow. |
+| Public deployment and observation | LockPlacement, ReservePlacement, PrepareLaunch, CommitLaunch, GetLaunchSnapshot, GetAvailability, GetNodeReview | Signed approvals, scope and generation checks remain specific to each operation. |
+| Public questions and reader sessions | QueryPublic, ServePublicReader | The daemon owns the browser loopback listener. The CLI holds the stream. Cancellation, cutoff or shutdown closes the listener. |
+| Fleet and clone controls | ListAgents, WatchAgents, PrepareAgent, EnrollAgent, ProveAgent, ActivateAgent, ChangeAgent, QueryAgent | Role and current release determine allowed changes. The read-only desktop role can list and watch. Version selection is internal to the scheduler. PlanAgentData is a separate control API for data plans. |
+| Deployment terms and build recovery | GetDeploymentTerms, GetBuildStatus | CLI and authorized desktop lifecycle calls can inspect a build. A prepared release retains the original memory and expiration. |
+| CLI and MCP coding tools | RunHarness | The daemon selects the actor's journal, checks the recipe, requests consent and reconciles each signed transition. Roles are derived from the local CLI credential. They share the same operating system account. |
+| CLI record checks | ValidateManifest, VerifyPlan, VerifyRelease, VerifyActivation | These work without internet access and require an authenticated local daemon. Select the running daemon with `--node PROFILE`. |
+| Paper builds | ReviewPaperBuild, ProposePaperBuild, VerifyPaperBuild, MeasureBuilder, ApplyPaperBuild | A proposal is tied to the caller, reviewed input and a temporary daemon-held author key. Restart requires fresh review. Checkpoint and qualification use a separately pinned daemon session on a stopped profile. |
+
+#### Resume a build or release
+
+- Give `bunker wasm build` or `bunker wasm create` an optional `--operation-id`. For `bunker deploy`, use `--build-id`. Exact retries recheck the original output. Changing the request under the same ID fails. A repository retry stays on the commit selected by the first completed build. The build ID covers the build step only.
+- To check a local `deploy` build, run `bunker wasm resume DIRECTORY` with the original project folder. Its nested output has a different path. For `wasm build` and `wasm create`, use the original output folder. A folder lookup finds the latest matching request.
+- To select one build, use `bunker wasm resume --operation-id ID`. For GitHub builds, use the **Build ID** printed by `deploy`. Add `--wait` to follow that build for up to three minutes. A timeout or disconnect leaves an accepted build running. You can repeat the lookup.
+- In the desktop app, reopen the same project or build folder. The daemon checks the component and receipt before returning a completed result. Older build folders without an operation record still require daemon inspection. Checking a build grants no signature.
+- Use `bunker deploy FOLDER --plan` for a preview without signing. Use `bunker deploy FOLDER --prepare-only` to leave an unsigned release. Select **Review release** in the app or run `bunker resume AGENT_ID` with the full ID from `bunker ls --json`. Use `--vault` for a non-default owner file. An approved release must still produce three fresh proofs and receive a separate activation signature.
+- For a normal deployment the initial proposal defaults to 30 days and 512 MiB per clone. The legacy command defaults to one hour. The desktop and coding tools explicitly request a 15-minute trial. Changing clients never extends an existing release.
+
+The local history accepts up to 4,096 build requests per profile and reserves up to 64 MiB for their combined replies. Once either bound prevents admission the daemon refuses new builds. It never silently drops a consumed ID. The journal stores input commitments and public results. Private signing material stays with the independent authority.
 
 ### Agent harness contract
 
-The [Mac adapter](../tools/harness/README.md#request-contract) accepts one public file through CLI JSON or local MCP over stdio. Both entry points use the same decoder and operation journal. The client chooses `codex` or `claude-code` as a namespace within the trusted local account. This name alone proves no client identity.
+The [Mac adapter](../tools/harness/README.md#request-contract) accepts one public file through CLI JSON or local MCP over stdio. Both entry points use the same version 1 decoder. The daemon handles `RunHarness` and keeps the operation journal. The client chooses `codex` or `claude-code` as a namespace within the trusted local account. This name alone proves no client identity.
 
 | Action | Contract |
 |---|---|
-| `capabilities` | Ask the shared daemon for `local_recipes`. The adapter can start the daemon if needed. |
-| `build` | Submit one file, language, route, test input and expected reply under a fresh operation ID. The user approves the build. The daemon checks the recipe before spending an attempt. |
+| `capabilities` | Read `local_recipes` from daemon diagnostics. The verified launcher can start the daemon if the control socket is absent. |
+| `build` | Submit one file, language, route, test input and expected reply under a fresh operation ID. The user approves the build. An unavailable recipe consumes no attempt. |
 | `test` | Supply the operation ID, component digest and another input. Reuse the checked build. |
 | `deploy` | Request release and activation of that component. A fresh reader must get the expected answer before the adapter reports success. |
 | `status` / `resume` | Check status by operation ID after interruption. To resume a pending deployment, also supply the component digest. |
 | `query` / `stop` | Bind the request to the operation ID and release digest. A query also takes public input. |
 
-**Inputs.** Choose a random operation ID with 16–32 lowercase hex characters. Use one of the daemon's installed [single-file recipes](architecture.md#guest-languages). The adapter accepts up to 65,536 bytes of source and expected output each and 1,024 bytes of input. It accepts no paths, policies, signing envelopes or passphrases.
+**Inputs.** Choose a random operation ID with 16–32 lowercase hex characters. Choose an installed [single-file recipe](architecture.md#guest-languages) from `c`, `rust`, `typescript`, `javascript`, `python` or `go`. The adapter accepts up to 65,536 bytes of source and expected output each and 1,024 bytes of input. It accepts no paths, policies, signing envelopes or passphrases.
 
-**Retries.** Use the same ID and exact build inputs after a lost reply. Different content under the same ID fails. An interrupted write can recover a complete build after fresh checks. Recovery never starts a second pair of compilers under that ID.
+**Retries.** Use the same ID and exact build inputs after a lost reply. Replaying a recorded result does not require the current kit. Different content under the same ID fails. An interrupted write can recover a complete build after fresh checks. Recovery never starts a second pair of compilers under that ID.
 
 **Scope.** The harness deploys one public route on one Mac with three primaries and three assigned spares for at most 900 seconds. Every deployment has zero spending and no effects. An interruption leaves any signed activation in force. Check status and explicitly stop the agent when finished.
 
@@ -72,7 +95,7 @@ The [local TypeScript SDK](../sdk/typescript/README.md) runs an operator-selecte
 
 ### Local public browser reader
 
-The [CLI](../node/cmd/bunker/browse_public.go) owns a single release URI, activation digest, daemon generation and the authenticated Unix socket client. It checks the enrolled reader and signed schedule cutoff before opening the [loopback adapter](../node/internal/gateway/local.go). The adapter receives only a typed query function. Each request gets a fresh CLI operation ID. It uses the same reply checks as `query-public`. The daemon remains responsible for authorization, discovery and the signed lease on every read.
+The [CLI](../node/cmd/bunker/browse_public.go) opens an authenticated `ServePublicReader` stream bound to the release URI, activation digest and daemon generation. The daemon checks the enrolled reader and signed schedule cutoff, then starts the [loopback adapter](../node/internal/gateway/local.go). The CLI prints the session link and keeps the stream open. The daemon checks authorization, discovery and the signed lease on each read. Closing the stream stops the listener.
 
 Bind IPv4 loopback on a system-assigned port with a random `.localhost` name per session. The browser receives a separate 24-byte random public-read capability in the initial URL fragment. Clear the fragment from history and keep the capability in page memory. The initial link is sensitive. Other local software with access to the terminal or browser can reuse it during its lifetime.
 
@@ -114,7 +137,7 @@ The [Electron preview](../apps/desktop/src/plan-review.tsx) takes public YAML te
 
 ### Public build and validation
 
-The [offline author CLI](development.md#review-a-public-build) submits an exact public proposal for an independent owner decision. The controller explicitly authenticates the ephemeral author session and reviews the local inputs before asking for a signature. A separate [verification command](../protocol/build-approval.md) checks both owner signatures and both agent intents. The author sees only the signed public response. These commands do not open the daemon profile or reserve capacity.
+The [author CLI](development.md#review-a-public-build) sends reviewed public inputs to the local daemon. The daemon holds a temporary author key and binds the proposal to the request and caller. A separate [verification command](../protocol/build-approval.md) checks both owner signatures and both agent intents. The author sees only the signed public response. A daemon restart requires fresh review. Proposal review and verification reserve no provider capacity.
 
 The [admission path](../node/internal/build/admit.go) is internal. It accepts the reviewed paper-index workspace, a separate owner grant and an authenticated author's signed proposal. The digest covers all 12 files, 34 locked public archives, test recipe, image, toolchain, packer and test harness. Only the two Rust implementation files can vary. Classification must come from trusted provenance. The PEM marker check alone cannot establish that a source is public.
 

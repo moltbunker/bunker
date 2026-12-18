@@ -309,8 +309,12 @@ func recDeploy(t *testing.T, ctx context.Context, c agentControl, build string, 
 	if err != nil || receipt.Input != buildHex(sha256.Sum256(input)) {
 		t.Fatal("not the build that was tested with this input", err)
 	}
+	terms, err := c.deploymentTerms(ctx, &pb.DeploymentTermsRequest{Scope: "deploy", Minutes: 60})
+	if err != nil {
+		t.Fatal("deployment terms:", err)
+	}
 	d := agentDeployment{request: rand.Text(), name: "shift", build: build, component: sha256.Sum256(data), receipt: sha256.Sum256(raw),
-		owner: [32]byte(key.Public().(ed25519.PublicKey)), input: input, seconds: 3600, memory: tierMemory["minimal"], size: len(data)}
+		owner: [32]byte(key.Public().(ed25519.PublicKey)), input: input, seconds: terms.Seconds, memory: terms.MemoryBytes, size: len(data)}
 	began := time.Now()
 	draft, err := c.prepare(ctx, d)
 	if err != nil {

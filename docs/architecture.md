@@ -246,9 +246,10 @@ The harness is the caller. The guest is the software being built. A coding agent
 flowchart TB
     Client["Coding agent"] --> CLI["CLI JSON"]
     Client --> MCP["MCP over stdio"]
-    CLI --> Adapter["Mac adapter and operation journal"]
+    CLI --> Adapter["Mac adapter"]
     MCP --> Adapter
-    Adapter -->|Approved source and test| Build["Two offline compiler VMs"]
+    Adapter -->|RunHarness| Daemon["Daemon and operation journal"]
+    Daemon -->|Approved source and test| Build["Two offline compiler VMs"]
     Build -->|Matching output| Check["Validate and test in Wasmtime"]
     Check --> Release["Owner signs the release"]
     Release --> Stage["Collect three fresh readiness proofs"]
@@ -274,7 +275,7 @@ The [Mac kit](../sdk/c/README.md) can also run a compatible digest-pinned precom
 
 ### Harness integrations
 
-The [client guide](../tools/harness/README.md) covers Claude Code and Codex. Both use the same [eight actions](interfaces.md#agent-harness-contract). The adapter selects executables, controls the staging directory and records each operation. The coding agent never supplies a shell command, signing key or profile path through those tools.
+The [client guide](../tools/harness/README.md) covers Claude Code and Codex. Both use the same [eight actions](interfaces.md#agent-harness-contract). The Mac adapter can start the verified daemon. The daemon selects the pinned tools, controls the staging directories and keeps each caller's operation journal and profile state. The coding agent never supplies a shell command, signing key or profile path through those tools.
 
 A native consent dialog gates the build and deployment. The owner approves release and activation separately. If a reply is lost, check status using the original operation ID. Resuming a pending deployment preserves the build and checks the recorded phase.
 
@@ -312,7 +313,7 @@ The owner process never handles peer connections. Operators convey the signed re
 
 ### Agents on a Mac
 
-The [local control methods](interfaces.md#local-authoring-and-maintenance) accept specific actions. The packaged CLI and desktop can start the verified daemon. Neither client needs to launch a compiler or open the signer to deploy an agent. The daemon also checks public repository updates on its own schedule. Both manual and scheduled checks stop at a tested candidate. A release always requires a separate decision.
+The [local control methods](interfaces.md#local-authoring-and-maintenance) accept specific actions. The packaged CLI and desktop can start the verified daemon. The daemon runs builds, opens independent signer sessions and serves public reader requests. The clients retain presentation, public file selection, local control credentials and user-selected exports. Both use the same [build and release recovery](interfaces.md#resume-a-build-or-release) after disconnect or restart. Reattaching cannot change the approved inputs, reset a spent build attempt or extend an agent’s lifetime. The daemon also checks public repository updates on its own schedule. Both manual and scheduled checks stop at a tested candidate. A release always requires a separate decision.
 
 The [Mac editor](../apps/desktop/src/wasm-builder.tsx) and [coding agent tools](../tools/harness/README.md) select a fixed [C11, Rust, TypeScript, JavaScript, Python or TinyGo recipe](../runtime/builder/README.md#local-rust-and-typescript). The editor accepts one public file through a native panel. Coding agents submit the public text inline. Both paths use the same local build and inspection, and deploy through the main daemon. Electron main binds user approval to the source, route, build test and a new directory. The daemon runs two disposable offline compiler VMs, compares their results and invokes the isolated Rust validator and worker. Main requests an independent inspection and compares the returned digests with the approved draft and compiler result. Additional tests use the same pinned component and a fresh invocation. Edits invalidate the deployment handoff. Both compilations share a host and toolchain, so the comparison checks repeatability within that environment.
 

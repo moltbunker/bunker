@@ -58,7 +58,7 @@ if (requester) assert(typeof deadline === "string" && /^(0|[1-9][0-9]{12})$/.tes
 
 // The independent test signer sees only the fixed public plan. Run it
 // after Electron exits. No test passphrase enters the Node process.
-async function verifyPlanApproval(dir, example, edited, digest, { parts, form }) {
+async function verifyPlanApproval({ dir, profile, stop }, example, edited, digest, { parts, form }) {
   assert.equal(parts.length, 3);
   assert.equal(parts[0], "research");
   assert.equal(parts[1], digest);
@@ -71,7 +71,10 @@ async function verifyPlanApproval(dir, example, edited, digest, { parts, form })
     });
     return JSON.parse(stdout);
   };
-  const reviewed = await invoke(join(root, "../../.build/bin/bunker"), ["validate", "--form", normalized]);
+  const reviewed = await invoke(join(root, "../../.build/bin/bunker"), [
+    "validate", "--node", profile, "--form", normalized,
+  ]);
+  await stop();
   assert.equal(reviewed.plan_sha256, digest);
   const { owner, signed, expires } = await invoke("/usr/bin/python3", [
     "-B", "-I", join(root, "../../tests/sdk/approval.py"), "--reviewed-plan", ...parts,
@@ -199,8 +202,7 @@ async function exercise(primary, reviewDir) {
     assert.notEqual(originalPlan.plan_sha256, changedPlan.plan_sha256);
     const request = await launch("plan", JSON.stringify([originalPlan.plan_sha256, changedPlan.plan_sha256]));
     await checkDaemon(0);
-    await stop();
-    await verifyPlanApproval(dir, example, edited, originalPlan.plan_sha256, request);
+    await verifyPlanApproval(primary, example, edited, originalPlan.plan_sha256, request);
     return;
   }
   async function sequence(quit) {

@@ -1,8 +1,9 @@
 //go:build darwin && arm64 && cgo && builder_vm
 
-package main
+package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -24,18 +25,17 @@ func (j *harnessJob) ownerVault() string {
 
 func (j *harnessJob) prepareOwner(ctx context.Context) error {
 	path := j.ownerVault()
-	if j.adapter.start(ctx) != nil {
-		return errHarness
-	}
+	c := j.adapter.control
 	action := pb.OpenOwnerRequest_ACTION_OPEN
 	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
 		action = pb.OpenOwnerRequest_ACTION_CREATE
 	}
-	owner, err := j.adapter.control.openOwner(ctx, action, path)
+	owner, err := harnessAction(ctx, c, pb.Control_OpenOwner_FullMethodName, &pb.OpenOwnerRequest{Header: j.header(), Action: action, Selection: path}, c.OpenOwner)
 	if err != nil {
 		return err
 	}
-	j.Owner = hex.EncodeToString(owner[:])
+	j.Owner = hex.EncodeToString(owner.Owner)
+	_, j.TrialMemory = TrialDeploymentTerms()
 	return j.save("placement")
 }
 
@@ -43,36 +43,47 @@ func (j *harnessJob) prepareOwner(ctx context.Context) error {
 // decision. Never store new signatures in the coding agent's journal.
 func (j *harnessJob) decide(ctx context.Context, activation bool) error {
 	c := j.adapter.control
-	owner, err := c.openOwner(ctx, pb.OpenOwnerRequest_ACTION_OPEN, j.ownerVault())
+	owner, err := harnessAction(ctx, c, pb.Control_OpenOwner_FullMethodName, &pb.OpenOwnerRequest{Header: j.header(), Action: pb.OpenOwnerRequest_ACTION_OPEN, Selection: j.ownerVault()}, c.OpenOwner)
 	if err != nil {
 		return err
 	}
-	if hex.EncodeToString(owner[:]) != j.Owner {
+	if hex.EncodeToString(owner.Owner) != j.Owner {
 		return errHarness
 	}
-	agent := &pb.Agent{Id: mustPinBytes(j.Agent), Release: mustPinBytes(j.Plan.Release), Owner: owner[:], Component: mustPinBytes(j.Component)}
-	decision := agent.Component
+	q := &pb.OwnerAgentRequest{Header: j.header(), Agent: harnessPin(j.Agent), Release: harnessPin(j.Plan.Release), Owner: owner.Owner, Decision: harnessPin(j.Component)}
+	method, call := pb.Control_ApproveAgentRelease_FullMethodName, c.ApproveAgentRelease
 	if activation {
-		decision = mustPinBytes(j.Activation)
+		q.Decision = harnessPin(j.Activation)
+		method, call = pb.Control_ApproveAgentActivation_FullMethodName, c.ApproveAgentActivation
 	}
-	_, err = c.approveOwner(ctx, agent, decision, activation)
-	return err
+	out, err := harnessAction(ctx, c, method, q, call)
+	if err != nil {
+		return err
+	}
+	if !j.matchesFleet(out.Agent) || out.Agent.State == pb.Agent_STATE_PREPARED || activation && !bytes.Equal(q.Decision, out.Agent.Activation) {
+		return errHarness
+	}
+	return nil
 }
 
-// plan asks the daemon for provider profiles and an unsigned release. The
-// operation ID makes it repeatable after a lost reply.
+// The operation ID and the original request bytes make a placement
+// repeatable after a lost reply. Legacy placements used an implicit 512 MiB.
 func (j *harnessJob) plan(ctx context.Context) error {
-	d := agentDeployment{request: "harness-" + j.Actor + "-" + j.ID, name: j.Route, build: j.path("build"), input: []byte(j.Input), seconds: 900}
-	if !decodePin(j.Component, &d.component) || !decodePin(j.Receipt, &d.receipt) || !decodePin(j.Owner, &d.owner) || j.adapter.start(ctx) != nil {
+	c := j.adapter.control
+	seconds, memory := TrialDeploymentTerms()
+	if seconds != 900 || memory != 512<<20 || j.TrialMemory != 0 && j.TrialMemory != memory {
 		return errHarness
 	}
-	draft, err := j.adapter.control.prepare(ctx, d)
+	q := &pb.PrepareAgentRequest{Header: j.header(), Name: j.Route, BuildDir: j.path("build"), Input: []byte(j.Input),
+		Component: harnessPin(j.Component), Receipt: harnessPin(j.Receipt), Owner: harnessPin(j.Owner), Seconds: seconds, MemoryBytes: j.TrialMemory}
+	q.Header.RequestId = "harness-" + j.Actor + "-" + j.ID
+	draft, err := harnessAction(ctx, c, pb.Control_PrepareAgent_FullMethodName, q, c.PrepareAgent)
 	if err != nil {
 		return errHarness
 	}
 	a := draft.Agent
 	now := uint64(time.Now().Unix())
-	if !slices.Equal(a.Routes, []string{j.Route}) || a.ExpiresUnix <= now || a.ExpiresUnix > now+900 {
+	if !slices.Equal(a.Routes, []string{j.Route}) || a.ExpiresUnix <= now || a.ExpiresUnix > now+uint64(seconds) {
 		return errHarness
 	}
 	j.Agent = hex.EncodeToString(a.Id)
@@ -92,31 +103,45 @@ func (j *harnessJob) matchesFleet(a *pb.Agent) bool {
 }
 
 func (j *harnessJob) fleet(ctx context.Context, r *harness.Result, action string) (*pb.Agent, error) {
-	id, release := mustPinBytes(j.Agent), mustPinBytes(j.Plan.Release)
-	if id == nil || release == nil || j.adapter.start(ctx) != nil {
+	id, release := harnessPin(j.Agent), harnessPin(j.Plan.Release)
+	if id == nil || release == nil {
 		return nil, errHarness
 	}
 	c := j.adapter.control
-	a, err := c.get(ctx, [32]byte(id))
-	if err != nil || !j.matchesFleet(a) {
+	list, err := harnessAction(ctx, c, pb.Control_ListAgents_FullMethodName, &pb.StatusRequest{Header: j.header()}, c.ListAgents)
+	if err != nil {
+		return nil, err
+	}
+	var a *pb.Agent
+	for _, candidate := range list.Agents {
+		if bytes.Equal(candidate.Id, id) {
+			a = candidate
+			break
+		}
+	}
+	if !j.matchesFleet(a) {
 		return nil, errHarness
 	}
+	var out *pb.AgentReply
 	switch action {
 	case "status":
-	case "enroll":
-		var signed []byte
-		if signed, err = identity.DecodeApproval([]byte(j.Signed)); err == nil {
-			a, err = c.enroll(ctx, id, release, signed)
+	case "enroll", "activate":
+		encoded, method, call := j.Signed, pb.Control_EnrollAgent_FullMethodName, c.EnrollAgent
+		if action == "activate" {
+			encoded, method, call = j.ActivationApproval, pb.Control_ActivateAgent_FullMethodName, c.ActivateAgent
 		}
-	case "activate":
-		var signed []byte
-		if signed, err = identity.DecodeApproval([]byte(j.ActivationApproval)); err == nil {
-			a, err = c.activate(ctx, id, release, signed)
+		signed, e := identity.DecodeApproval([]byte(encoded))
+		if e != nil {
+			return nil, errHarness
 		}
+		out, err = harnessAction(ctx, c, method, &pb.SignedAgentRequest{Header: j.header(), Agent: id, Release: release, Approval: signed}, call)
 	case "stop":
-		a, err = c.change(ctx, a, pb.ChangeAgentRequest_CHANGE_STOP, 0)
+		out, err = harnessAction(ctx, c, pb.Control_ChangeAgent_FullMethodName, &pb.ChangeAgentRequest{Header: j.header(), Agent: id, Release: release, Change: pb.ChangeAgentRequest_CHANGE_STOP}, c.ChangeAgent)
 	default:
-		err = errHarness
+		return nil, errHarness
+	}
+	if out != nil {
+		a = out.Agent
 	}
 	if err != nil || !j.matchesFleet(a) {
 		return nil, errHarness
@@ -157,7 +182,7 @@ func (j *harnessJob) resumePhase(a *pb.Agent) (string, error) {
 			return "stage", nil
 		}
 	case "activation_approval", "activate":
-		if !agentRunning(a) || mustPinBytes(j.Activation) == nil {
+		if !agentRunning(a) || harnessPin(j.Activation) == nil {
 			return "", errHarness
 		}
 		if len(a.Activation) != 0 {
@@ -195,7 +220,8 @@ func (j *harnessJob) activation(ctx context.Context, r *harness.Result) error {
 	if *r.Active {
 		return j.save("verify")
 	}
-	proof, err := j.adapter.control.prove(ctx, mustPinBytes(j.Agent), mustPinBytes(j.Plan.Release))
+	c := j.adapter.control
+	proof, err := harnessAction(ctx, c, pb.Control_ProveAgent_FullMethodName, &pb.AgentRequest{Header: j.header(), Agent: harnessPin(j.Agent), Release: harnessPin(j.Plan.Release)}, c.ProveAgent)
 	if err != nil {
 		return errHarness
 	}
@@ -225,7 +251,7 @@ func (j *harnessJob) deploy(ctx context.Context, r *harness.Result) error {
 		return errHarness
 	}
 	if j.Phase == "built" {
-		if !j.adapter.consent(fmt.Sprintf("Prepare a public deployment for %s on this Mac?\n\n%s • %s • 15 minutes • zero spend • no effects\nThree local providers and three spares will run after release signing. Requests stay blocked until you sign activation. The fleet continues after the client exits.\n\nComponent SHA-256\n%s\nReceipt SHA-256\n%s", j.Actor, j.Language, j.Route, j.Component, j.Receipt)) || ctx.Err() != nil {
+		if !j.adapter.consent(ctx, fmt.Sprintf("Prepare a public deployment for %s on this Mac?\n\n%s • %s • 15 minutes • zero spend • no effects\nThree local providers and three spares will run after release signing. Requests stay blocked until you sign activation. The fleet continues after the client exits.\n\nComponent SHA-256\n%s\nReceipt SHA-256\n%s", j.Actor, j.Language, j.Route, j.Component, j.Receipt)) || ctx.Err() != nil {
 			r.State, r.Reason = "denied", "approval_denied"
 			return errHarness
 		}
@@ -300,10 +326,11 @@ func (j *harnessJob) deploy(ctx context.Context, r *harness.Result) error {
 }
 
 func (j *harnessJob) query(ctx context.Context, r *harness.Result, input string, verify bool) error {
-	if mustPinBytes(j.Activation) == nil || j.Phase == "stopped" || time.Now().Unix() >= j.Plan.Expires {
+	if harnessPin(j.Activation) == nil || j.Phase == "stopped" || time.Now().Unix() >= j.Plan.Expires {
 		return errHarness
 	}
-	answer, err := j.adapter.control.query(ctx, mustPinBytes(j.Agent), mustPinBytes(j.Plan.Release), j.Route, []byte(input))
+	c := j.adapter.control
+	answer, err := harnessAction(ctx, c, pb.Control_QueryAgent_FullMethodName, &pb.QueryAgentRequest{Header: j.header(), Agent: harnessPin(j.Agent), Release: harnessPin(j.Plan.Release), Route: j.Route, Input: []byte(input)}, c.QueryAgent)
 	if err != nil || hex.EncodeToString(answer.Activation) != j.Activation || verify && string(answer.Reply) != j.Expected || !setHarnessReply(r, answer.Reply) {
 		return errHarness
 	}
@@ -360,7 +387,7 @@ func (j *harnessJob) stop(ctx context.Context, r *harness.Result) {
 		return
 	}
 	if *r.Running {
-		if !j.adapter.consent(strings.Join([]string{"Stop all three local replicas and recovery for " + j.Actor + "?", j.Plan.Release}, "\n\n")) || ctx.Err() != nil {
+		if !j.adapter.consent(ctx, strings.Join([]string{"Stop all three local replicas and recovery for " + j.Actor + "?", j.Plan.Release}, "\n\n")) || ctx.Err() != nil {
 			r.State, r.Reason = "denied", "approval_denied"
 			return
 		}

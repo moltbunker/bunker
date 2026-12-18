@@ -117,6 +117,20 @@ func CheckRequest(req ControlRequest) error {
 			return ErrControl
 		}
 		return nil
+	case *controlv1.DeploymentTermsRequest:
+		return CheckDeploymentTermsRequest(q)
+	case *controlv1.HarnessRequest:
+		return CheckHarnessRequest(q)
+	case *controlv1.BuildStatusRequest:
+		return CheckBuildStatusRequest(q)
+	case *controlv1.PublicReaderRequest:
+		return CheckPublicReaderRequest(q)
+	case *controlv1.ValidateManifestRequest, *controlv1.VerifyPlanRequest,
+		*controlv1.VerifyReleaseRequest, *controlv1.VerifyActivationRequest,
+		*controlv1.ReviewPaperBuildRequest, *controlv1.ProposePaperBuildRequest,
+		*controlv1.VerifyPaperBuildRequest, *controlv1.MeasureBuilderRequest,
+		*controlv1.ApplyPaperBuildRequest:
+		return CheckPaperRequest(q)
 	case *controlv1.PrepareWasmReleaseRequest:
 		return CheckWasmReleaseRequest(q)
 	case *controlv1.WasmReaderRequest:
@@ -301,6 +315,8 @@ func boundFields(b []byte, schema protoreflect.MessageDescriptor) error {
 			count++
 			fieldLimit := limit
 			switch fd.FullName() {
+			case "bunker.control.v1.HarnessReply.languages":
+				fieldLimit = 6
 			case "bunker.control.v1.NodeReview.releases":
 				fieldLimit = maxReviewReleases
 			case "bunker.control.v1.NodeReview.grants":

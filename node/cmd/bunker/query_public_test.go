@@ -32,7 +32,8 @@ func TestPublicQueryTimeout(t *testing.T) {
 	addControl(root)
 	for _, cmd := range root.Commands() {
 		want := 5 * time.Second
-		if cmd.Name() == "query-public" || cmd.Name() == "reserve-placement" || cmd.Name() == "prepare-launch" || cmd.Name() == "commit-launch" {
+		switch cmd.Name() {
+		case "query-public", "reserve-placement", "prepare-launch", "commit-launch", "workflow":
 			want = 15 * time.Second
 		}
 		if got, err := cmd.Flags().GetDuration("timeout"); err != nil || got != want {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -9,7 +10,10 @@ import (
 	"time"
 
 	"bunker.local/node/internal/identity"
+	"bunker.local/node/internal/manifest"
 	"bunker.local/node/internal/release"
+	"bunker.local/node/internal/rpc"
+	pb "bunker.local/node/internal/rpc/controlv1"
 	"github.com/spf13/cobra"
 )
 
@@ -81,16 +85,16 @@ func (p releasePins) parse() (release.Pin, bool) {
 
 // Read the manifest, release approval and one bounded companion input before
 // sampling time. A slow pipe must not extend either approval's lifetime.
-func readRelease(cmd *cobra.Command, paths []string, pin release.Pin, limit int) (release.Verified, []byte, error) {
+func paperReleaseInput(cmd *cobra.Command, paths []string, pin release.Pin, limit int) (*pb.PaperReleasePin, []byte, error) {
 	ctx := cmd.Context()
 	if err := ctx.Err(); err != nil {
-		return release.Verified{}, nil, err
+		return nil, nil, err
 	}
 	stdin := false
 	for _, path := range paths {
 		if path == "-" {
 			if stdin {
-				return release.Verified{}, nil, errors.New("only one input may use standard input")
+				return nil, nil, errors.New("only one input may use standard input")
 			}
 			stdin = true
 		}
@@ -99,54 +103,64 @@ func readRelease(cmd *cobra.Command, paths []string, pin release.Pin, limit int)
 		cmd.SetIn(controlStdin{ctx, file})
 		defer cmd.SetIn(file)
 	}
-	plan, err := readPlan(cmd, paths[0], false)
+	plan, err := readInput(cmd, paths[0], manifest.MaxBytes)
 	if ctx.Err() != nil {
-		return release.Verified{}, nil, ctx.Err()
+		return nil, nil, ctx.Err()
 	}
 	if err != nil {
-		return release.Verified{}, nil, err
+		return nil, nil, err
 	}
 	text, err := readInput(cmd, paths[1], 2*release.MaxEnvelope+1)
 	if ctx.Err() != nil {
-		return release.Verified{}, nil, ctx.Err()
+		return nil, nil, ctx.Err()
 	}
 	if err != nil {
-		return release.Verified{}, nil, err
+		return nil, nil, err
 	}
 	raw, err := identity.DecodeApproval(text)
 	if err != nil {
-		return release.Verified{}, nil, err
+		return nil, nil, err
 	}
 	extra, err := readInput(cmd, paths[2], limit)
 	if ctx.Err() != nil {
-		return release.Verified{}, nil, ctx.Err()
+		return nil, nil, ctx.Err()
 	}
 	if err != nil {
-		return release.Verified{}, nil, err
+		return nil, nil, err
 	}
-	v, err := release.Verify(ctx, plan, pin, raw, time.Now())
-	if err != nil {
-		return release.Verified{}, nil, err
-	}
-	return v, extra, nil
+	return &pb.PaperReleasePin{Manifest: plan, Approval: raw, Network: pin.Network, Owner: pin.Owner[:], Agent: pin.Agent[:], Generation: pin.Generation, Release: pin.Digest[:]}, extra, nil
 }
 
 func verifyReleaseFiles(cmd *cobra.Command, paths []string, pin release.Pin) error {
-	ctx := cmd.Context()
-	v, content, err := readRelease(cmd, paths, pin, release.MaxComponent)
+	p, content, err := paperReleaseInput(cmd, paths, pin, release.MaxComponent)
 	if err != nil {
 		return err
 	}
-	if err := v.CheckContent(content); err != nil {
+	if len(content) == 0 {
+		return errInput
+	}
+	ctx, cancel := context.WithTimeout(cmd.Context(), 20*time.Second)
+	defer cancel()
+	client, err := paperClient(ctx, cmd)
+	if err != nil {
 		return err
+	}
+	defer client.Close()
+	var upload []byte
+	var r *pb.VerifiedRelease
+	for offset := 0; offset < len(content); offset += rpc.PaperChunk {
+		r, err = client.VerifyRelease(ctx, &pb.VerifyReleaseRequest{
+			Header: client.Header(""), Pin: p, Chunk: content[offset:min(len(content), offset+rpc.PaperChunk)],
+			Size: uint32(len(content)), Offset: uint32(offset), Upload: upload,
+		})
+		if err != nil {
+			return errInput
+		}
+		upload = r.Upload
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := v.Valid(pin, time.Now()); err != nil {
-		return err
-	}
-	planDigest, component, evidence := v.PlanDigest(), v.Component(), v.Evidence()
 	return emit(json.NewEncoder(cmd.OutOrStdout()), struct {
 		Network    string `json:"network"`
 		Owner      string `json:"owner"`
@@ -162,8 +176,8 @@ func verifyReleaseFiles(cmd *cobra.Command, paths []string, pin release.Pin) err
 		Content    bool   `json:"content_verified"`
 	}{
 		Network: pin.Network, Owner: hex.EncodeToString(pin.Owner[:]), Agent: hex.EncodeToString(pin.Agent[:]),
-		Generation: pin.Generation, Release: hex.EncodeToString(pin.Digest[:]), Plan: hex.EncodeToString(planDigest[:]),
-		Component: hex.EncodeToString(component[:]), Evidence: hex.EncodeToString(evidence[:]), Expires: v.Expires(),
+		Generation: pin.Generation, Release: hex.EncodeToString(pin.Digest[:]), Plan: hex.EncodeToString(r.Plan),
+		Component: hex.EncodeToString(r.Component), Evidence: hex.EncodeToString(r.Evidence), Expires: r.Expires,
 		Signature: true, Profile: true, Content: true,
 	})
 }

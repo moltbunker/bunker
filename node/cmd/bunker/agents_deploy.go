@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"bunker.local/node/internal/api"
+	"bunker.local/node/internal/rpc"
 	pb "bunker.local/node/internal/rpc/controlv1"
+	"github.com/spf13/cobra"
 )
 
 func nodeAnswers(ctx context.Context, c agentControl) bool {
@@ -32,8 +34,45 @@ type agentDeployment struct {
 	nodes bool
 }
 
-// The most memory an agent may use in each tier.
-var tierMemory = map[string]uint64{"minimal": 512 << 20, "standard": 1 << 30, "performance": 4 << 30}
+// Send only explicit choices. Never turn an explicitly invalid zero or
+// empty flag into permission to use a longer default.
+func deploymentOptions(cmd *cobra.Command, scope, tier string, days, minutes uint32) (*pb.DeploymentTermsRequest, error) {
+	q := &pb.DeploymentTermsRequest{Header: &pb.Header{}, Scope: scope}
+	if cmd.Flags().Changed("tier") {
+		if rpc.DeploymentMemory(tier) == 0 {
+			return nil, errors.New("choose a tier with --tier: minimal, standard or performance")
+		}
+		q.Tier = tier
+	}
+	if cmd.Flags().Changed("days") {
+		if days == 0 {
+			return nil, errors.New("choose at least one day with --days")
+		}
+		q.Days = days
+	}
+	if cmd.Flags().Changed("minutes") {
+		if minutes == 0 {
+			return nil, errors.New("choose at least one minute with --minutes")
+		}
+		q.Minutes = minutes
+	}
+	if rpc.CheckDeploymentTermsRequest(q) != nil {
+		if scope == "legacy" {
+			return nil, errors.New("use 1 to 60 minutes and at most 1 KiB of test input")
+		}
+		return nil, errors.New("an agent can run for 1 to 366 days. Choose with --days")
+	}
+	return q, nil
+}
+
+func (c agentControl) deploymentTerms(ctx context.Context, q *pb.DeploymentTermsRequest) (out *pb.DeploymentTermsReply, err error) {
+	err = c.call(ctx, func(ctx context.Context, client *api.Client) error {
+		q.Header = client.Header("")
+		out, err = client.GetDeploymentTerms(ctx, q)
+		return err
+	})
+	return out, err
+}
 
 func (c agentControl) prepare(ctx context.Context, d agentDeployment) (out *pb.PreparedAgent, err error) {
 	err = c.call(ctx, func(ctx context.Context, client *api.Client) error {

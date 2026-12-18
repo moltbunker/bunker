@@ -7861,6 +7861,2615 @@ func (x *WasmReaderReply) GetReply() []byte {
 	return nil
 }
 
+// A read-only proposal for a fresh deployment. No approval or extension.
+type DeploymentTermsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Scope         string                 `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"` // deploy, legacy (up to one hour), trial (fixed 15 minutes), or existing
+	Tier          string                 `protobuf:"bytes,3,opt,name=tier,proto3" json:"tier,omitempty"`   // empty requests the default tier
+	Days          uint32                 `protobuf:"varint,4,opt,name=days,proto3" json:"days,omitempty"`
+	Minutes       uint32                 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"` // days and minutes are mutually exclusive
+	Agent         []byte                 `protobuf:"bytes,6,opt,name=agent,proto3" json:"agent,omitempty"`      // existing release only
+	Release       []byte                 `protobuf:"bytes,7,opt,name=release,proto3" json:"release,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeploymentTermsRequest) Reset() {
+	*x = DeploymentTermsRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[90]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeploymentTermsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeploymentTermsRequest) ProtoMessage() {}
+
+func (x *DeploymentTermsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[90]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeploymentTermsRequest.ProtoReflect.Descriptor instead.
+func (*DeploymentTermsRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{90}
+}
+
+func (x *DeploymentTermsRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *DeploymentTermsRequest) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *DeploymentTermsRequest) GetTier() string {
+	if x != nil {
+		return x.Tier
+	}
+	return ""
+}
+
+func (x *DeploymentTermsRequest) GetDays() uint32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+func (x *DeploymentTermsRequest) GetMinutes() uint32 {
+	if x != nil {
+		return x.Minutes
+	}
+	return 0
+}
+
+func (x *DeploymentTermsRequest) GetAgent() []byte {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *DeploymentTermsRequest) GetRelease() []byte {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+type DeploymentTermsReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Profile       string                 `protobuf:"bytes,2,opt,name=profile,proto3" json:"profile,omitempty"`
+	Generation    uint64                 `protobuf:"varint,3,opt,name=generation,proto3" json:"generation,omitempty"`
+	Scope         string                 `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
+	Tier          string                 `protobuf:"bytes,5,opt,name=tier,proto3" json:"tier,omitempty"`
+	Seconds       uint32                 `protobuf:"varint,6,opt,name=seconds,proto3" json:"seconds,omitempty"`
+	MemoryBytes   uint64                 `protobuf:"varint,7,opt,name=memory_bytes,json=memoryBytes,proto3" json:"memory_bytes,omitempty"`
+	Agent         []byte                 `protobuf:"bytes,8,opt,name=agent,proto3" json:"agent,omitempty"`
+	Release       []byte                 `protobuf:"bytes,9,opt,name=release,proto3" json:"release,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeploymentTermsReply) Reset() {
+	*x = DeploymentTermsReply{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[91]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeploymentTermsReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeploymentTermsReply) ProtoMessage() {}
+
+func (x *DeploymentTermsReply) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[91]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeploymentTermsReply.ProtoReflect.Descriptor instead.
+func (*DeploymentTermsReply) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{91}
+}
+
+func (x *DeploymentTermsReply) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *DeploymentTermsReply) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *DeploymentTermsReply) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *DeploymentTermsReply) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *DeploymentTermsReply) GetTier() string {
+	if x != nil {
+		return x.Tier
+	}
+	return ""
+}
+
+func (x *DeploymentTermsReply) GetSeconds() uint32 {
+	if x != nil {
+		return x.Seconds
+	}
+	return 0
+}
+
+func (x *DeploymentTermsReply) GetMemoryBytes() uint64 {
+	if x != nil {
+		return x.MemoryBytes
+	}
+	return 0
+}
+
+func (x *DeploymentTermsReply) GetAgent() []byte {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *DeploymentTermsReply) GetRelease() []byte {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+// Inputs are public, bounded text. The authenticated principal selects
+// the actor namespace. There is no tool path, signed packet or shell.
+type HarnessRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Operation     string                 `protobuf:"bytes,2,opt,name=operation,proto3" json:"operation,omitempty"`
+	OperationId   string                 `protobuf:"bytes,3,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	Language      string                 `protobuf:"bytes,4,opt,name=language,proto3" json:"language,omitempty"`
+	Source        string                 `protobuf:"bytes,5,opt,name=source,proto3" json:"source,omitempty"`
+	Route         string                 `protobuf:"bytes,6,opt,name=route,proto3" json:"route,omitempty"`
+	Input         *string                `protobuf:"bytes,7,opt,name=input,proto3,oneof" json:"input,omitempty"`
+	Expected      *string                `protobuf:"bytes,8,opt,name=expected,proto3,oneof" json:"expected,omitempty"`
+	Component     []byte                 `protobuf:"bytes,9,opt,name=component,proto3" json:"component,omitempty"`
+	Release       []byte                 `protobuf:"bytes,10,opt,name=release,proto3" json:"release,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HarnessRequest) Reset() {
+	*x = HarnessRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[92]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HarnessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HarnessRequest) ProtoMessage() {}
+
+func (x *HarnessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[92]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HarnessRequest.ProtoReflect.Descriptor instead.
+func (*HarnessRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{92}
+}
+
+func (x *HarnessRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *HarnessRequest) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *HarnessRequest) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *HarnessRequest) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+func (x *HarnessRequest) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *HarnessRequest) GetRoute() string {
+	if x != nil {
+		return x.Route
+	}
+	return ""
+}
+
+func (x *HarnessRequest) GetInput() string {
+	if x != nil && x.Input != nil {
+		return *x.Input
+	}
+	return ""
+}
+
+func (x *HarnessRequest) GetExpected() string {
+	if x != nil && x.Expected != nil {
+		return *x.Expected
+	}
+	return ""
+}
+
+func (x *HarnessRequest) GetComponent() []byte {
+	if x != nil {
+		return x.Component
+	}
+	return nil
+}
+
+func (x *HarnessRequest) GetRelease() []byte {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+type HarnessReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Operation     string                 `protobuf:"bytes,2,opt,name=operation,proto3" json:"operation,omitempty"`
+	OperationId   string                 `protobuf:"bytes,3,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	State         string                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	Phase         string                 `protobuf:"bytes,5,opt,name=phase,proto3" json:"phase,omitempty"`
+	Reason        string                 `protobuf:"bytes,6,opt,name=reason,proto3" json:"reason,omitempty"`
+	Languages     []string               `protobuf:"bytes,7,rep,name=languages,proto3" json:"languages,omitempty"`
+	Scope         string                 `protobuf:"bytes,8,opt,name=scope,proto3" json:"scope,omitempty"`
+	Component     []byte                 `protobuf:"bytes,9,opt,name=component,proto3" json:"component,omitempty"`
+	Receipt       []byte                 `protobuf:"bytes,10,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	Source        []byte                 `protobuf:"bytes,11,opt,name=source,proto3" json:"source,omitempty"`
+	Language      string                 `protobuf:"bytes,12,opt,name=language,proto3" json:"language,omitempty"`
+	Route         string                 `protobuf:"bytes,13,opt,name=route,proto3" json:"route,omitempty"`
+	Release       []byte                 `protobuf:"bytes,14,opt,name=release,proto3" json:"release,omitempty"`
+	Activation    []byte                 `protobuf:"bytes,15,opt,name=activation,proto3" json:"activation,omitempty"`
+	Provider      []byte                 `protobuf:"bytes,16,opt,name=provider,proto3" json:"provider,omitempty"`
+	Expires       int64                  `protobuf:"varint,17,opt,name=expires,proto3" json:"expires,omitempty"`
+	Observed      int64                  `protobuf:"varint,18,opt,name=observed,proto3" json:"observed,omitempty"`
+	Reply         *string                `protobuf:"bytes,19,opt,name=reply,proto3,oneof" json:"reply,omitempty"`
+	ReplyHash     []byte                 `protobuf:"bytes,20,opt,name=reply_hash,json=replyHash,proto3" json:"reply_hash,omitempty"`
+	Serving       *uint32                `protobuf:"varint,21,opt,name=serving,proto3,oneof" json:"serving,omitempty"`
+	Running       *bool                  `protobuf:"varint,22,opt,name=running,proto3,oneof" json:"running,omitempty"`
+	Active        *bool                  `protobuf:"varint,23,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	Attempts      uint32                 `protobuf:"varint,24,opt,name=attempts,proto3" json:"attempts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HarnessReply) Reset() {
+	*x = HarnessReply{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HarnessReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HarnessReply) ProtoMessage() {}
+
+func (x *HarnessReply) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HarnessReply.ProtoReflect.Descriptor instead.
+func (*HarnessReply) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *HarnessReply) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetLanguages() []string {
+	if x != nil {
+		return x.Languages
+	}
+	return nil
+}
+
+func (x *HarnessReply) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetComponent() []byte {
+	if x != nil {
+		return x.Component
+	}
+	return nil
+}
+
+func (x *HarnessReply) GetReceipt() []byte {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+func (x *HarnessReply) GetSource() []byte {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *HarnessReply) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetRoute() string {
+	if x != nil {
+		return x.Route
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetRelease() []byte {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *HarnessReply) GetActivation() []byte {
+	if x != nil {
+		return x.Activation
+	}
+	return nil
+}
+
+func (x *HarnessReply) GetProvider() []byte {
+	if x != nil {
+		return x.Provider
+	}
+	return nil
+}
+
+func (x *HarnessReply) GetExpires() int64 {
+	if x != nil {
+		return x.Expires
+	}
+	return 0
+}
+
+func (x *HarnessReply) GetObserved() int64 {
+	if x != nil {
+		return x.Observed
+	}
+	return 0
+}
+
+func (x *HarnessReply) GetReply() string {
+	if x != nil && x.Reply != nil {
+		return *x.Reply
+	}
+	return ""
+}
+
+func (x *HarnessReply) GetReplyHash() []byte {
+	if x != nil {
+		return x.ReplyHash
+	}
+	return nil
+}
+
+func (x *HarnessReply) GetServing() uint32 {
+	if x != nil && x.Serving != nil {
+		return *x.Serving
+	}
+	return 0
+}
+
+func (x *HarnessReply) GetRunning() bool {
+	if x != nil && x.Running != nil {
+		return *x.Running
+	}
+	return false
+}
+
+func (x *HarnessReply) GetActive() bool {
+	if x != nil && x.Active != nil {
+		return *x.Active
+	}
+	return false
+}
+
+func (x *HarnessReply) GetAttempts() uint32 {
+	if x != nil {
+		return x.Attempts
+	}
+	return 0
+}
+
+type ValidateManifestRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Manifest      []byte                 `protobuf:"bytes,2,opt,name=manifest,proto3" json:"manifest,omitempty"`
+	Form          bool                   `protobuf:"varint,3,opt,name=form,proto3" json:"form,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ValidateManifestRequest) Reset() {
+	*x = ValidateManifestRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[94]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ValidateManifestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateManifestRequest) ProtoMessage() {}
+
+func (x *ValidateManifestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[94]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateManifestRequest.ProtoReflect.Descriptor instead.
+func (*ValidateManifestRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{94}
+}
+
+func (x *ValidateManifestRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *ValidateManifestRequest) GetManifest() []byte {
+	if x != nil {
+		return x.Manifest
+	}
+	return nil
+}
+
+func (x *ValidateManifestRequest) GetForm() bool {
+	if x != nil {
+		return x.Form
+	}
+	return false
+}
+
+type VerifyPlanRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Manifest      []byte                 `protobuf:"bytes,2,opt,name=manifest,proto3" json:"manifest,omitempty"`
+	Form          bool                   `protobuf:"varint,3,opt,name=form,proto3" json:"form,omitempty"`
+	Network       string                 `protobuf:"bytes,4,opt,name=network,proto3" json:"network,omitempty"`
+	Owner         []byte                 `protobuf:"bytes,5,opt,name=owner,proto3" json:"owner,omitempty"`
+	Approval      []byte                 `protobuf:"bytes,6,opt,name=approval,proto3" json:"approval,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyPlanRequest) Reset() {
+	*x = VerifyPlanRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[95]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyPlanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyPlanRequest) ProtoMessage() {}
+
+func (x *VerifyPlanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[95]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyPlanRequest.ProtoReflect.Descriptor instead.
+func (*VerifyPlanRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{95}
+}
+
+func (x *VerifyPlanRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *VerifyPlanRequest) GetManifest() []byte {
+	if x != nil {
+		return x.Manifest
+	}
+	return nil
+}
+
+func (x *VerifyPlanRequest) GetForm() bool {
+	if x != nil {
+		return x.Form
+	}
+	return false
+}
+
+func (x *VerifyPlanRequest) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *VerifyPlanRequest) GetOwner() []byte {
+	if x != nil {
+		return x.Owner
+	}
+	return nil
+}
+
+func (x *VerifyPlanRequest) GetApproval() []byte {
+	if x != nil {
+		return x.Approval
+	}
+	return nil
+}
+
+type VerifiedPlan struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlanSha256    []byte                 `protobuf:"bytes,1,opt,name=plan_sha256,json=planSha256,proto3" json:"plan_sha256,omitempty"`
+	Network       string                 `protobuf:"bytes,2,opt,name=network,proto3" json:"network,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifiedPlan) Reset() {
+	*x = VerifiedPlan{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[96]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifiedPlan) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifiedPlan) ProtoMessage() {}
+
+func (x *VerifiedPlan) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[96]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifiedPlan.ProtoReflect.Descriptor instead.
+func (*VerifiedPlan) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{96}
+}
+
+func (x *VerifiedPlan) GetPlanSha256() []byte {
+	if x != nil {
+		return x.PlanSha256
+	}
+	return nil
+}
+
+func (x *VerifiedPlan) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+type PaperReleasePin struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Manifest      []byte                 `protobuf:"bytes,1,opt,name=manifest,proto3" json:"manifest,omitempty"`
+	Network       string                 `protobuf:"bytes,2,opt,name=network,proto3" json:"network,omitempty"`
+	Owner         []byte                 `protobuf:"bytes,3,opt,name=owner,proto3" json:"owner,omitempty"`
+	Agent         []byte                 `protobuf:"bytes,4,opt,name=agent,proto3" json:"agent,omitempty"`
+	Generation    uint64                 `protobuf:"varint,5,opt,name=generation,proto3" json:"generation,omitempty"`
+	Release       []byte                 `protobuf:"bytes,6,opt,name=release,proto3" json:"release,omitempty"`
+	Approval      []byte                 `protobuf:"bytes,7,opt,name=approval,proto3" json:"approval,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PaperReleasePin) Reset() {
+	*x = PaperReleasePin{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[97]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaperReleasePin) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaperReleasePin) ProtoMessage() {}
+
+func (x *PaperReleasePin) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[97]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaperReleasePin.ProtoReflect.Descriptor instead.
+func (*PaperReleasePin) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{97}
+}
+
+func (x *PaperReleasePin) GetManifest() []byte {
+	if x != nil {
+		return x.Manifest
+	}
+	return nil
+}
+
+func (x *PaperReleasePin) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *PaperReleasePin) GetOwner() []byte {
+	if x != nil {
+		return x.Owner
+	}
+	return nil
+}
+
+func (x *PaperReleasePin) GetAgent() []byte {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *PaperReleasePin) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *PaperReleasePin) GetRelease() []byte {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *PaperReleasePin) GetApproval() []byte {
+	if x != nil {
+		return x.Approval
+	}
+	return nil
+}
+
+type VerifyReleaseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Pin           *PaperReleasePin       `protobuf:"bytes,2,opt,name=pin,proto3" json:"pin,omitempty"`
+	Chunk         []byte                 `protobuf:"bytes,3,opt,name=chunk,proto3" json:"chunk,omitempty"`
+	Offset        uint32                 `protobuf:"varint,4,opt,name=offset,proto3" json:"offset,omitempty"`
+	Size          uint32                 `protobuf:"varint,5,opt,name=size,proto3" json:"size,omitempty"`
+	Upload        []byte                 `protobuf:"bytes,6,opt,name=upload,proto3" json:"upload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyReleaseRequest) Reset() {
+	*x = VerifyReleaseRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[98]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyReleaseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyReleaseRequest) ProtoMessage() {}
+
+func (x *VerifyReleaseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[98]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyReleaseRequest.ProtoReflect.Descriptor instead.
+func (*VerifyReleaseRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{98}
+}
+
+func (x *VerifyReleaseRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *VerifyReleaseRequest) GetPin() *PaperReleasePin {
+	if x != nil {
+		return x.Pin
+	}
+	return nil
+}
+
+func (x *VerifyReleaseRequest) GetChunk() []byte {
+	if x != nil {
+		return x.Chunk
+	}
+	return nil
+}
+
+func (x *VerifyReleaseRequest) GetOffset() uint32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *VerifyReleaseRequest) GetSize() uint32 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *VerifyReleaseRequest) GetUpload() []byte {
+	if x != nil {
+		return x.Upload
+	}
+	return nil
+}
+
+type VerifiedRelease struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Release       []byte                 `protobuf:"bytes,1,opt,name=release,proto3" json:"release,omitempty"`
+	Upload        []byte                 `protobuf:"bytes,2,opt,name=upload,proto3" json:"upload,omitempty"`
+	Received      uint32                 `protobuf:"varint,3,opt,name=received,proto3" json:"received,omitempty"`
+	Plan          []byte                 `protobuf:"bytes,4,opt,name=plan,proto3" json:"plan,omitempty"`
+	Component     []byte                 `protobuf:"bytes,5,opt,name=component,proto3" json:"component,omitempty"`
+	Evidence      []byte                 `protobuf:"bytes,6,opt,name=evidence,proto3" json:"evidence,omitempty"`
+	Expires       int64                  `protobuf:"varint,7,opt,name=expires,proto3" json:"expires,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifiedRelease) Reset() {
+	*x = VerifiedRelease{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[99]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifiedRelease) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifiedRelease) ProtoMessage() {}
+
+func (x *VerifiedRelease) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[99]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifiedRelease.ProtoReflect.Descriptor instead.
+func (*VerifiedRelease) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{99}
+}
+
+func (x *VerifiedRelease) GetRelease() []byte {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *VerifiedRelease) GetUpload() []byte {
+	if x != nil {
+		return x.Upload
+	}
+	return nil
+}
+
+func (x *VerifiedRelease) GetReceived() uint32 {
+	if x != nil {
+		return x.Received
+	}
+	return 0
+}
+
+func (x *VerifiedRelease) GetPlan() []byte {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
+}
+
+func (x *VerifiedRelease) GetComponent() []byte {
+	if x != nil {
+		return x.Component
+	}
+	return nil
+}
+
+func (x *VerifiedRelease) GetEvidence() []byte {
+	if x != nil {
+		return x.Evidence
+	}
+	return nil
+}
+
+func (x *VerifiedRelease) GetExpires() int64 {
+	if x != nil {
+		return x.Expires
+	}
+	return 0
+}
+
+type VerifyActivationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Pin           *PaperReleasePin       `protobuf:"bytes,2,opt,name=pin,proto3" json:"pin,omitempty"`
+	Activation    []byte                 `protobuf:"bytes,3,opt,name=activation,proto3" json:"activation,omitempty"`
+	Approval      []byte                 `protobuf:"bytes,4,opt,name=approval,proto3" json:"approval,omitempty"`
+	SkewMs        uint32                 `protobuf:"varint,5,opt,name=skew_ms,json=skewMs,proto3" json:"skew_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyActivationRequest) Reset() {
+	*x = VerifyActivationRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[100]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyActivationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyActivationRequest) ProtoMessage() {}
+
+func (x *VerifyActivationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[100]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyActivationRequest.ProtoReflect.Descriptor instead.
+func (*VerifyActivationRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{100}
+}
+
+func (x *VerifyActivationRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *VerifyActivationRequest) GetPin() *PaperReleasePin {
+	if x != nil {
+		return x.Pin
+	}
+	return nil
+}
+
+func (x *VerifyActivationRequest) GetActivation() []byte {
+	if x != nil {
+		return x.Activation
+	}
+	return nil
+}
+
+func (x *VerifyActivationRequest) GetApproval() []byte {
+	if x != nil {
+		return x.Approval
+	}
+	return nil
+}
+
+func (x *VerifyActivationRequest) GetSkewMs() uint32 {
+	if x != nil {
+		return x.SkewMs
+	}
+	return 0
+}
+
+type VerifiedActivation struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Release       []byte                 `protobuf:"bytes,1,opt,name=release,proto3" json:"release,omitempty"`
+	Activation    []byte                 `protobuf:"bytes,2,opt,name=activation,proto3" json:"activation,omitempty"`
+	Members       uint32                 `protobuf:"varint,3,opt,name=members,proto3" json:"members,omitempty"`
+	ExpiresMs     int64                  `protobuf:"varint,4,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	HandoverMs    int64                  `protobuf:"varint,5,opt,name=handover_ms,json=handoverMs,proto3" json:"handover_ms,omitempty"`
+	Eligible      [][]byte               `protobuf:"bytes,6,rep,name=eligible,proto3" json:"eligible,omitempty"`
+	Sources       [][]byte               `protobuf:"bytes,7,rep,name=sources,proto3" json:"sources,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifiedActivation) Reset() {
+	*x = VerifiedActivation{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[101]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifiedActivation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifiedActivation) ProtoMessage() {}
+
+func (x *VerifiedActivation) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[101]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifiedActivation.ProtoReflect.Descriptor instead.
+func (*VerifiedActivation) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{101}
+}
+
+func (x *VerifiedActivation) GetRelease() []byte {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *VerifiedActivation) GetActivation() []byte {
+	if x != nil {
+		return x.Activation
+	}
+	return nil
+}
+
+func (x *VerifiedActivation) GetMembers() uint32 {
+	if x != nil {
+		return x.Members
+	}
+	return 0
+}
+
+func (x *VerifiedActivation) GetExpiresMs() int64 {
+	if x != nil {
+		return x.ExpiresMs
+	}
+	return 0
+}
+
+func (x *VerifiedActivation) GetHandoverMs() int64 {
+	if x != nil {
+		return x.HandoverMs
+	}
+	return 0
+}
+
+func (x *VerifiedActivation) GetEligible() [][]byte {
+	if x != nil {
+		return x.Eligible
+	}
+	return nil
+}
+
+func (x *VerifiedActivation) GetSources() [][]byte {
+	if x != nil {
+		return x.Sources
+	}
+	return nil
+}
+
+type PaperSources struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Public        bool                   `protobuf:"varint,1,opt,name=public,proto3" json:"public,omitempty"`
+	Manifest      []byte                 `protobuf:"bytes,2,opt,name=manifest,proto3" json:"manifest,omitempty"`
+	TemplateRoot  string                 `protobuf:"bytes,3,opt,name=template_root,json=templateRoot,proto3" json:"template_root,omitempty"`
+	Cache         string                 `protobuf:"bytes,4,opt,name=cache,proto3" json:"cache,omitempty"`
+	Index         []byte                 `protobuf:"bytes,5,opt,name=index,proto3" json:"index,omitempty"`
+	Lib           []byte                 `protobuf:"bytes,6,opt,name=lib,proto3" json:"lib,omitempty"`
+	Owner         []byte                 `protobuf:"bytes,7,opt,name=owner,proto3" json:"owner,omitempty"`
+	Audience      []byte                 `protobuf:"bytes,8,opt,name=audience,proto3" json:"audience,omitempty"`
+	Builder       []byte                 `protobuf:"bytes,9,opt,name=builder,proto3" json:"builder,omitempty"`
+	Image         []byte                 `protobuf:"bytes,10,opt,name=image,proto3" json:"image,omitempty"`
+	Toolchain     []byte                 `protobuf:"bytes,11,opt,name=toolchain,proto3" json:"toolchain,omitempty"`
+	Packer        []byte                 `protobuf:"bytes,12,opt,name=packer,proto3" json:"packer,omitempty"`
+	Harness       []byte                 `protobuf:"bytes,13,opt,name=harness,proto3" json:"harness,omitempty"`
+	Generation    uint64                 `protobuf:"varint,14,opt,name=generation,proto3" json:"generation,omitempty"`
+	Previous      []byte                 `protobuf:"bytes,15,opt,name=previous,proto3" json:"previous,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PaperSources) Reset() {
+	*x = PaperSources{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[102]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaperSources) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaperSources) ProtoMessage() {}
+
+func (x *PaperSources) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[102]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaperSources.ProtoReflect.Descriptor instead.
+func (*PaperSources) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{102}
+}
+
+func (x *PaperSources) GetPublic() bool {
+	if x != nil {
+		return x.Public
+	}
+	return false
+}
+
+func (x *PaperSources) GetManifest() []byte {
+	if x != nil {
+		return x.Manifest
+	}
+	return nil
+}
+
+func (x *PaperSources) GetTemplateRoot() string {
+	if x != nil {
+		return x.TemplateRoot
+	}
+	return ""
+}
+
+func (x *PaperSources) GetCache() string {
+	if x != nil {
+		return x.Cache
+	}
+	return ""
+}
+
+func (x *PaperSources) GetIndex() []byte {
+	if x != nil {
+		return x.Index
+	}
+	return nil
+}
+
+func (x *PaperSources) GetLib() []byte {
+	if x != nil {
+		return x.Lib
+	}
+	return nil
+}
+
+func (x *PaperSources) GetOwner() []byte {
+	if x != nil {
+		return x.Owner
+	}
+	return nil
+}
+
+func (x *PaperSources) GetAudience() []byte {
+	if x != nil {
+		return x.Audience
+	}
+	return nil
+}
+
+func (x *PaperSources) GetBuilder() []byte {
+	if x != nil {
+		return x.Builder
+	}
+	return nil
+}
+
+func (x *PaperSources) GetImage() []byte {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
+func (x *PaperSources) GetToolchain() []byte {
+	if x != nil {
+		return x.Toolchain
+	}
+	return nil
+}
+
+func (x *PaperSources) GetPacker() []byte {
+	if x != nil {
+		return x.Packer
+	}
+	return nil
+}
+
+func (x *PaperSources) GetHarness() []byte {
+	if x != nil {
+		return x.Harness
+	}
+	return nil
+}
+
+func (x *PaperSources) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *PaperSources) GetPrevious() []byte {
+	if x != nil {
+		return x.Previous
+	}
+	return nil
+}
+
+type ReviewPaperBuildRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Header *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Source *PaperSources          `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
+	// Exactly one of a new lifetime or an independently pinned request.
+	Lifetime      uint32 `protobuf:"varint,3,opt,name=lifetime,proto3" json:"lifetime,omitempty"`
+	Agent         []byte `protobuf:"bytes,4,opt,name=agent,proto3" json:"agent,omitempty"`
+	Author        []byte `protobuf:"bytes,5,opt,name=author,proto3" json:"author,omitempty"`
+	Request       []byte `protobuf:"bytes,6,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReviewPaperBuildRequest) Reset() {
+	*x = ReviewPaperBuildRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[103]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReviewPaperBuildRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReviewPaperBuildRequest) ProtoMessage() {}
+
+func (x *ReviewPaperBuildRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[103]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReviewPaperBuildRequest.ProtoReflect.Descriptor instead.
+func (*ReviewPaperBuildRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{103}
+}
+
+func (x *ReviewPaperBuildRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *ReviewPaperBuildRequest) GetSource() *PaperSources {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *ReviewPaperBuildRequest) GetLifetime() uint32 {
+	if x != nil {
+		return x.Lifetime
+	}
+	return 0
+}
+
+func (x *ReviewPaperBuildRequest) GetAgent() []byte {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *ReviewPaperBuildRequest) GetAuthor() []byte {
+	if x != nil {
+		return x.Author
+	}
+	return nil
+}
+
+func (x *ReviewPaperBuildRequest) GetRequest() []byte {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type PaperBuildReview struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       []byte                 `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	Review        []byte                 `protobuf:"bytes,2,opt,name=review,proto3" json:"review,omitempty"`
+	Head          []byte                 `protobuf:"bytes,3,opt,name=head,proto3" json:"head,omitempty"`
+	Agent         []byte                 `protobuf:"bytes,4,opt,name=agent,proto3" json:"agent,omitempty"`
+	Author        []byte                 `protobuf:"bytes,5,opt,name=author,proto3" json:"author,omitempty"`
+	Network       string                 `protobuf:"bytes,6,opt,name=network,proto3" json:"network,omitempty"`
+	Start         int64                  `protobuf:"varint,7,opt,name=start,proto3" json:"start,omitempty"`
+	End           int64                  `protobuf:"varint,8,opt,name=end,proto3" json:"end,omitempty"`
+	Plan          []byte                 `protobuf:"bytes,9,opt,name=plan,proto3" json:"plan,omitempty"`
+	Revision      []byte                 `protobuf:"bytes,10,opt,name=revision,proto3" json:"revision,omitempty"`
+	Resource      []byte                 `protobuf:"bytes,11,opt,name=resource,proto3" json:"resource,omitempty"`
+	Destination   []byte                 `protobuf:"bytes,12,opt,name=destination,proto3" json:"destination,omitempty"`
+	InputSize     uint32                 `protobuf:"varint,13,opt,name=input_size,json=inputSize,proto3" json:"input_size,omitempty"`
+	Candidate     []byte                 `protobuf:"bytes,14,opt,name=candidate,proto3" json:"candidate,omitempty"`
+	Rebuild       []byte                 `protobuf:"bytes,15,opt,name=rebuild,proto3" json:"rebuild,omitempty"`
+	Limit         uint32                 `protobuf:"varint,16,opt,name=limit,proto3" json:"limit,omitempty"`
+	Cpus          uint32                 `protobuf:"varint,17,opt,name=cpus,proto3" json:"cpus,omitempty"`
+	Memory        uint64                 `protobuf:"varint,18,opt,name=memory,proto3" json:"memory,omitempty"`
+	Scratch       uint64                 `protobuf:"varint,19,opt,name=scratch,proto3" json:"scratch,omitempty"`
+	OutputSize    uint32                 `protobuf:"varint,20,opt,name=output_size,json=outputSize,proto3" json:"output_size,omitempty"`
+	Wall          uint32                 `protobuf:"varint,21,opt,name=wall,proto3" json:"wall,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PaperBuildReview) Reset() {
+	*x = PaperBuildReview{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[104]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaperBuildReview) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaperBuildReview) ProtoMessage() {}
+
+func (x *PaperBuildReview) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[104]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaperBuildReview.ProtoReflect.Descriptor instead.
+func (*PaperBuildReview) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{104}
+}
+
+func (x *PaperBuildReview) GetRequest() []byte {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetReview() []byte {
+	if x != nil {
+		return x.Review
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetHead() []byte {
+	if x != nil {
+		return x.Head
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetAgent() []byte {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetAuthor() []byte {
+	if x != nil {
+		return x.Author
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *PaperBuildReview) GetStart() int64 {
+	if x != nil {
+		return x.Start
+	}
+	return 0
+}
+
+func (x *PaperBuildReview) GetEnd() int64 {
+	if x != nil {
+		return x.End
+	}
+	return 0
+}
+
+func (x *PaperBuildReview) GetPlan() []byte {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetRevision() []byte {
+	if x != nil {
+		return x.Revision
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetResource() []byte {
+	if x != nil {
+		return x.Resource
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetDestination() []byte {
+	if x != nil {
+		return x.Destination
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetInputSize() uint32 {
+	if x != nil {
+		return x.InputSize
+	}
+	return 0
+}
+
+func (x *PaperBuildReview) GetCandidate() []byte {
+	if x != nil {
+		return x.Candidate
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetRebuild() []byte {
+	if x != nil {
+		return x.Rebuild
+	}
+	return nil
+}
+
+func (x *PaperBuildReview) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *PaperBuildReview) GetCpus() uint32 {
+	if x != nil {
+		return x.Cpus
+	}
+	return 0
+}
+
+func (x *PaperBuildReview) GetMemory() uint64 {
+	if x != nil {
+		return x.Memory
+	}
+	return 0
+}
+
+func (x *PaperBuildReview) GetScratch() uint64 {
+	if x != nil {
+		return x.Scratch
+	}
+	return 0
+}
+
+func (x *PaperBuildReview) GetOutputSize() uint32 {
+	if x != nil {
+		return x.OutputSize
+	}
+	return 0
+}
+
+func (x *PaperBuildReview) GetWall() uint32 {
+	if x != nil {
+		return x.Wall
+	}
+	return 0
+}
+
+type ProposePaperBuildRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Review        []byte                 `protobuf:"bytes,2,opt,name=review,proto3" json:"review,omitempty"`
+	Approval      []byte                 `protobuf:"bytes,3,opt,name=approval,proto3" json:"approval,omitempty"`
+	Cancel        bool                   `protobuf:"varint,4,opt,name=cancel,proto3" json:"cancel,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProposePaperBuildRequest) Reset() {
+	*x = ProposePaperBuildRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[105]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProposePaperBuildRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProposePaperBuildRequest) ProtoMessage() {}
+
+func (x *ProposePaperBuildRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[105]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProposePaperBuildRequest.ProtoReflect.Descriptor instead.
+func (*ProposePaperBuildRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{105}
+}
+
+func (x *ProposePaperBuildRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *ProposePaperBuildRequest) GetReview() []byte {
+	if x != nil {
+		return x.Review
+	}
+	return nil
+}
+
+func (x *ProposePaperBuildRequest) GetApproval() []byte {
+	if x != nil {
+		return x.Approval
+	}
+	return nil
+}
+
+func (x *ProposePaperBuildRequest) GetCancel() bool {
+	if x != nil {
+		return x.Cancel
+	}
+	return false
+}
+
+type PaperProposal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Review        []byte                 `protobuf:"bytes,1,opt,name=review,proto3" json:"review,omitempty"`
+	Proposal      []byte                 `protobuf:"bytes,2,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	Digest        []byte                 `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PaperProposal) Reset() {
+	*x = PaperProposal{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[106]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaperProposal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaperProposal) ProtoMessage() {}
+
+func (x *PaperProposal) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[106]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaperProposal.ProtoReflect.Descriptor instead.
+func (*PaperProposal) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{106}
+}
+
+func (x *PaperProposal) GetReview() []byte {
+	if x != nil {
+		return x.Review
+	}
+	return nil
+}
+
+func (x *PaperProposal) GetProposal() []byte {
+	if x != nil {
+		return x.Proposal
+	}
+	return nil
+}
+
+func (x *PaperProposal) GetDigest() []byte {
+	if x != nil {
+		return x.Digest
+	}
+	return nil
+}
+
+type PaperBuildPacket struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Source        *PaperSources          `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
+	Agent         []byte                 `protobuf:"bytes,2,opt,name=agent,proto3" json:"agent,omitempty"`
+	Author        []byte                 `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	Review        []byte                 `protobuf:"bytes,4,opt,name=review,proto3" json:"review,omitempty"`
+	Head          []byte                 `protobuf:"bytes,5,opt,name=head,proto3" json:"head,omitempty"`
+	Proposal      []byte                 `protobuf:"bytes,6,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PaperBuildPacket) Reset() {
+	*x = PaperBuildPacket{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[107]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaperBuildPacket) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaperBuildPacket) ProtoMessage() {}
+
+func (x *PaperBuildPacket) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[107]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaperBuildPacket.ProtoReflect.Descriptor instead.
+func (*PaperBuildPacket) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{107}
+}
+
+func (x *PaperBuildPacket) GetSource() *PaperSources {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *PaperBuildPacket) GetAgent() []byte {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *PaperBuildPacket) GetAuthor() []byte {
+	if x != nil {
+		return x.Author
+	}
+	return nil
+}
+
+func (x *PaperBuildPacket) GetReview() []byte {
+	if x != nil {
+		return x.Review
+	}
+	return nil
+}
+
+func (x *PaperBuildPacket) GetHead() []byte {
+	if x != nil {
+		return x.Head
+	}
+	return nil
+}
+
+func (x *PaperBuildPacket) GetProposal() []byte {
+	if x != nil {
+		return x.Proposal
+	}
+	return nil
+}
+
+type VerifyPaperBuildRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Packet        *PaperBuildPacket      `protobuf:"bytes,2,opt,name=packet,proto3" json:"packet,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyPaperBuildRequest) Reset() {
+	*x = VerifyPaperBuildRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[108]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyPaperBuildRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyPaperBuildRequest) ProtoMessage() {}
+
+func (x *VerifyPaperBuildRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[108]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyPaperBuildRequest.ProtoReflect.Descriptor instead.
+func (*VerifyPaperBuildRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{108}
+}
+
+func (x *VerifyPaperBuildRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *VerifyPaperBuildRequest) GetPacket() *PaperBuildPacket {
+	if x != nil {
+		return x.Packet
+	}
+	return nil
+}
+
+type VerifiedPaperBuild struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ProposalSha256 []byte                 `protobuf:"bytes,1,opt,name=proposal_sha256,json=proposalSha256,proto3" json:"proposal_sha256,omitempty"`
+	Review         []byte                 `protobuf:"bytes,2,opt,name=review,proto3" json:"review,omitempty"`
+	Head           []byte                 `protobuf:"bytes,3,opt,name=head,proto3" json:"head,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *VerifiedPaperBuild) Reset() {
+	*x = VerifiedPaperBuild{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[109]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifiedPaperBuild) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifiedPaperBuild) ProtoMessage() {}
+
+func (x *VerifiedPaperBuild) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[109]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifiedPaperBuild.ProtoReflect.Descriptor instead.
+func (*VerifiedPaperBuild) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{109}
+}
+
+func (x *VerifiedPaperBuild) GetProposalSha256() []byte {
+	if x != nil {
+		return x.ProposalSha256
+	}
+	return nil
+}
+
+func (x *VerifiedPaperBuild) GetReview() []byte {
+	if x != nil {
+		return x.Review
+	}
+	return nil
+}
+
+func (x *VerifiedPaperBuild) GetHead() []byte {
+	if x != nil {
+		return x.Head
+	}
+	return nil
+}
+
+type BuilderMedia struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Root          string                 `protobuf:"bytes,1,opt,name=root,proto3" json:"root,omitempty"`
+	Kernel        []byte                 `protobuf:"bytes,2,opt,name=kernel,proto3" json:"kernel,omitempty"`
+	Base          []byte                 `protobuf:"bytes,3,opt,name=base,proto3" json:"base,omitempty"`
+	Host          []byte                 `protobuf:"bytes,4,opt,name=host,proto3" json:"host,omitempty"`
+	Inventory     []byte                 `protobuf:"bytes,5,opt,name=inventory,proto3" json:"inventory,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BuilderMedia) Reset() {
+	*x = BuilderMedia{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[110]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BuilderMedia) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BuilderMedia) ProtoMessage() {}
+
+func (x *BuilderMedia) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[110]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BuilderMedia.ProtoReflect.Descriptor instead.
+func (*BuilderMedia) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{110}
+}
+
+func (x *BuilderMedia) GetRoot() string {
+	if x != nil {
+		return x.Root
+	}
+	return ""
+}
+
+func (x *BuilderMedia) GetKernel() []byte {
+	if x != nil {
+		return x.Kernel
+	}
+	return nil
+}
+
+func (x *BuilderMedia) GetBase() []byte {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+func (x *BuilderMedia) GetHost() []byte {
+	if x != nil {
+		return x.Host
+	}
+	return nil
+}
+
+func (x *BuilderMedia) GetInventory() []byte {
+	if x != nil {
+		return x.Inventory
+	}
+	return nil
+}
+
+type MeasureBuilderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Media         *BuilderMedia          `protobuf:"bytes,2,opt,name=media,proto3" json:"media,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MeasureBuilderRequest) Reset() {
+	*x = MeasureBuilderRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[111]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MeasureBuilderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MeasureBuilderRequest) ProtoMessage() {}
+
+func (x *MeasureBuilderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[111]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MeasureBuilderRequest.ProtoReflect.Descriptor instead.
+func (*MeasureBuilderRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{111}
+}
+
+func (x *MeasureBuilderRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *MeasureBuilderRequest) GetMedia() *BuilderMedia {
+	if x != nil {
+		return x.Media
+	}
+	return nil
+}
+
+type BuilderMeasurement struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Image         []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
+	Toolchain     []byte                 `protobuf:"bytes,2,opt,name=toolchain,proto3" json:"toolchain,omitempty"`
+	Files         uint32                 `protobuf:"varint,3,opt,name=files,proto3" json:"files,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BuilderMeasurement) Reset() {
+	*x = BuilderMeasurement{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[112]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BuilderMeasurement) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BuilderMeasurement) ProtoMessage() {}
+
+func (x *BuilderMeasurement) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[112]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BuilderMeasurement.ProtoReflect.Descriptor instead.
+func (*BuilderMeasurement) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{112}
+}
+
+func (x *BuilderMeasurement) GetImage() []byte {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
+func (x *BuilderMeasurement) GetToolchain() []byte {
+	if x != nil {
+		return x.Toolchain
+	}
+	return nil
+}
+
+func (x *BuilderMeasurement) GetFiles() uint32 {
+	if x != nil {
+		return x.Files
+	}
+	return 0
+}
+
+type ApplyPaperBuildRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Packet        *PaperBuildPacket      `protobuf:"bytes,2,opt,name=packet,proto3" json:"packet,omitempty"`
+	Action        string                 `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"` // checkpoint or qualify
+	Media         *BuilderMedia          `protobuf:"bytes,4,opt,name=media,proto3" json:"media,omitempty"`
+	Workspace     string                 `protobuf:"bytes,5,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	Output        string                 `protobuf:"bytes,6,opt,name=output,proto3" json:"output,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplyPaperBuildRequest) Reset() {
+	*x = ApplyPaperBuildRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[113]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyPaperBuildRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyPaperBuildRequest) ProtoMessage() {}
+
+func (x *ApplyPaperBuildRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[113]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyPaperBuildRequest.ProtoReflect.Descriptor instead.
+func (*ApplyPaperBuildRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{113}
+}
+
+func (x *ApplyPaperBuildRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *ApplyPaperBuildRequest) GetPacket() *PaperBuildPacket {
+	if x != nil {
+		return x.Packet
+	}
+	return nil
+}
+
+func (x *ApplyPaperBuildRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *ApplyPaperBuildRequest) GetMedia() *BuilderMedia {
+	if x != nil {
+		return x.Media
+	}
+	return nil
+}
+
+func (x *ApplyPaperBuildRequest) GetWorkspace() string {
+	if x != nil {
+		return x.Workspace
+	}
+	return ""
+}
+
+func (x *ApplyPaperBuildRequest) GetOutput() string {
+	if x != nil {
+		return x.Output
+	}
+	return ""
+}
+
+type PaperBuildResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Head          []byte                 `protobuf:"bytes,1,opt,name=head,proto3" json:"head,omitempty"`
+	Generation    uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	Directory     string                 `protobuf:"bytes,3,opt,name=directory,proto3" json:"directory,omitempty"`
+	Component     []byte                 `protobuf:"bytes,4,opt,name=component,proto3" json:"component,omitempty"`
+	Record        []byte                 `protobuf:"bytes,5,opt,name=record,proto3" json:"record,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PaperBuildResult) Reset() {
+	*x = PaperBuildResult{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[114]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaperBuildResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaperBuildResult) ProtoMessage() {}
+
+func (x *PaperBuildResult) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[114]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaperBuildResult.ProtoReflect.Descriptor instead.
+func (*PaperBuildResult) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{114}
+}
+
+func (x *PaperBuildResult) GetHead() []byte {
+	if x != nil {
+		return x.Head
+	}
+	return nil
+}
+
+func (x *PaperBuildResult) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *PaperBuildResult) GetDirectory() string {
+	if x != nil {
+		return x.Directory
+	}
+	return ""
+}
+
+func (x *PaperBuildResult) GetComponent() []byte {
+	if x != nil {
+		return x.Component
+	}
+	return nil
+}
+
+func (x *PaperBuildResult) GetRecord() []byte {
+	if x != nil {
+		return x.Record
+	}
+	return nil
+}
+
+type PublicReaderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Generation    uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	Uri           string                 `protobuf:"bytes,3,opt,name=uri,proto3" json:"uri,omitempty"`
+	Activation    []byte                 `protobuf:"bytes,4,opt,name=activation,proto3" json:"activation,omitempty"`
+	Public        bool                   `protobuf:"varint,5,opt,name=public,proto3" json:"public,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublicReaderRequest) Reset() {
+	*x = PublicReaderRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[115]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublicReaderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublicReaderRequest) ProtoMessage() {}
+
+func (x *PublicReaderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[115]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublicReaderRequest.ProtoReflect.Descriptor instead.
+func (*PublicReaderRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{115}
+}
+
+func (x *PublicReaderRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *PublicReaderRequest) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *PublicReaderRequest) GetUri() string {
+	if x != nil {
+		return x.Uri
+	}
+	return ""
+}
+
+func (x *PublicReaderRequest) GetActivation() []byte {
+	if x != nil {
+		return x.Activation
+	}
+	return nil
+}
+
+func (x *PublicReaderRequest) GetPublic() bool {
+	if x != nil {
+		return x.Public
+	}
+	return false
+}
+
+type PublicReaderReady struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Generation    uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	ExpiresMs     int64                  `protobuf:"varint,3,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	Url           string                 `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublicReaderReady) Reset() {
+	*x = PublicReaderReady{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[116]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublicReaderReady) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublicReaderReady) ProtoMessage() {}
+
+func (x *PublicReaderReady) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[116]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublicReaderReady.ProtoReflect.Descriptor instead.
+func (*PublicReaderReady) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{116}
+}
+
+func (x *PublicReaderReady) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *PublicReaderReady) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *PublicReaderReady) GetExpiresMs() int64 {
+	if x != nil {
+		return x.ExpiresMs
+	}
+	return 0
+}
+
+func (x *PublicReaderReady) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+type BuildStatusRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Header *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	// Select exactly one operation or the most recent build at a destination.
+	OperationId   string `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	Directory     string `protobuf:"bytes,3,opt,name=directory,proto3" json:"directory,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BuildStatusRequest) Reset() {
+	*x = BuildStatusRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[117]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BuildStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BuildStatusRequest) ProtoMessage() {}
+
+func (x *BuildStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[117]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BuildStatusRequest.ProtoReflect.Descriptor instead.
+func (*BuildStatusRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{117}
+}
+
+func (x *BuildStatusRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *BuildStatusRequest) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *BuildStatusRequest) GetDirectory() string {
+	if x != nil {
+		return x.Directory
+	}
+	return ""
+}
+
+type BuildStatus struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	RequestId      string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Generation     uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	OperationId    string                 `protobuf:"bytes,3,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	Directory      string                 `protobuf:"bytes,4,opt,name=directory,proto3" json:"directory,omitempty"`
+	Kind           string                 `protobuf:"bytes,5,opt,name=kind,proto3" json:"kind,omitempty"`
+	State          string                 `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
+	Output         string                 `protobuf:"bytes,7,opt,name=output,proto3" json:"output,omitempty"`
+	Receipt        []byte                 `protobuf:"bytes,8,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	ComponentBytes uint64                 `protobuf:"varint,9,opt,name=component_bytes,json=componentBytes,proto3" json:"component_bytes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *BuildStatus) Reset() {
+	*x = BuildStatus{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[118]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BuildStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BuildStatus) ProtoMessage() {}
+
+func (x *BuildStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[118]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BuildStatus.ProtoReflect.Descriptor instead.
+func (*BuildStatus) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{118}
+}
+
+func (x *BuildStatus) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *BuildStatus) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *BuildStatus) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *BuildStatus) GetDirectory() string {
+	if x != nil {
+		return x.Directory
+	}
+	return ""
+}
+
+func (x *BuildStatus) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *BuildStatus) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *BuildStatus) GetOutput() string {
+	if x != nil {
+		return x.Output
+	}
+	return ""
+}
+
+func (x *BuildStatus) GetReceipt() []byte {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+func (x *BuildStatus) GetComponentBytes() uint64 {
+	if x != nil {
+		return x.ComponentBytes
+	}
+	return 0
+}
+
 var File_bunker_control_v1_control_proto protoreflect.FileDescriptor
 
 const file_bunker_control_v1_control_proto_rawDesc = "" +
@@ -8669,7 +11278,276 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\bevidence\x18\x06 \x01(\fR\bevidence\x12\x1a\n" +
 	"\bprovider\x18\a \x01(\fR\bprovider\x12\x12\n" +
 	"\x04slot\x18\b \x01(\rR\x04slot\x12\x14\n" +
-	"\x05reply\x18\t \x01(\fR\x05reply2\x87\"\n" +
+	"\x05reply\x18\t \x01(\fR\x05reply\"\xd3\x01\n" +
+	"\x16DeploymentTermsRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x14\n" +
+	"\x05scope\x18\x02 \x01(\tR\x05scope\x12\x12\n" +
+	"\x04tier\x18\x03 \x01(\tR\x04tier\x12\x12\n" +
+	"\x04days\x18\x04 \x01(\rR\x04days\x12\x18\n" +
+	"\aminutes\x18\x05 \x01(\rR\aminutes\x12\x14\n" +
+	"\x05agent\x18\x06 \x01(\fR\x05agent\x12\x18\n" +
+	"\arelease\x18\a \x01(\fR\arelease\"\x86\x02\n" +
+	"\x14DeploymentTermsReply\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x18\n" +
+	"\aprofile\x18\x02 \x01(\tR\aprofile\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x03 \x01(\x04R\n" +
+	"generation\x12\x14\n" +
+	"\x05scope\x18\x04 \x01(\tR\x05scope\x12\x12\n" +
+	"\x04tier\x18\x05 \x01(\tR\x04tier\x12\x18\n" +
+	"\aseconds\x18\x06 \x01(\rR\aseconds\x12!\n" +
+	"\fmemory_bytes\x18\a \x01(\x04R\vmemoryBytes\x12\x14\n" +
+	"\x05agent\x18\b \x01(\fR\x05agent\x12\x18\n" +
+	"\arelease\x18\t \x01(\fR\arelease\"\xd9\x02\n" +
+	"\x0eHarnessRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x1c\n" +
+	"\toperation\x18\x02 \x01(\tR\toperation\x12!\n" +
+	"\foperation_id\x18\x03 \x01(\tR\voperationId\x12\x1a\n" +
+	"\blanguage\x18\x04 \x01(\tR\blanguage\x12\x16\n" +
+	"\x06source\x18\x05 \x01(\tR\x06source\x12\x14\n" +
+	"\x05route\x18\x06 \x01(\tR\x05route\x12\x19\n" +
+	"\x05input\x18\a \x01(\tH\x00R\x05input\x88\x01\x01\x12\x1f\n" +
+	"\bexpected\x18\b \x01(\tH\x01R\bexpected\x88\x01\x01\x12\x1c\n" +
+	"\tcomponent\x18\t \x01(\fR\tcomponent\x12\x18\n" +
+	"\arelease\x18\n" +
+	" \x01(\fR\areleaseB\b\n" +
+	"\x06_inputB\v\n" +
+	"\t_expected\"\xd2\x05\n" +
+	"\fHarnessReply\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x1c\n" +
+	"\toperation\x18\x02 \x01(\tR\toperation\x12!\n" +
+	"\foperation_id\x18\x03 \x01(\tR\voperationId\x12\x14\n" +
+	"\x05state\x18\x04 \x01(\tR\x05state\x12\x14\n" +
+	"\x05phase\x18\x05 \x01(\tR\x05phase\x12\x16\n" +
+	"\x06reason\x18\x06 \x01(\tR\x06reason\x12\x1c\n" +
+	"\tlanguages\x18\a \x03(\tR\tlanguages\x12\x14\n" +
+	"\x05scope\x18\b \x01(\tR\x05scope\x12\x1c\n" +
+	"\tcomponent\x18\t \x01(\fR\tcomponent\x12\x18\n" +
+	"\areceipt\x18\n" +
+	" \x01(\fR\areceipt\x12\x16\n" +
+	"\x06source\x18\v \x01(\fR\x06source\x12\x1a\n" +
+	"\blanguage\x18\f \x01(\tR\blanguage\x12\x14\n" +
+	"\x05route\x18\r \x01(\tR\x05route\x12\x18\n" +
+	"\arelease\x18\x0e \x01(\fR\arelease\x12\x1e\n" +
+	"\n" +
+	"activation\x18\x0f \x01(\fR\n" +
+	"activation\x12\x1a\n" +
+	"\bprovider\x18\x10 \x01(\fR\bprovider\x12\x18\n" +
+	"\aexpires\x18\x11 \x01(\x03R\aexpires\x12\x1a\n" +
+	"\bobserved\x18\x12 \x01(\x03R\bobserved\x12\x19\n" +
+	"\x05reply\x18\x13 \x01(\tH\x00R\x05reply\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"reply_hash\x18\x14 \x01(\fR\treplyHash\x12\x1d\n" +
+	"\aserving\x18\x15 \x01(\rH\x01R\aserving\x88\x01\x01\x12\x1d\n" +
+	"\arunning\x18\x16 \x01(\bH\x02R\arunning\x88\x01\x01\x12\x1b\n" +
+	"\x06active\x18\x17 \x01(\bH\x03R\x06active\x88\x01\x01\x12\x1a\n" +
+	"\battempts\x18\x18 \x01(\rR\battemptsB\b\n" +
+	"\x06_replyB\n" +
+	"\n" +
+	"\b_servingB\n" +
+	"\n" +
+	"\b_runningB\t\n" +
+	"\a_active\"|\n" +
+	"\x17ValidateManifestRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x1a\n" +
+	"\bmanifest\x18\x02 \x01(\fR\bmanifest\x12\x12\n" +
+	"\x04form\x18\x03 \x01(\bR\x04form\"\xc2\x01\n" +
+	"\x11VerifyPlanRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x1a\n" +
+	"\bmanifest\x18\x02 \x01(\fR\bmanifest\x12\x12\n" +
+	"\x04form\x18\x03 \x01(\bR\x04form\x12\x18\n" +
+	"\anetwork\x18\x04 \x01(\tR\anetwork\x12\x14\n" +
+	"\x05owner\x18\x05 \x01(\fR\x05owner\x12\x1a\n" +
+	"\bapproval\x18\x06 \x01(\fR\bapproval\"I\n" +
+	"\fVerifiedPlan\x12\x1f\n" +
+	"\vplan_sha256\x18\x01 \x01(\fR\n" +
+	"planSha256\x12\x18\n" +
+	"\anetwork\x18\x02 \x01(\tR\anetwork\"\xc9\x01\n" +
+	"\x0fPaperReleasePin\x12\x1a\n" +
+	"\bmanifest\x18\x01 \x01(\fR\bmanifest\x12\x18\n" +
+	"\anetwork\x18\x02 \x01(\tR\anetwork\x12\x14\n" +
+	"\x05owner\x18\x03 \x01(\fR\x05owner\x12\x14\n" +
+	"\x05agent\x18\x04 \x01(\fR\x05agent\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x05 \x01(\x04R\n" +
+	"generation\x12\x18\n" +
+	"\arelease\x18\x06 \x01(\fR\arelease\x12\x1a\n" +
+	"\bapproval\x18\a \x01(\fR\bapproval\"\xd9\x01\n" +
+	"\x14VerifyReleaseRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x124\n" +
+	"\x03pin\x18\x02 \x01(\v2\".bunker.control.v1.PaperReleasePinR\x03pin\x12\x14\n" +
+	"\x05chunk\x18\x03 \x01(\fR\x05chunk\x12\x16\n" +
+	"\x06offset\x18\x04 \x01(\rR\x06offset\x12\x12\n" +
+	"\x04size\x18\x05 \x01(\rR\x04size\x12\x16\n" +
+	"\x06upload\x18\x06 \x01(\fR\x06upload\"\xc7\x01\n" +
+	"\x0fVerifiedRelease\x12\x18\n" +
+	"\arelease\x18\x01 \x01(\fR\arelease\x12\x16\n" +
+	"\x06upload\x18\x02 \x01(\fR\x06upload\x12\x1a\n" +
+	"\breceived\x18\x03 \x01(\rR\breceived\x12\x12\n" +
+	"\x04plan\x18\x04 \x01(\fR\x04plan\x12\x1c\n" +
+	"\tcomponent\x18\x05 \x01(\fR\tcomponent\x12\x1a\n" +
+	"\bevidence\x18\x06 \x01(\fR\bevidence\x12\x18\n" +
+	"\aexpires\x18\a \x01(\x03R\aexpires\"\xd7\x01\n" +
+	"\x17VerifyActivationRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x124\n" +
+	"\x03pin\x18\x02 \x01(\v2\".bunker.control.v1.PaperReleasePinR\x03pin\x12\x1e\n" +
+	"\n" +
+	"activation\x18\x03 \x01(\fR\n" +
+	"activation\x12\x1a\n" +
+	"\bapproval\x18\x04 \x01(\fR\bapproval\x12\x17\n" +
+	"\askew_ms\x18\x05 \x01(\rR\x06skewMs\"\xde\x01\n" +
+	"\x12VerifiedActivation\x12\x18\n" +
+	"\arelease\x18\x01 \x01(\fR\arelease\x12\x1e\n" +
+	"\n" +
+	"activation\x18\x02 \x01(\fR\n" +
+	"activation\x12\x18\n" +
+	"\amembers\x18\x03 \x01(\rR\amembers\x12\x1d\n" +
+	"\n" +
+	"expires_ms\x18\x04 \x01(\x03R\texpiresMs\x12\x1f\n" +
+	"\vhandover_ms\x18\x05 \x01(\x03R\n" +
+	"handoverMs\x12\x1a\n" +
+	"\beligible\x18\x06 \x03(\fR\beligible\x12\x18\n" +
+	"\asources\x18\a \x03(\fR\asources\"\x93\x03\n" +
+	"\fPaperSources\x12\x16\n" +
+	"\x06public\x18\x01 \x01(\bR\x06public\x12\x1a\n" +
+	"\bmanifest\x18\x02 \x01(\fR\bmanifest\x12#\n" +
+	"\rtemplate_root\x18\x03 \x01(\tR\ftemplateRoot\x12\x14\n" +
+	"\x05cache\x18\x04 \x01(\tR\x05cache\x12\x14\n" +
+	"\x05index\x18\x05 \x01(\fR\x05index\x12\x10\n" +
+	"\x03lib\x18\x06 \x01(\fR\x03lib\x12\x14\n" +
+	"\x05owner\x18\a \x01(\fR\x05owner\x12\x1a\n" +
+	"\baudience\x18\b \x01(\fR\baudience\x12\x18\n" +
+	"\abuilder\x18\t \x01(\fR\abuilder\x12\x14\n" +
+	"\x05image\x18\n" +
+	" \x01(\fR\x05image\x12\x1c\n" +
+	"\ttoolchain\x18\v \x01(\fR\ttoolchain\x12\x16\n" +
+	"\x06packer\x18\f \x01(\fR\x06packer\x12\x18\n" +
+	"\aharness\x18\r \x01(\fR\aharness\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x0e \x01(\x04R\n" +
+	"generation\x12\x1a\n" +
+	"\bprevious\x18\x0f \x01(\fR\bprevious\"\xe9\x01\n" +
+	"\x17ReviewPaperBuildRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x127\n" +
+	"\x06source\x18\x02 \x01(\v2\x1f.bunker.control.v1.PaperSourcesR\x06source\x12\x1a\n" +
+	"\blifetime\x18\x03 \x01(\rR\blifetime\x12\x14\n" +
+	"\x05agent\x18\x04 \x01(\fR\x05agent\x12\x16\n" +
+	"\x06author\x18\x05 \x01(\fR\x06author\x12\x18\n" +
+	"\arequest\x18\x06 \x01(\fR\arequest\"\x9e\x04\n" +
+	"\x10PaperBuildReview\x12\x18\n" +
+	"\arequest\x18\x01 \x01(\fR\arequest\x12\x16\n" +
+	"\x06review\x18\x02 \x01(\fR\x06review\x12\x12\n" +
+	"\x04head\x18\x03 \x01(\fR\x04head\x12\x14\n" +
+	"\x05agent\x18\x04 \x01(\fR\x05agent\x12\x16\n" +
+	"\x06author\x18\x05 \x01(\fR\x06author\x12\x18\n" +
+	"\anetwork\x18\x06 \x01(\tR\anetwork\x12\x14\n" +
+	"\x05start\x18\a \x01(\x03R\x05start\x12\x10\n" +
+	"\x03end\x18\b \x01(\x03R\x03end\x12\x12\n" +
+	"\x04plan\x18\t \x01(\fR\x04plan\x12\x1a\n" +
+	"\brevision\x18\n" +
+	" \x01(\fR\brevision\x12\x1a\n" +
+	"\bresource\x18\v \x01(\fR\bresource\x12 \n" +
+	"\vdestination\x18\f \x01(\fR\vdestination\x12\x1d\n" +
+	"\n" +
+	"input_size\x18\r \x01(\rR\tinputSize\x12\x1c\n" +
+	"\tcandidate\x18\x0e \x01(\fR\tcandidate\x12\x18\n" +
+	"\arebuild\x18\x0f \x01(\fR\arebuild\x12\x14\n" +
+	"\x05limit\x18\x10 \x01(\rR\x05limit\x12\x12\n" +
+	"\x04cpus\x18\x11 \x01(\rR\x04cpus\x12\x16\n" +
+	"\x06memory\x18\x12 \x01(\x04R\x06memory\x12\x18\n" +
+	"\ascratch\x18\x13 \x01(\x04R\ascratch\x12\x1f\n" +
+	"\voutput_size\x18\x14 \x01(\rR\n" +
+	"outputSize\x12\x12\n" +
+	"\x04wall\x18\x15 \x01(\rR\x04wall\"\x99\x01\n" +
+	"\x18ProposePaperBuildRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x16\n" +
+	"\x06review\x18\x02 \x01(\fR\x06review\x12\x1a\n" +
+	"\bapproval\x18\x03 \x01(\fR\bapproval\x12\x16\n" +
+	"\x06cancel\x18\x04 \x01(\bR\x06cancel\"[\n" +
+	"\rPaperProposal\x12\x16\n" +
+	"\x06review\x18\x01 \x01(\fR\x06review\x12\x1a\n" +
+	"\bproposal\x18\x02 \x01(\fR\bproposal\x12\x16\n" +
+	"\x06digest\x18\x03 \x01(\fR\x06digest\"\xc1\x01\n" +
+	"\x10PaperBuildPacket\x127\n" +
+	"\x06source\x18\x01 \x01(\v2\x1f.bunker.control.v1.PaperSourcesR\x06source\x12\x14\n" +
+	"\x05agent\x18\x02 \x01(\fR\x05agent\x12\x16\n" +
+	"\x06author\x18\x03 \x01(\fR\x06author\x12\x16\n" +
+	"\x06review\x18\x04 \x01(\fR\x06review\x12\x12\n" +
+	"\x04head\x18\x05 \x01(\fR\x04head\x12\x1a\n" +
+	"\bproposal\x18\x06 \x01(\fR\bproposal\"\x89\x01\n" +
+	"\x17VerifyPaperBuildRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12;\n" +
+	"\x06packet\x18\x02 \x01(\v2#.bunker.control.v1.PaperBuildPacketR\x06packet\"i\n" +
+	"\x12VerifiedPaperBuild\x12'\n" +
+	"\x0fproposal_sha256\x18\x01 \x01(\fR\x0eproposalSha256\x12\x16\n" +
+	"\x06review\x18\x02 \x01(\fR\x06review\x12\x12\n" +
+	"\x04head\x18\x03 \x01(\fR\x04head\"\x80\x01\n" +
+	"\fBuilderMedia\x12\x12\n" +
+	"\x04root\x18\x01 \x01(\tR\x04root\x12\x16\n" +
+	"\x06kernel\x18\x02 \x01(\fR\x06kernel\x12\x12\n" +
+	"\x04base\x18\x03 \x01(\fR\x04base\x12\x12\n" +
+	"\x04host\x18\x04 \x01(\fR\x04host\x12\x1c\n" +
+	"\tinventory\x18\x05 \x01(\fR\tinventory\"\x81\x01\n" +
+	"\x15MeasureBuilderRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x125\n" +
+	"\x05media\x18\x02 \x01(\v2\x1f.bunker.control.v1.BuilderMediaR\x05media\"^\n" +
+	"\x12BuilderMeasurement\x12\x14\n" +
+	"\x05image\x18\x01 \x01(\fR\x05image\x12\x1c\n" +
+	"\ttoolchain\x18\x02 \x01(\fR\ttoolchain\x12\x14\n" +
+	"\x05files\x18\x03 \x01(\rR\x05files\"\x8d\x02\n" +
+	"\x16ApplyPaperBuildRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12;\n" +
+	"\x06packet\x18\x02 \x01(\v2#.bunker.control.v1.PaperBuildPacketR\x06packet\x12\x16\n" +
+	"\x06action\x18\x03 \x01(\tR\x06action\x125\n" +
+	"\x05media\x18\x04 \x01(\v2\x1f.bunker.control.v1.BuilderMediaR\x05media\x12\x1c\n" +
+	"\tworkspace\x18\x05 \x01(\tR\tworkspace\x12\x16\n" +
+	"\x06output\x18\x06 \x01(\tR\x06output\"\x9a\x01\n" +
+	"\x10PaperBuildResult\x12\x12\n" +
+	"\x04head\x18\x01 \x01(\fR\x04head\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x02 \x01(\x04R\n" +
+	"generation\x12\x1c\n" +
+	"\tdirectory\x18\x03 \x01(\tR\tdirectory\x12\x1c\n" +
+	"\tcomponent\x18\x04 \x01(\fR\tcomponent\x12\x16\n" +
+	"\x06record\x18\x05 \x01(\fR\x06record\"\xcb\x01\n" +
+	"\x13PublicReaderRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x02 \x01(\x04R\n" +
+	"generation\x12\x10\n" +
+	"\x03uri\x18\x03 \x01(\tR\x03uri\x12\x1e\n" +
+	"\n" +
+	"activation\x18\x04 \x01(\fR\n" +
+	"activation\x12\x16\n" +
+	"\x06public\x18\x05 \x01(\bR\x06publicJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x06socketR\x03pin\"\x91\x01\n" +
+	"\x11PublicReaderReady\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x02 \x01(\x04R\n" +
+	"generation\x12\x1d\n" +
+	"\n" +
+	"expires_ms\x18\x03 \x01(\x03R\texpiresMs\x12\x10\n" +
+	"\x03url\x18\x04 \x01(\tR\x03urlJ\x04\b\x05\x10\x06R\x06socket\"\x88\x01\n" +
+	"\x12BuildStatusRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12!\n" +
+	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x1c\n" +
+	"\tdirectory\x18\x03 \x01(\tR\tdirectory\"\x92\x02\n" +
+	"\vBuildStatus\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x02 \x01(\x04R\n" +
+	"generation\x12!\n" +
+	"\foperation_id\x18\x03 \x01(\tR\voperationId\x12\x1c\n" +
+	"\tdirectory\x18\x04 \x01(\tR\tdirectory\x12\x12\n" +
+	"\x04kind\x18\x05 \x01(\tR\x04kind\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\tR\x05state\x12\x16\n" +
+	"\x06output\x18\a \x01(\tR\x06output\x12\x18\n" +
+	"\areceipt\x18\b \x01(\fR\areceipt\x12'\n" +
+	"\x0fcomponent_bytes\x18\t \x01(\x04R\x0ecomponentBytes2\xf2+\n" +
 	"\aControl\x12V\n" +
 	"\tChallenge\x12#.bunker.control.v1.ChallengeRequest\x1a$.bunker.control.v1.ChallengeResponse\x12H\n" +
 	"\tGetStatus\x12 .bunker.control.v1.StatusRequest\x1a\x19.bunker.control.v1.Status\x12E\n" +
@@ -8724,7 +11602,22 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\fCheckFollows\x12&.bunker.control.v1.CheckFollowsRequest\x1a\x1f.bunker.control.v1.FollowReport\x12S\n" +
 	"\vRecoveryKit\x12%.bunker.control.v1.RecoveryKitRequest\x1a\x1d.bunker.control.v1.OwnerReply\x12g\n" +
 	"\x12PrepareWasmRelease\x12,.bunker.control.v1.PrepareWasmReleaseRequest\x1a#.bunker.control.v1.WasmReleaseDraft\x12T\n" +
-	"\bReadWasm\x12$.bunker.control.v1.WasmReaderRequest\x1a\".bunker.control.v1.WasmReaderReplyB*Z(bunker.local/node/internal/rpc/controlv1b\x06proto3"
+	"\bReadWasm\x12$.bunker.control.v1.WasmReaderRequest\x1a\".bunker.control.v1.WasmReaderReply\x12h\n" +
+	"\x12GetDeploymentTerms\x12).bunker.control.v1.DeploymentTermsRequest\x1a'.bunker.control.v1.DeploymentTermsReply\x12P\n" +
+	"\n" +
+	"RunHarness\x12!.bunker.control.v1.HarnessRequest\x1a\x1f.bunker.control.v1.HarnessReply\x12_\n" +
+	"\x10ValidateManifest\x12*.bunker.control.v1.ValidateManifestRequest\x1a\x1f.bunker.control.v1.PlanResponse\x12S\n" +
+	"\n" +
+	"VerifyPlan\x12$.bunker.control.v1.VerifyPlanRequest\x1a\x1f.bunker.control.v1.VerifiedPlan\x12\\\n" +
+	"\rVerifyRelease\x12'.bunker.control.v1.VerifyReleaseRequest\x1a\".bunker.control.v1.VerifiedRelease\x12e\n" +
+	"\x10VerifyActivation\x12*.bunker.control.v1.VerifyActivationRequest\x1a%.bunker.control.v1.VerifiedActivation\x12c\n" +
+	"\x10ReviewPaperBuild\x12*.bunker.control.v1.ReviewPaperBuildRequest\x1a#.bunker.control.v1.PaperBuildReview\x12b\n" +
+	"\x11ProposePaperBuild\x12+.bunker.control.v1.ProposePaperBuildRequest\x1a .bunker.control.v1.PaperProposal\x12e\n" +
+	"\x10VerifyPaperBuild\x12*.bunker.control.v1.VerifyPaperBuildRequest\x1a%.bunker.control.v1.VerifiedPaperBuild\x12a\n" +
+	"\x0eMeasureBuilder\x12(.bunker.control.v1.MeasureBuilderRequest\x1a%.bunker.control.v1.BuilderMeasurement\x12a\n" +
+	"\x0fApplyPaperBuild\x12).bunker.control.v1.ApplyPaperBuildRequest\x1a#.bunker.control.v1.PaperBuildResult\x12c\n" +
+	"\x11ServePublicReader\x12&.bunker.control.v1.PublicReaderRequest\x1a$.bunker.control.v1.PublicReaderReady0\x01\x12W\n" +
+	"\x0eGetBuildStatus\x12%.bunker.control.v1.BuildStatusRequest\x1a\x1e.bunker.control.v1.BuildStatusB*Z(bunker.local/node/internal/rpc/controlv1b\x06proto3"
 
 var (
 	file_bunker_control_v1_control_proto_rawDescOnce sync.Once
@@ -8739,7 +11632,7 @@ func file_bunker_control_v1_control_proto_rawDescGZIP() []byte {
 }
 
 var file_bunker_control_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_bunker_control_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 90)
+var file_bunker_control_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 119)
 var file_bunker_control_v1_control_proto_goTypes = []any{
 	(Status_State)(0),                  // 0: bunker.control.v1.Status.State
 	(InvokeRequest_Route)(0),           // 1: bunker.control.v1.InvokeRequest.Route
@@ -8844,6 +11737,35 @@ var file_bunker_control_v1_control_proto_goTypes = []any{
 	(*WasmReleaseDraft)(nil),           // 100: bunker.control.v1.WasmReleaseDraft
 	(*WasmReaderRequest)(nil),          // 101: bunker.control.v1.WasmReaderRequest
 	(*WasmReaderReply)(nil),            // 102: bunker.control.v1.WasmReaderReply
+	(*DeploymentTermsRequest)(nil),     // 103: bunker.control.v1.DeploymentTermsRequest
+	(*DeploymentTermsReply)(nil),       // 104: bunker.control.v1.DeploymentTermsReply
+	(*HarnessRequest)(nil),             // 105: bunker.control.v1.HarnessRequest
+	(*HarnessReply)(nil),               // 106: bunker.control.v1.HarnessReply
+	(*ValidateManifestRequest)(nil),    // 107: bunker.control.v1.ValidateManifestRequest
+	(*VerifyPlanRequest)(nil),          // 108: bunker.control.v1.VerifyPlanRequest
+	(*VerifiedPlan)(nil),               // 109: bunker.control.v1.VerifiedPlan
+	(*PaperReleasePin)(nil),            // 110: bunker.control.v1.PaperReleasePin
+	(*VerifyReleaseRequest)(nil),       // 111: bunker.control.v1.VerifyReleaseRequest
+	(*VerifiedRelease)(nil),            // 112: bunker.control.v1.VerifiedRelease
+	(*VerifyActivationRequest)(nil),    // 113: bunker.control.v1.VerifyActivationRequest
+	(*VerifiedActivation)(nil),         // 114: bunker.control.v1.VerifiedActivation
+	(*PaperSources)(nil),               // 115: bunker.control.v1.PaperSources
+	(*ReviewPaperBuildRequest)(nil),    // 116: bunker.control.v1.ReviewPaperBuildRequest
+	(*PaperBuildReview)(nil),           // 117: bunker.control.v1.PaperBuildReview
+	(*ProposePaperBuildRequest)(nil),   // 118: bunker.control.v1.ProposePaperBuildRequest
+	(*PaperProposal)(nil),              // 119: bunker.control.v1.PaperProposal
+	(*PaperBuildPacket)(nil),           // 120: bunker.control.v1.PaperBuildPacket
+	(*VerifyPaperBuildRequest)(nil),    // 121: bunker.control.v1.VerifyPaperBuildRequest
+	(*VerifiedPaperBuild)(nil),         // 122: bunker.control.v1.VerifiedPaperBuild
+	(*BuilderMedia)(nil),               // 123: bunker.control.v1.BuilderMedia
+	(*MeasureBuilderRequest)(nil),      // 124: bunker.control.v1.MeasureBuilderRequest
+	(*BuilderMeasurement)(nil),         // 125: bunker.control.v1.BuilderMeasurement
+	(*ApplyPaperBuildRequest)(nil),     // 126: bunker.control.v1.ApplyPaperBuildRequest
+	(*PaperBuildResult)(nil),           // 127: bunker.control.v1.PaperBuildResult
+	(*PublicReaderRequest)(nil),        // 128: bunker.control.v1.PublicReaderRequest
+	(*PublicReaderReady)(nil),          // 129: bunker.control.v1.PublicReaderReady
+	(*BuildStatusRequest)(nil),         // 130: bunker.control.v1.BuildStatusRequest
+	(*BuildStatus)(nil),                // 131: bunker.control.v1.BuildStatus
 }
 var file_bunker_control_v1_control_proto_depIdxs = []int32{
 	13,  // 0: bunker.control.v1.ChallengeRequest.header:type_name -> bunker.control.v1.Header
@@ -8918,111 +11840,158 @@ var file_bunker_control_v1_control_proto_depIdxs = []int32{
 	98,  // 69: bunker.control.v1.PrepareWasmReleaseRequest.providers:type_name -> bunker.control.v1.WasmReleasePeer
 	98,  // 70: bunker.control.v1.PrepareWasmReleaseRequest.spares:type_name -> bunker.control.v1.WasmReleasePeer
 	13,  // 71: bunker.control.v1.WasmReaderRequest.header:type_name -> bunker.control.v1.Header
-	14,  // 72: bunker.control.v1.Control.Challenge:input_type -> bunker.control.v1.ChallengeRequest
-	16,  // 73: bunker.control.v1.Control.GetStatus:input_type -> bunker.control.v1.StatusRequest
-	19,  // 74: bunker.control.v1.Control.Watch:input_type -> bunker.control.v1.WatchRequest
-	22,  // 75: bunker.control.v1.Control.Plan:input_type -> bunker.control.v1.PlanRequest
-	24,  // 76: bunker.control.v1.Control.Approve:input_type -> bunker.control.v1.ApprovalRequest
-	26,  // 77: bunker.control.v1.Control.Deploy:input_type -> bunker.control.v1.DeployRequest
-	30,  // 78: bunker.control.v1.Control.Inspect:input_type -> bunker.control.v1.InspectRequest
-	31,  // 79: bunker.control.v1.Control.Cancel:input_type -> bunker.control.v1.CancelRequest
-	32,  // 80: bunker.control.v1.Control.Drain:input_type -> bunker.control.v1.DrainRequest
-	33,  // 81: bunker.control.v1.Control.Stop:input_type -> bunker.control.v1.StopRequest
-	35,  // 82: bunker.control.v1.Control.Invoke:input_type -> bunker.control.v1.InvokeRequest
-	37,  // 83: bunker.control.v1.Control.CancelInvocation:input_type -> bunker.control.v1.CancelInvocationRequest
-	38,  // 84: bunker.control.v1.Control.QueryPublic:input_type -> bunker.control.v1.QueryPublicRequest
-	16,  // 85: bunker.control.v1.Control.GetActivity:input_type -> bunker.control.v1.StatusRequest
-	19,  // 86: bunker.control.v1.Control.WatchActivity:input_type -> bunker.control.v1.WatchRequest
-	41,  // 87: bunker.control.v1.Control.LockPlacement:input_type -> bunker.control.v1.LockPlacementRequest
-	43,  // 88: bunker.control.v1.Control.ReservePlacement:input_type -> bunker.control.v1.ReservePlacementRequest
-	45,  // 89: bunker.control.v1.Control.PrepareLaunch:input_type -> bunker.control.v1.PrepareLaunchRequest
-	47,  // 90: bunker.control.v1.Control.CommitLaunch:input_type -> bunker.control.v1.CommitLaunchRequest
-	28,  // 91: bunker.control.v1.Control.GetLaunchSnapshot:input_type -> bunker.control.v1.LaunchSnapshotRequest
-	49,  // 92: bunker.control.v1.Control.GetAvailability:input_type -> bunker.control.v1.AvailabilityRequest
-	35,  // 93: bunker.control.v1.Control.QueryLocalPaper:input_type -> bunker.control.v1.InvokeRequest
-	17,  // 94: bunker.control.v1.Control.Workflow:input_type -> bunker.control.v1.WorkflowRequest
-	16,  // 95: bunker.control.v1.Control.GetNodeReview:input_type -> bunker.control.v1.StatusRequest
-	16,  // 96: bunker.control.v1.Control.GetProviderStatus:input_type -> bunker.control.v1.StatusRequest
-	16,  // 97: bunker.control.v1.Control.ListAgents:input_type -> bunker.control.v1.StatusRequest
-	19,  // 98: bunker.control.v1.Control.WatchAgents:input_type -> bunker.control.v1.WatchRequest
-	62,  // 99: bunker.control.v1.Control.PrepareAgent:input_type -> bunker.control.v1.PrepareAgentRequest
-	65,  // 100: bunker.control.v1.Control.EnrollAgent:input_type -> bunker.control.v1.SignedAgentRequest
-	64,  // 101: bunker.control.v1.Control.ProveAgent:input_type -> bunker.control.v1.AgentRequest
-	65,  // 102: bunker.control.v1.Control.ActivateAgent:input_type -> bunker.control.v1.SignedAgentRequest
-	68,  // 103: bunker.control.v1.Control.ChangeAgent:input_type -> bunker.control.v1.ChangeAgentRequest
-	69,  // 104: bunker.control.v1.Control.PlanAgentData:input_type -> bunker.control.v1.AgentDataRequest
-	71,  // 105: bunker.control.v1.Control.QueryAgent:input_type -> bunker.control.v1.QueryAgentRequest
-	94,  // 106: bunker.control.v1.Control.GetDiagnostics:input_type -> bunker.control.v1.DiagnosticsRequest
-	96,  // 107: bunker.control.v1.Control.GetReportPage:input_type -> bunker.control.v1.ReportRequest
-	73,  // 108: bunker.control.v1.Control.CreateProject:input_type -> bunker.control.v1.CreateProjectRequest
-	78,  // 109: bunker.control.v1.Control.BuildAgent:input_type -> bunker.control.v1.BuildAgentRequest
-	80,  // 110: bunker.control.v1.Control.InspectBuild:input_type -> bunker.control.v1.InspectBuildRequest
-	82,  // 111: bunker.control.v1.Control.TestBuild:input_type -> bunker.control.v1.TestBuildRequest
-	75,  // 112: bunker.control.v1.Control.OpenOwner:input_type -> bunker.control.v1.OpenOwnerRequest
-	77,  // 113: bunker.control.v1.Control.ApproveAgentRelease:input_type -> bunker.control.v1.OwnerAgentRequest
-	77,  // 114: bunker.control.v1.Control.ApproveAgentActivation:input_type -> bunker.control.v1.OwnerAgentRequest
-	84,  // 115: bunker.control.v1.Control.ProviderControl:input_type -> bunker.control.v1.ProviderControlRequest
-	86,  // 116: bunker.control.v1.Control.BuildProject:input_type -> bunker.control.v1.BuildProjectRequest
-	88,  // 117: bunker.control.v1.Control.BuildGitHub:input_type -> bunker.control.v1.BuildGitHubRequest
-	90,  // 118: bunker.control.v1.Control.CheckFollows:input_type -> bunker.control.v1.CheckFollowsRequest
-	93,  // 119: bunker.control.v1.Control.RecoveryKit:input_type -> bunker.control.v1.RecoveryKitRequest
-	99,  // 120: bunker.control.v1.Control.PrepareWasmRelease:input_type -> bunker.control.v1.PrepareWasmReleaseRequest
-	101, // 121: bunker.control.v1.Control.ReadWasm:input_type -> bunker.control.v1.WasmReaderRequest
-	15,  // 122: bunker.control.v1.Control.Challenge:output_type -> bunker.control.v1.ChallengeResponse
-	20,  // 123: bunker.control.v1.Control.GetStatus:output_type -> bunker.control.v1.Status
-	20,  // 124: bunker.control.v1.Control.Watch:output_type -> bunker.control.v1.Status
-	23,  // 125: bunker.control.v1.Control.Plan:output_type -> bunker.control.v1.PlanResponse
-	25,  // 126: bunker.control.v1.Control.Approve:output_type -> bunker.control.v1.Approval
-	27,  // 127: bunker.control.v1.Control.Deploy:output_type -> bunker.control.v1.Deployment
-	27,  // 128: bunker.control.v1.Control.Inspect:output_type -> bunker.control.v1.Deployment
-	34,  // 129: bunker.control.v1.Control.Cancel:output_type -> bunker.control.v1.Acknowledgement
-	34,  // 130: bunker.control.v1.Control.Drain:output_type -> bunker.control.v1.Acknowledgement
-	34,  // 131: bunker.control.v1.Control.Stop:output_type -> bunker.control.v1.Acknowledgement
-	36,  // 132: bunker.control.v1.Control.Invoke:output_type -> bunker.control.v1.InvokeResponse
-	34,  // 133: bunker.control.v1.Control.CancelInvocation:output_type -> bunker.control.v1.Acknowledgement
-	39,  // 134: bunker.control.v1.Control.QueryPublic:output_type -> bunker.control.v1.QueryPublicResponse
-	21,  // 135: bunker.control.v1.Control.GetActivity:output_type -> bunker.control.v1.Activity
-	21,  // 136: bunker.control.v1.Control.WatchActivity:output_type -> bunker.control.v1.Activity
-	42,  // 137: bunker.control.v1.Control.LockPlacement:output_type -> bunker.control.v1.LockPlacementResponse
-	44,  // 138: bunker.control.v1.Control.ReservePlacement:output_type -> bunker.control.v1.ReservePlacementResponse
-	46,  // 139: bunker.control.v1.Control.PrepareLaunch:output_type -> bunker.control.v1.PrepareLaunchResponse
-	48,  // 140: bunker.control.v1.Control.CommitLaunch:output_type -> bunker.control.v1.CommitLaunchResponse
-	29,  // 141: bunker.control.v1.Control.GetLaunchSnapshot:output_type -> bunker.control.v1.LaunchSnapshot
-	50,  // 142: bunker.control.v1.Control.GetAvailability:output_type -> bunker.control.v1.Availability
-	36,  // 143: bunker.control.v1.Control.QueryLocalPaper:output_type -> bunker.control.v1.InvokeResponse
-	18,  // 144: bunker.control.v1.Control.Workflow:output_type -> bunker.control.v1.WorkflowReply
-	55,  // 145: bunker.control.v1.Control.GetNodeReview:output_type -> bunker.control.v1.NodeReview
-	54,  // 146: bunker.control.v1.Control.GetProviderStatus:output_type -> bunker.control.v1.ProviderStatus
-	58,  // 147: bunker.control.v1.Control.ListAgents:output_type -> bunker.control.v1.AgentList
-	58,  // 148: bunker.control.v1.Control.WatchAgents:output_type -> bunker.control.v1.AgentList
-	63,  // 149: bunker.control.v1.Control.PrepareAgent:output_type -> bunker.control.v1.PreparedAgent
-	66,  // 150: bunker.control.v1.Control.EnrollAgent:output_type -> bunker.control.v1.AgentReply
-	67,  // 151: bunker.control.v1.Control.ProveAgent:output_type -> bunker.control.v1.AgentProof
-	66,  // 152: bunker.control.v1.Control.ActivateAgent:output_type -> bunker.control.v1.AgentReply
-	66,  // 153: bunker.control.v1.Control.ChangeAgent:output_type -> bunker.control.v1.AgentReply
-	70,  // 154: bunker.control.v1.Control.PlanAgentData:output_type -> bunker.control.v1.AgentDataPlan
-	72,  // 155: bunker.control.v1.Control.QueryAgent:output_type -> bunker.control.v1.AgentAnswer
-	95,  // 156: bunker.control.v1.Control.GetDiagnostics:output_type -> bunker.control.v1.DiagnosticsReply
-	97,  // 157: bunker.control.v1.Control.GetReportPage:output_type -> bunker.control.v1.ReportPage
-	74,  // 158: bunker.control.v1.Control.CreateProject:output_type -> bunker.control.v1.CreateProjectReply
-	79,  // 159: bunker.control.v1.Control.BuildAgent:output_type -> bunker.control.v1.BuildAgentReply
-	81,  // 160: bunker.control.v1.Control.InspectBuild:output_type -> bunker.control.v1.BuildReview
-	83,  // 161: bunker.control.v1.Control.TestBuild:output_type -> bunker.control.v1.TestBuildReply
-	76,  // 162: bunker.control.v1.Control.OpenOwner:output_type -> bunker.control.v1.OwnerReply
-	66,  // 163: bunker.control.v1.Control.ApproveAgentRelease:output_type -> bunker.control.v1.AgentReply
-	66,  // 164: bunker.control.v1.Control.ApproveAgentActivation:output_type -> bunker.control.v1.AgentReply
-	85,  // 165: bunker.control.v1.Control.ProviderControl:output_type -> bunker.control.v1.ProviderControlReply
-	87,  // 166: bunker.control.v1.Control.BuildProject:output_type -> bunker.control.v1.ProjectBuildReply
-	89,  // 167: bunker.control.v1.Control.BuildGitHub:output_type -> bunker.control.v1.GitHubProjectReply
-	91,  // 168: bunker.control.v1.Control.CheckFollows:output_type -> bunker.control.v1.FollowReport
-	76,  // 169: bunker.control.v1.Control.RecoveryKit:output_type -> bunker.control.v1.OwnerReply
-	100, // 170: bunker.control.v1.Control.PrepareWasmRelease:output_type -> bunker.control.v1.WasmReleaseDraft
-	102, // 171: bunker.control.v1.Control.ReadWasm:output_type -> bunker.control.v1.WasmReaderReply
-	122, // [122:172] is the sub-list for method output_type
-	72,  // [72:122] is the sub-list for method input_type
-	72,  // [72:72] is the sub-list for extension type_name
-	72,  // [72:72] is the sub-list for extension extendee
-	0,   // [0:72] is the sub-list for field type_name
+	13,  // 72: bunker.control.v1.DeploymentTermsRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 73: bunker.control.v1.HarnessRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 74: bunker.control.v1.ValidateManifestRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 75: bunker.control.v1.VerifyPlanRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 76: bunker.control.v1.VerifyReleaseRequest.header:type_name -> bunker.control.v1.Header
+	110, // 77: bunker.control.v1.VerifyReleaseRequest.pin:type_name -> bunker.control.v1.PaperReleasePin
+	13,  // 78: bunker.control.v1.VerifyActivationRequest.header:type_name -> bunker.control.v1.Header
+	110, // 79: bunker.control.v1.VerifyActivationRequest.pin:type_name -> bunker.control.v1.PaperReleasePin
+	13,  // 80: bunker.control.v1.ReviewPaperBuildRequest.header:type_name -> bunker.control.v1.Header
+	115, // 81: bunker.control.v1.ReviewPaperBuildRequest.source:type_name -> bunker.control.v1.PaperSources
+	13,  // 82: bunker.control.v1.ProposePaperBuildRequest.header:type_name -> bunker.control.v1.Header
+	115, // 83: bunker.control.v1.PaperBuildPacket.source:type_name -> bunker.control.v1.PaperSources
+	13,  // 84: bunker.control.v1.VerifyPaperBuildRequest.header:type_name -> bunker.control.v1.Header
+	120, // 85: bunker.control.v1.VerifyPaperBuildRequest.packet:type_name -> bunker.control.v1.PaperBuildPacket
+	13,  // 86: bunker.control.v1.MeasureBuilderRequest.header:type_name -> bunker.control.v1.Header
+	123, // 87: bunker.control.v1.MeasureBuilderRequest.media:type_name -> bunker.control.v1.BuilderMedia
+	13,  // 88: bunker.control.v1.ApplyPaperBuildRequest.header:type_name -> bunker.control.v1.Header
+	120, // 89: bunker.control.v1.ApplyPaperBuildRequest.packet:type_name -> bunker.control.v1.PaperBuildPacket
+	123, // 90: bunker.control.v1.ApplyPaperBuildRequest.media:type_name -> bunker.control.v1.BuilderMedia
+	13,  // 91: bunker.control.v1.PublicReaderRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 92: bunker.control.v1.BuildStatusRequest.header:type_name -> bunker.control.v1.Header
+	14,  // 93: bunker.control.v1.Control.Challenge:input_type -> bunker.control.v1.ChallengeRequest
+	16,  // 94: bunker.control.v1.Control.GetStatus:input_type -> bunker.control.v1.StatusRequest
+	19,  // 95: bunker.control.v1.Control.Watch:input_type -> bunker.control.v1.WatchRequest
+	22,  // 96: bunker.control.v1.Control.Plan:input_type -> bunker.control.v1.PlanRequest
+	24,  // 97: bunker.control.v1.Control.Approve:input_type -> bunker.control.v1.ApprovalRequest
+	26,  // 98: bunker.control.v1.Control.Deploy:input_type -> bunker.control.v1.DeployRequest
+	30,  // 99: bunker.control.v1.Control.Inspect:input_type -> bunker.control.v1.InspectRequest
+	31,  // 100: bunker.control.v1.Control.Cancel:input_type -> bunker.control.v1.CancelRequest
+	32,  // 101: bunker.control.v1.Control.Drain:input_type -> bunker.control.v1.DrainRequest
+	33,  // 102: bunker.control.v1.Control.Stop:input_type -> bunker.control.v1.StopRequest
+	35,  // 103: bunker.control.v1.Control.Invoke:input_type -> bunker.control.v1.InvokeRequest
+	37,  // 104: bunker.control.v1.Control.CancelInvocation:input_type -> bunker.control.v1.CancelInvocationRequest
+	38,  // 105: bunker.control.v1.Control.QueryPublic:input_type -> bunker.control.v1.QueryPublicRequest
+	16,  // 106: bunker.control.v1.Control.GetActivity:input_type -> bunker.control.v1.StatusRequest
+	19,  // 107: bunker.control.v1.Control.WatchActivity:input_type -> bunker.control.v1.WatchRequest
+	41,  // 108: bunker.control.v1.Control.LockPlacement:input_type -> bunker.control.v1.LockPlacementRequest
+	43,  // 109: bunker.control.v1.Control.ReservePlacement:input_type -> bunker.control.v1.ReservePlacementRequest
+	45,  // 110: bunker.control.v1.Control.PrepareLaunch:input_type -> bunker.control.v1.PrepareLaunchRequest
+	47,  // 111: bunker.control.v1.Control.CommitLaunch:input_type -> bunker.control.v1.CommitLaunchRequest
+	28,  // 112: bunker.control.v1.Control.GetLaunchSnapshot:input_type -> bunker.control.v1.LaunchSnapshotRequest
+	49,  // 113: bunker.control.v1.Control.GetAvailability:input_type -> bunker.control.v1.AvailabilityRequest
+	35,  // 114: bunker.control.v1.Control.QueryLocalPaper:input_type -> bunker.control.v1.InvokeRequest
+	17,  // 115: bunker.control.v1.Control.Workflow:input_type -> bunker.control.v1.WorkflowRequest
+	16,  // 116: bunker.control.v1.Control.GetNodeReview:input_type -> bunker.control.v1.StatusRequest
+	16,  // 117: bunker.control.v1.Control.GetProviderStatus:input_type -> bunker.control.v1.StatusRequest
+	16,  // 118: bunker.control.v1.Control.ListAgents:input_type -> bunker.control.v1.StatusRequest
+	19,  // 119: bunker.control.v1.Control.WatchAgents:input_type -> bunker.control.v1.WatchRequest
+	62,  // 120: bunker.control.v1.Control.PrepareAgent:input_type -> bunker.control.v1.PrepareAgentRequest
+	65,  // 121: bunker.control.v1.Control.EnrollAgent:input_type -> bunker.control.v1.SignedAgentRequest
+	64,  // 122: bunker.control.v1.Control.ProveAgent:input_type -> bunker.control.v1.AgentRequest
+	65,  // 123: bunker.control.v1.Control.ActivateAgent:input_type -> bunker.control.v1.SignedAgentRequest
+	68,  // 124: bunker.control.v1.Control.ChangeAgent:input_type -> bunker.control.v1.ChangeAgentRequest
+	69,  // 125: bunker.control.v1.Control.PlanAgentData:input_type -> bunker.control.v1.AgentDataRequest
+	71,  // 126: bunker.control.v1.Control.QueryAgent:input_type -> bunker.control.v1.QueryAgentRequest
+	94,  // 127: bunker.control.v1.Control.GetDiagnostics:input_type -> bunker.control.v1.DiagnosticsRequest
+	96,  // 128: bunker.control.v1.Control.GetReportPage:input_type -> bunker.control.v1.ReportRequest
+	73,  // 129: bunker.control.v1.Control.CreateProject:input_type -> bunker.control.v1.CreateProjectRequest
+	78,  // 130: bunker.control.v1.Control.BuildAgent:input_type -> bunker.control.v1.BuildAgentRequest
+	80,  // 131: bunker.control.v1.Control.InspectBuild:input_type -> bunker.control.v1.InspectBuildRequest
+	82,  // 132: bunker.control.v1.Control.TestBuild:input_type -> bunker.control.v1.TestBuildRequest
+	75,  // 133: bunker.control.v1.Control.OpenOwner:input_type -> bunker.control.v1.OpenOwnerRequest
+	77,  // 134: bunker.control.v1.Control.ApproveAgentRelease:input_type -> bunker.control.v1.OwnerAgentRequest
+	77,  // 135: bunker.control.v1.Control.ApproveAgentActivation:input_type -> bunker.control.v1.OwnerAgentRequest
+	84,  // 136: bunker.control.v1.Control.ProviderControl:input_type -> bunker.control.v1.ProviderControlRequest
+	86,  // 137: bunker.control.v1.Control.BuildProject:input_type -> bunker.control.v1.BuildProjectRequest
+	88,  // 138: bunker.control.v1.Control.BuildGitHub:input_type -> bunker.control.v1.BuildGitHubRequest
+	90,  // 139: bunker.control.v1.Control.CheckFollows:input_type -> bunker.control.v1.CheckFollowsRequest
+	93,  // 140: bunker.control.v1.Control.RecoveryKit:input_type -> bunker.control.v1.RecoveryKitRequest
+	99,  // 141: bunker.control.v1.Control.PrepareWasmRelease:input_type -> bunker.control.v1.PrepareWasmReleaseRequest
+	101, // 142: bunker.control.v1.Control.ReadWasm:input_type -> bunker.control.v1.WasmReaderRequest
+	103, // 143: bunker.control.v1.Control.GetDeploymentTerms:input_type -> bunker.control.v1.DeploymentTermsRequest
+	105, // 144: bunker.control.v1.Control.RunHarness:input_type -> bunker.control.v1.HarnessRequest
+	107, // 145: bunker.control.v1.Control.ValidateManifest:input_type -> bunker.control.v1.ValidateManifestRequest
+	108, // 146: bunker.control.v1.Control.VerifyPlan:input_type -> bunker.control.v1.VerifyPlanRequest
+	111, // 147: bunker.control.v1.Control.VerifyRelease:input_type -> bunker.control.v1.VerifyReleaseRequest
+	113, // 148: bunker.control.v1.Control.VerifyActivation:input_type -> bunker.control.v1.VerifyActivationRequest
+	116, // 149: bunker.control.v1.Control.ReviewPaperBuild:input_type -> bunker.control.v1.ReviewPaperBuildRequest
+	118, // 150: bunker.control.v1.Control.ProposePaperBuild:input_type -> bunker.control.v1.ProposePaperBuildRequest
+	121, // 151: bunker.control.v1.Control.VerifyPaperBuild:input_type -> bunker.control.v1.VerifyPaperBuildRequest
+	124, // 152: bunker.control.v1.Control.MeasureBuilder:input_type -> bunker.control.v1.MeasureBuilderRequest
+	126, // 153: bunker.control.v1.Control.ApplyPaperBuild:input_type -> bunker.control.v1.ApplyPaperBuildRequest
+	128, // 154: bunker.control.v1.Control.ServePublicReader:input_type -> bunker.control.v1.PublicReaderRequest
+	130, // 155: bunker.control.v1.Control.GetBuildStatus:input_type -> bunker.control.v1.BuildStatusRequest
+	15,  // 156: bunker.control.v1.Control.Challenge:output_type -> bunker.control.v1.ChallengeResponse
+	20,  // 157: bunker.control.v1.Control.GetStatus:output_type -> bunker.control.v1.Status
+	20,  // 158: bunker.control.v1.Control.Watch:output_type -> bunker.control.v1.Status
+	23,  // 159: bunker.control.v1.Control.Plan:output_type -> bunker.control.v1.PlanResponse
+	25,  // 160: bunker.control.v1.Control.Approve:output_type -> bunker.control.v1.Approval
+	27,  // 161: bunker.control.v1.Control.Deploy:output_type -> bunker.control.v1.Deployment
+	27,  // 162: bunker.control.v1.Control.Inspect:output_type -> bunker.control.v1.Deployment
+	34,  // 163: bunker.control.v1.Control.Cancel:output_type -> bunker.control.v1.Acknowledgement
+	34,  // 164: bunker.control.v1.Control.Drain:output_type -> bunker.control.v1.Acknowledgement
+	34,  // 165: bunker.control.v1.Control.Stop:output_type -> bunker.control.v1.Acknowledgement
+	36,  // 166: bunker.control.v1.Control.Invoke:output_type -> bunker.control.v1.InvokeResponse
+	34,  // 167: bunker.control.v1.Control.CancelInvocation:output_type -> bunker.control.v1.Acknowledgement
+	39,  // 168: bunker.control.v1.Control.QueryPublic:output_type -> bunker.control.v1.QueryPublicResponse
+	21,  // 169: bunker.control.v1.Control.GetActivity:output_type -> bunker.control.v1.Activity
+	21,  // 170: bunker.control.v1.Control.WatchActivity:output_type -> bunker.control.v1.Activity
+	42,  // 171: bunker.control.v1.Control.LockPlacement:output_type -> bunker.control.v1.LockPlacementResponse
+	44,  // 172: bunker.control.v1.Control.ReservePlacement:output_type -> bunker.control.v1.ReservePlacementResponse
+	46,  // 173: bunker.control.v1.Control.PrepareLaunch:output_type -> bunker.control.v1.PrepareLaunchResponse
+	48,  // 174: bunker.control.v1.Control.CommitLaunch:output_type -> bunker.control.v1.CommitLaunchResponse
+	29,  // 175: bunker.control.v1.Control.GetLaunchSnapshot:output_type -> bunker.control.v1.LaunchSnapshot
+	50,  // 176: bunker.control.v1.Control.GetAvailability:output_type -> bunker.control.v1.Availability
+	36,  // 177: bunker.control.v1.Control.QueryLocalPaper:output_type -> bunker.control.v1.InvokeResponse
+	18,  // 178: bunker.control.v1.Control.Workflow:output_type -> bunker.control.v1.WorkflowReply
+	55,  // 179: bunker.control.v1.Control.GetNodeReview:output_type -> bunker.control.v1.NodeReview
+	54,  // 180: bunker.control.v1.Control.GetProviderStatus:output_type -> bunker.control.v1.ProviderStatus
+	58,  // 181: bunker.control.v1.Control.ListAgents:output_type -> bunker.control.v1.AgentList
+	58,  // 182: bunker.control.v1.Control.WatchAgents:output_type -> bunker.control.v1.AgentList
+	63,  // 183: bunker.control.v1.Control.PrepareAgent:output_type -> bunker.control.v1.PreparedAgent
+	66,  // 184: bunker.control.v1.Control.EnrollAgent:output_type -> bunker.control.v1.AgentReply
+	67,  // 185: bunker.control.v1.Control.ProveAgent:output_type -> bunker.control.v1.AgentProof
+	66,  // 186: bunker.control.v1.Control.ActivateAgent:output_type -> bunker.control.v1.AgentReply
+	66,  // 187: bunker.control.v1.Control.ChangeAgent:output_type -> bunker.control.v1.AgentReply
+	70,  // 188: bunker.control.v1.Control.PlanAgentData:output_type -> bunker.control.v1.AgentDataPlan
+	72,  // 189: bunker.control.v1.Control.QueryAgent:output_type -> bunker.control.v1.AgentAnswer
+	95,  // 190: bunker.control.v1.Control.GetDiagnostics:output_type -> bunker.control.v1.DiagnosticsReply
+	97,  // 191: bunker.control.v1.Control.GetReportPage:output_type -> bunker.control.v1.ReportPage
+	74,  // 192: bunker.control.v1.Control.CreateProject:output_type -> bunker.control.v1.CreateProjectReply
+	79,  // 193: bunker.control.v1.Control.BuildAgent:output_type -> bunker.control.v1.BuildAgentReply
+	81,  // 194: bunker.control.v1.Control.InspectBuild:output_type -> bunker.control.v1.BuildReview
+	83,  // 195: bunker.control.v1.Control.TestBuild:output_type -> bunker.control.v1.TestBuildReply
+	76,  // 196: bunker.control.v1.Control.OpenOwner:output_type -> bunker.control.v1.OwnerReply
+	66,  // 197: bunker.control.v1.Control.ApproveAgentRelease:output_type -> bunker.control.v1.AgentReply
+	66,  // 198: bunker.control.v1.Control.ApproveAgentActivation:output_type -> bunker.control.v1.AgentReply
+	85,  // 199: bunker.control.v1.Control.ProviderControl:output_type -> bunker.control.v1.ProviderControlReply
+	87,  // 200: bunker.control.v1.Control.BuildProject:output_type -> bunker.control.v1.ProjectBuildReply
+	89,  // 201: bunker.control.v1.Control.BuildGitHub:output_type -> bunker.control.v1.GitHubProjectReply
+	91,  // 202: bunker.control.v1.Control.CheckFollows:output_type -> bunker.control.v1.FollowReport
+	76,  // 203: bunker.control.v1.Control.RecoveryKit:output_type -> bunker.control.v1.OwnerReply
+	100, // 204: bunker.control.v1.Control.PrepareWasmRelease:output_type -> bunker.control.v1.WasmReleaseDraft
+	102, // 205: bunker.control.v1.Control.ReadWasm:output_type -> bunker.control.v1.WasmReaderReply
+	104, // 206: bunker.control.v1.Control.GetDeploymentTerms:output_type -> bunker.control.v1.DeploymentTermsReply
+	106, // 207: bunker.control.v1.Control.RunHarness:output_type -> bunker.control.v1.HarnessReply
+	23,  // 208: bunker.control.v1.Control.ValidateManifest:output_type -> bunker.control.v1.PlanResponse
+	109, // 209: bunker.control.v1.Control.VerifyPlan:output_type -> bunker.control.v1.VerifiedPlan
+	112, // 210: bunker.control.v1.Control.VerifyRelease:output_type -> bunker.control.v1.VerifiedRelease
+	114, // 211: bunker.control.v1.Control.VerifyActivation:output_type -> bunker.control.v1.VerifiedActivation
+	117, // 212: bunker.control.v1.Control.ReviewPaperBuild:output_type -> bunker.control.v1.PaperBuildReview
+	119, // 213: bunker.control.v1.Control.ProposePaperBuild:output_type -> bunker.control.v1.PaperProposal
+	122, // 214: bunker.control.v1.Control.VerifyPaperBuild:output_type -> bunker.control.v1.VerifiedPaperBuild
+	125, // 215: bunker.control.v1.Control.MeasureBuilder:output_type -> bunker.control.v1.BuilderMeasurement
+	127, // 216: bunker.control.v1.Control.ApplyPaperBuild:output_type -> bunker.control.v1.PaperBuildResult
+	129, // 217: bunker.control.v1.Control.ServePublicReader:output_type -> bunker.control.v1.PublicReaderReady
+	131, // 218: bunker.control.v1.Control.GetBuildStatus:output_type -> bunker.control.v1.BuildStatus
+	156, // [156:219] is the sub-list for method output_type
+	93,  // [93:156] is the sub-list for method input_type
+	93,  // [93:93] is the sub-list for extension type_name
+	93,  // [93:93] is the sub-list for extension extendee
+	0,   // [0:93] is the sub-list for field type_name
 }
 
 func init() { file_bunker_control_v1_control_proto_init() }
@@ -9034,13 +12003,15 @@ func file_bunker_control_v1_control_proto_init() {
 	file_bunker_control_v1_control_proto_msgTypes[23].OneofWrappers = []any{}
 	file_bunker_control_v1_control_proto_msgTypes[26].OneofWrappers = []any{}
 	file_bunker_control_v1_control_proto_msgTypes[59].OneofWrappers = []any{}
+	file_bunker_control_v1_control_proto_msgTypes[92].OneofWrappers = []any{}
+	file_bunker_control_v1_control_proto_msgTypes[93].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bunker_control_v1_control_proto_rawDesc), len(file_bunker_control_v1_control_proto_rawDesc)),
 			NumEnums:      13,
-			NumMessages:   90,
+			NumMessages:   119,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

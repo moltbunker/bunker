@@ -41,12 +41,12 @@ Use `make mac-builder-guard` with the same cached kernel and QEMU to check [cont
 
 ### Measure local Mac builder media
 
-The offline Mac command reads an operator-prepared public cache. It never starts QEMU, sends credentials or consumes an attempt. Supply a canonical absolute directory with regular, single-link, non-executable files named `kernel`, `base.cpio`, `qemu-system-aarch64` and `tools.list`. The uncompressed base must be the [minimal init archive](../runtime/builder/README.md) with no Cargo probe. Place tools below the cache using the exact guest-relative paths.
+The Mac CLI asks a [running local daemon](#foreground-node) to measure an operator-prepared public cache. Set `profile_dir` to that daemon’s profile directory. It never starts QEMU, sends credentials or consumes an attempt. Supply a canonical absolute directory with regular, single-link, non-executable files named `kernel`, `base.cpio`, `qemu-system-aarch64` and `tools.list`. The uncompressed base must be the [minimal init archive](../runtime/builder/README.md) with no Cargo probe. Place tools below the cache using the exact guest-relative paths.
 
 Each inventory line contains the lowercase SHA-256, canonical decimal byte count, guest mode (`x` for executable or `r` for read-only) and guest-relative path. Separate fields with a single ASCII space and terminate each line with LF. Sort by path in ascending byte order. No comments, blank lines, source files, device entries or directory declarations. The operator must independently verify package provenance and approve the inventory hash.
 
 ```sh
-bunker measure-builder "$CACHE" --kernel "$KERNEL_SHA256" --base "$BASE_SHA256" \
+bunker --node "$profile_dir" measure-builder "$CACHE" --kernel "$KERNEL_SHA256" --base "$BASE_SHA256" \
   --host "$QEMU_SHA256" --inventory "$INVENTORY_SHA256"
 ```
 
@@ -56,7 +56,7 @@ Compare the reported `image_sha256` and `toolchain_sha256` against the independe
 
 On Apple silicon run `make mac-author-check` with the same local crate cache as [build admission](#local-author-and-isolated-validation-checks). This offline exercise uses a disposable encrypted owner vault, a temporary public source edit, explicit synthetic environment digests and a temporary SQLite controller. It does not need a guest OS or a compiler VM. The [subprocess test](../node/internal/build/author_cli_darwin_test.go) demonstrates the full pipe exchange, including the separate operator review, replay checks and restart.
 
-For manual integration, run `.build/bin/bunker author-build --help` and check the [authorization profile](../protocol/build-approval.md) first. Use a trusted controller that owns the input pipe, bounds the output and authenticates the local author session. Use public files you have reviewed and local paths selected by the operator. Every command uses the following arguments in addition to its positional files.
+For manual integration, run `.build/bin/bunker author-build --help` and check the [authorization profile](../protocol/build-approval.md) first. Select a [running local daemon](#foreground-node) with `--node "$profile_dir"` for `author-build`, `review-build` and `verify-build`. Use a trusted controller that owns the input pipe, bounds the output and authenticates the local author session. Use public files you have reviewed and local paths selected by the operator. Every command uses the following arguments in addition to its positional files.
 
 ```text
 --public-source --index INDEX_FILE --lib LIB_FILE
@@ -67,17 +67,17 @@ For manual integration, run `.build/bin/bunker author-build --help` and check th
 
 All keys, IDs and SHA-256 digests are 64 lowercase hexadecimal characters. For a successor supply `--generation N --previous PREVIOUS_HEAD` on every command for that request. The first generation defaults to 1 with no predecessor. The operator must authenticate its own pins, including the previous checkpoint and tool measurements.
 
-1. Start `bunker author-build MANIFEST` with the common arguments. Leave standard input connected to a dedicated anonymous pipe with only one reader. The first JSON line includes the agent ID, public author key, request hex, validity window, proposed head and the two operations. The default lifetime is 600 seconds. Use `--lifetime SECONDS` from 1 through 3600. The private key stays in this process.
+1. Start `bunker author-build MANIFEST` with the common arguments. Leave standard input connected to a dedicated anonymous pipe with only one reader. The first JSON line includes the agent ID, public author key, request hex, validity window, proposed head and the two operations. The default lifetime is 600 seconds. Use `--lifetime SECONDS` from 1 through 3600. The daemon keeps the temporary author key.
 2. Store only the request hex in a regular file. Run `bunker review-build MANIFEST REQUEST --agent ID --author PUBLIC_KEY` with an independently reviewed copy of the inputs and the same trusted pins. Check both operation IDs, source, resource, timing, budget and role keys before approving. Retain the reviewed request digest and checkpoint separately from the received proposal.
 3. On the trusted owner side run `bunker-authority approve-build VAULT OWNER research REVIEW_SHA256 REQUEST_HEX` with the digest from the independent review. Use the private owner passphrase pipe described under [independent plan approval](#independent-plan-approval). Never send the passphrase to the author.
-4. Send only the successful lowercase approval hex plus LF into the original author's input pipe, then close it. The second JSON line contains `proposal_hex` and `proposal_sha256`. Keep the exact packet for retries. Restarting the process creates a new key and requires new approval.
+4. Send only the successful lowercase approval hex plus LF into the original author's input pipe, then close it. The second JSON line contains `proposal_hex` and `proposal_sha256`. Keep the exact packet for retries. Restarting the daemon ends the session. A new review uses a new author key and requires new approval.
 5. Put only the proposal hex in a regular file. Run `bunker verify-build MANIFEST PROPOSAL --agent ID --author PUBLIC_KEY --review REVIEW_SHA256 --head HEAD_SHA256` with the trusted inputs. A successful result verifies the paired proposal offline. It cannot change an enrolled controller's authority or consume a build attempt.
 
-6. To change the stopped controller's build policy explicitly, repeat step 5 with `accept-build-head` in place of `verify-build` and add `--profile ABSOLUTE_CONTROLLER_PROFILE`. Supply the independently accepted owner, audience and head, even on a retry. The command accepts only an enrolled controller. It can install genesis or advance one generation, including after expiry. Opening the existing database begins a local boot generation. Retain the confirmed checkpoint outside the profile.
+6. To change the stopped controller's build policy explicitly, run `make mac-builder-cli` on Apple silicon. Use `.build/bin/bunker-builder accept-build-head` with the proposal and pins from step 5. Select the stopped profile with `--profile ABSOLUTE_CONTROLLER_PROFILE` and omit `--node`. Supply the independently accepted owner, audience and head, even on a retry. The command accepts only an enrolled controller. It can install genesis or advance one generation, including after expiry. Opening the existing database begins a local boot generation. Retain the confirmed checkpoint outside the profile.
 
 ### Qualify an offline builder
 
-The paper-index qualification command uses a separate build controller from the [single-file Mac workflow](architecture.md#agents-on-a-mac). For local testing, `make mac-builder-cli` builds `.build/bin/bunker-builder` on Apple silicon with cgo. This does not fetch or install any compiler. Use only independently approved local media, native executable pins and a dedicated, enrolled, stopped controller. Do not select the live desktop profile.
+The paper-index qualification command uses a separate build controller from the [single-file Mac workflow](architecture.md#agents-on-a-mac). For local testing, `make mac-builder-cli` builds `.build/bin/bunker-builder` and its pinned daemon `.build/bin/bunkerd-builder` on Apple silicon with cgo. Keep both programs together. This does not fetch or install any compiler. Use only independently approved local media, native executable pins and a dedicated, enrolled, stopped controller. Do not select the live desktop profile.
 
 Run on AC power. The custom `node.toml` must allow at least one job, 4294967296 memory bytes and 536870912 storage bytes under `[limits]`. All desktop presets are smaller. Provision the private, hardened `paper/bunker-validator` with mode 0500 in that profile. Its SHA-256 must match both packer and harness. Use four disjoint, canonical local directories for the profile, [media](#measure-local-mac-builder-media), workspace and output. Workspace and output require mode 0700, no symlinks and empty ACLs throughout. The staging parent must be named `bunker-builder`.
 
@@ -107,10 +107,10 @@ Run `make mac-retention-check` from this directory after populating the native d
 
 The [test](../node/internal/provider/leases/transfer_darwin_test.go) uses a disposable owner vault, the actual CLI, three profiles, separate SQLite files and independent component stores. B loses its second chunk. C receives a corrupted first chunk. Only validated components become readable. The three supervised readiness probes must return p002 and p003. After the sender closes, both caches are reopened and checked again. A corrupt local worker pin must release the affected hold.
 
-To check an existing public approval offline, read the five pins from independently trusted records and supply the lowercase hexadecimal COSE envelope as `approval.hex`.
+The following checks work without internet access. Start a [local daemon](#foreground-node) and set `profile_dir` in a second terminal to its printed profile path. Read the five release pins from independently trusted records and supply the lowercase hexadecimal COSE envelope as `approval.hex`.
 
 ```sh
-.build/bin/bunker verify-release paper-index.yaml approval.hex component.wasm \
+.build/bin/bunker --node "$profile_dir" verify-release paper-index.yaml approval.hex component.wasm \
   --network research --owner "$owner_public" --agent "$agent_id" \
   --generation "$generation" --release "$release_sha256"
 ```
@@ -120,7 +120,7 @@ Success authenticates the signed profile and local file. It says nothing about t
 To check a signed launch offline, supply the independently reviewed schedule digest and the two public approvals. At most one input may use standard input.
 
 ```sh
-.build/bin/bunker verify-activation paper-index.yaml approval.hex activation.hex \
+.build/bin/bunker --node "$profile_dir" verify-activation paper-index.yaml approval.hex activation.hex \
   --network research --owner "$owner_public" --agent "$agent_id" \
   --generation "$generation" --release "$release_sha256" --activation "$schedule_sha256"
 ```
@@ -141,15 +141,15 @@ The desktop build and a successful launch with a packaged Electron runtime are d
 
 ## Preview a public plan
 
-On Apple silicon, use `GOFLAGS=-tags=builder_vm make go-build` for the first command if you skipped the [native build setup](#native-builds).
+Start a [foreground node](#foreground-node) and wait for `ready`. In a second terminal at the project root, replace the example path with the profile directory printed in the first terminal.
 
 ```sh
-make go-build
-.build/bin/bunker validate paper-index.yaml
-.build/bin/bunker validate --form tests/fixtures/plan.json
+profile_dir="/absolute/path/from/first/terminal"
+.build/bin/bunker --node "$profile_dir" validate paper-index.yaml
+.build/bin/bunker --node "$profile_dir" validate --form tests/fixtures/plan.json
 ```
 
-The two local commands should print identical JSON. A dash in the file position reads standard input. Validation reads no project files beyond the manifest. The source path is a proposal. A separate builder must resolve a pinned, authorized source. The offline preview creates no grant and starts no workers.
+Both commands should print identical JSON. A dash in the file position reads standard input. The CLI passes the manifest to the authenticated local daemon. The daemon normalizes the plan without fetching the source, starting workers or granting authority. You can stop the daemon after both checks.
 
 ## Public guest fixture
 
@@ -157,9 +157,12 @@ Use the `wasm32-unknown-unknown` target with the pinned Rust toolchain and run `
 
 ## Foreground node
 
+From the project root, build the CLI and daemon. On Apple silicon, use `GOFLAGS=-tags=builder_vm make go-build` for the first command if you skipped the [native build setup](#native-builds).
+
 ```sh
 make go-build
 profile_dir="$(mktemp -d)"
+printf '%s\n' "$profile_dir"
 .build/bin/bunkerd run --profile "$profile_dir"
 ```
 
@@ -234,11 +237,11 @@ The operator controls `bunker-authority` independently. Only its public key and 
 
 Keep the entire operator directory together for backup. A vault brought back with `kit-restore` has the same owner key. On a computer that never held it, its journal starts empty. New vaults also create a private `.bunker-research-issuance-v1` directory and one independent marker per vault. The [research signer](../runtime/crypto/authority/src/issuance.rs) serializes release and activation decisions there. A vault from before journal enrollment can still verify its key and sign plans. It cannot safely infer a missing history for research releases. A damaged head, lost marker or partial interrupted write can require operator recovery. A complete staged write can resume only for identical bytes. Never discard the history to clear a refusal. Restoring an older coherent snapshot or cloning an authority can permit conflicting signatures. Independent rollback protection remains open.
 
-If the initial public output is lost, the owner can recover the same public pin with `bunker-authority public-key VAULT` and the same passphrase. Use `bunker verify-plan --owner PIN --network NETWORK MANIFEST APPROVAL` to check a signed plan locally. The approval is lowercase hexadecimal with an optional final LF, or a dash for standard input. A successful result establishes signature validity against the supplied public pin and clock. Provision that pin independently. This command does not create a lease, grant a capability or activate a release.
+If the initial public output is lost, the owner can recover the same public pin with `bunker-authority public-key VAULT` and the same passphrase. Use `bunker --node "$profile_dir" verify-plan --owner PIN --network NETWORK MANIFEST APPROVAL` with a [running local daemon](#foreground-node) to check a signed plan. The approval is lowercase hexadecimal with an optional final LF, or a dash for standard input. A successful result establishes signature validity against the supplied public pin and clock. Provision that pin independently. This command does not create a lease, grant a capability or activate a release.
 
 ## Inspect the running daemon
 
-The commands in this guide name the node's folder with `--profile` and print JSON. `bunker status` and `bunker deploy` without `--profile` are the [everyday commands](../protocol/wasm-replicas.md#from-a-terminal) for agents. Run `bunker --help` for those.
+The commands below name the node's folder with `--profile` and print JSON. For manifest validation and signed record checks, select the running node with `--node`. `bunker status` and `bunker deploy` without `--profile` are the [everyday commands](../protocol/wasm-replicas.md#from-a-terminal) for agents. Run `bunker --help` for those.
 
 Keep the foreground daemon running in one terminal. In another terminal, set `profile_dir` to the same absolute directory. Use the same user account.
 

@@ -58,6 +58,7 @@ func wasmCreateCommand() *cobra.Command {
 		},
 	}
 	wasmConsent(cmd, &o.public)
+	bindUniqueString(cmd, "operation-id", "Stable ID for checking or reattaching to this exact build", &o.operationID)
 	bindUniqueString(cmd, "language", "Pinned recipe language (c, rust, typescript, javascript, python, go via TinyGo)", &o.language)
 	bindUniqueString(cmd, "sha256", "Approved public source SHA-256", &o.digest)
 	bindUniqueString(cmd, "route", "Public test route", &o.route)

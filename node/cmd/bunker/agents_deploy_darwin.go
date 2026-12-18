@@ -44,9 +44,16 @@ func init() {
 func startNode(ctx context.Context, dir, daemon, pin string, more ...string) (started bool, err error) {
 	c := agentControl{dir}
 	// A node too busy to answer is still running. A second one must not start.
-	if nodeAnswers(ctx, c) || api.Reachable(dir) {
+	if nodeAnswers(ctx, c) {
 		return false, nil
 	}
+	if api.Reachable(dir) {
+		return false, errors.New("the node is reachable but could not confirm its status. Check the profile and daemon version")
+	}
+	return launchNode(ctx, dir, daemon, pin, func() bool { return nodeAnswers(ctx, c) }, more...)
+}
+
+func launchNode(ctx context.Context, dir, daemon, pin string, ready func() bool, more ...string) (started bool, err error) {
 	if !filepath.IsAbs(dir) || !harnessPinned(ctx, daemon, pin) {
 		return false, errors.New("the bundled Bunker node is missing or changed. Install the app again")
 	}
@@ -65,14 +72,14 @@ func startNode(ctx context.Context, dir, daemon, pin string, more ...string) (st
 			return true, ctx.Err()
 		case <-exited:
 			// Another start may have won the profile lock.
-			if nodeAnswers(ctx, c) {
+			if ready() {
 				return false, nil
 			}
 			return false, errors.New("the Bunker node stopped right after it started")
 		case <-limit:
 			return true, errors.New("the Bunker node didn't answer in time")
 		case <-time.After(150 * time.Millisecond):
-			if nodeAnswers(ctx, c) {
+			if ready() {
 				return true, nil
 			}
 		}
@@ -293,19 +300,27 @@ func deployAgentCommand(control func() agentControl, show func(*cobra.Command, [
 		if !rpc.ValidAgentName(name) {
 			return errors.New("choose a name with --name, using lowercase letters, digits and dashes")
 		}
-		if minutes < 1 || minutes > 60 || len(input) > 1024 {
+		if len(input) > 1024 {
 			return errors.New("use 1 to 60 minutes and at most 1 KiB of test input")
 		}
-		memory, ok := tierMemory[tier]
-		if !ok {
-			return errors.New("choose a tier with --tier: minimal, standard or performance")
-		}
-		d, receipt, err := control().reviewBuild(ctx, build, input)
+		options, err := deploymentOptions(cmd, "legacy", tier, 0, minutes)
 		if err != nil {
 			return err
 		}
-		d.name, d.seconds, d.memory, d.request = name, minutes*60, memory, rand.Text()
-		a, err := launchAgent(ctx, control(), d, receipt, vault, say)
+		c := control()
+		if err := c.ensure(ctx); err != nil {
+			return err
+		}
+		terms, err := c.deploymentTerms(ctx, options)
+		if err != nil {
+			return err
+		}
+		d, receipt, err := c.reviewBuild(ctx, build, input)
+		if err != nil {
+			return err
+		}
+		d.name, d.seconds, d.memory, d.request = name, terms.Seconds, terms.MemoryBytes, rand.Text()
+		a, err := launchAgent(ctx, c, d, receipt, vault, false, say)
 		if err != nil {
 			return err
 		}
@@ -315,9 +330,23 @@ func deployAgentCommand(control func() agentControl, show func(*cobra.Command, [
 	return cmd
 }
 
+// The first clone compiles the program, then the others fetch and compile it.
+// On resume the snapshot has a component digest but no byte count. Allow
+// enough time for the largest accepted component, up to the release expiry.
+func cloneStartupContext(ctx context.Context, expiresUnix uint64, size int) (context.Context, context.CancelFunc) {
+	if size == 0 {
+		size = artifacts.MaxSize
+	}
+	deadline := time.Now().Add(time.Minute + 2*runtime.StartAllowance(size))
+	if expiry := time.Unix(int64(expiresUnix), 0); expiry.Before(deadline) {
+		deadline = expiry
+	}
+	return context.WithDeadline(ctx, deadline)
+}
+
 // launchAgent takes a reviewed build to three serving clones. The owner signs
 // twice in a native window: the release, then permission to answer.
-func launchAgent(ctx context.Context, c agentControl, d agentDeployment, receipt wasmapp.Receipt, vault string, say func(string)) (*pb.Agent, error) {
+func launchAgent(ctx context.Context, c agentControl, d agentDeployment, receipt wasmapp.Receipt, vault string, prepareOnly bool, say func(string)) (*pb.Agent, error) {
 	daemon, err := bundledTool("bunkerd")
 	if err != nil {
 		return nil, err
@@ -350,6 +379,18 @@ func launchAgent(ctx context.Context, c agentControl, d agentDeployment, receipt
 	if err != nil {
 		return nil, err
 	}
+	terms, err := c.deploymentTerms(ctx, &pb.DeploymentTermsRequest{Scope: "existing", Agent: draft.Agent.Id, Release: draft.Agent.Release})
+	if err != nil {
+		return nil, err
+	}
+	if terms.MemoryBytes != d.memory || terms.Seconds != d.seconds || draft.Agent.ExpiresUnix-draft.Agent.CreatedUnix != uint64(d.seconds) {
+		return nil, errAgentState
+	}
+	say(fmt.Sprintf("Release %x has %d bytes of memory per clone and expires %s.", draft.Agent.Release, terms.MemoryBytes,
+		time.Unix(int64(draft.Agent.ExpiresUnix), 0).Format(time.RFC3339)))
+	if prepareOnly {
+		return draft.Agent, nil
+	}
 	say("A window asks for your signature twice: first to release the agent, then to let it answer.")
 	id, release := draft.Agent.Id, draft.Agent.Release
 	// A timeout may hide a successful enrollment. Only a native refusal
@@ -363,13 +404,10 @@ func launchAgent(ctx context.Context, c agentControl, d agentDeployment, receipt
 		return nil, err
 	}
 	say("Starting three clones of " + d.name + "…")
-	// The first clone compiles a large program, then the others fetch
-	// and compile it.
-	extra := 2 * runtime.StartAllowance(d.size)
-	if extra > 0 {
+	if runtime.StartAllowance(d.size) > 0 {
 		say("A program this large takes a few minutes to prepare on each clone.")
 	}
-	boot, cancel := context.WithTimeout(ctx, 60*time.Second+extra)
+	boot, cancel := cloneStartupContext(ctx, draft.Agent.ExpiresUnix, d.size)
 	defer cancel()
 	if _, err := c.until(boot, [32]byte(id), pb.Agent_STATE_READY); err != nil {
 		return nil, err

@@ -30,7 +30,7 @@ const failures = {
   unavailable: "Your daemon isn’t answering. Start it from the Bunker screen.",
   invalid: "Your daemon sent something this app can’t verify. Update both, then check again.",
   stale: "This agent changed in the meantime. Check its current state and try again.",
-  unsupported: "This daemon runs without agents. Stop it, then start it from the Bunker screen.",
+  unsupported: "Start the daemon from the Bunker screen. If agents are unavailable, update the app and daemon together.",
 };
 const setupFailures: Record<Exclude<SetupError, "cancelled">, string> = {
   ...builderErrors,
@@ -41,7 +41,7 @@ const setupFailures: Record<Exclude<SetupError, "cancelled">, string> = {
   stale: "The selection has changed. Review the current details and try again.",
   input: "The public test input must match the text used to build the application.",
   owner: "Cannot verify this owner. Check the encrypted vault, its passphrase and the owner key.",
-  node: "Your daemon isn’t running agents. Start it from the Bunker screen and try again.",
+  node: "Start the daemon from the Bunker screen. If the command is unavailable, update the app and daemon together.",
   proof: "Couldn’t get three fresh proofs. Wait until every clone is ready and try again.",
   destination: "Choose a new folder name in a private local directory.",
   signing: "Signing failed. Check your passphrase and the release expiry before trying again.",
@@ -58,6 +58,7 @@ const progress = {
   "new-owner": "Creating an encrypted owner vault…",
   "open-owner": "Verifying the owner vault…",
   release: "Preparing the clones and requesting your release signature…",
+  resume: "Reviewing the existing release…",
   activate: "Collecting readiness proofs and requesting your activation signature…",
 };
 const states = {
@@ -246,7 +247,7 @@ function guidance(fleet: WasmFleet, canSign: boolean) {
   if (fleet.state === "expired")
     return "This release has expired. Sign a new one from its build folder to bring the agent back.";
   if (fleet.state === "prepared")
-    return "Nobody signed this release. Remove it, or finish it where you started.";
+    return canSign ? "Review the original release and sign it before it expires." : "Open the packaged Mac app to review this unsigned release.";
   if (!fleet.running)
     return fleet.active
       ? "Start it to bring back three clones. They answer public requests until the release expires."
@@ -371,7 +372,7 @@ export function WasmFleetPage({
   );
 
   async function prepare(
-    ...args: ["inspect" | "new-owner" | "open-owner"] | ["activate" | "release", string]
+    ...args: ["inspect" | "new-owner" | "open-owner"] | ["activate" | "release" | "resume", string]
   ) {
     if (!setup || pending.current) {
       setInterrupted(true);
@@ -809,6 +810,20 @@ export function WasmFleetPage({
                 <Moon aria-hidden="true" />
                 Retire…
               </button>
+              {setup && fleet.state === "prepared" && !expired && (
+                <button
+                  type="button"
+                  id="wasm-resume"
+                  className="primary"
+                  data-bunker-setup="resume"
+                  data-bunker-agent={fleet.agent}
+                  disabled={disabled}
+                  onClick={() => void prepare("resume", fleet.agent)}
+                >
+                  <PenLine aria-hidden="true" />
+                  Review release…
+                </button>
+              )}
               {fleet.state === "stopped" && !expired && (
                 <button
                   type="button"

@@ -2,30 +2,11 @@
 
 package main
 
-/*
-#cgo LDFLAGS: -framework CoreFoundation
-#include <CoreFoundation/CoreFoundation.h>
-#include <stdlib.h>
-
-// No shell, browser or model-controlled formatting. A missing Aqua session,
-// a timeout and the default action all deny the request.
-static int consentForAgent(const char *text) {
-    CFStringRef message=CFStringCreateWithCString(NULL,text,kCFStringEncodingUTF8);
-    if (!message) return 0;
-    CFOptionFlags answer=kCFUserNotificationCancelResponse;
-    SInt32 status=CFUserNotificationDisplayAlert(90,kCFUserNotificationCautionAlertLevel,
-        NULL,NULL,NULL,CFSTR("Bunker • Local agent request"),message,
-        CFSTR("Cancel"),CFSTR("Approve"),NULL,&answer);
-    CFRelease(message);
-    return status==0 && answer==kCFUserNotificationAlternateResponse;
-}
-*/
-import "C"
-
 import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -35,13 +16,16 @@ import (
 	"strconv"
 	"syscall"
 	"time"
-	"unsafe"
 
+	"bunker.local/node/internal/api"
 	"bunker.local/node/internal/darwinacl"
 	"bunker.local/node/internal/harness"
 	"bunker.local/node/internal/profile"
+	pb "bunker.local/node/internal/rpc/controlv1"
 	"github.com/spf13/cobra"
 	"golang.org/x/sys/unix"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // Embedded by the local app packager after the two siblings are final.
@@ -56,10 +40,70 @@ func init() {
 	}
 }
 
-func harnessConsent(detail string) bool {
-	msg := C.CString(detail)
-	defer C.free(unsafe.Pointer(msg))
-	return C.consentForAgent(msg) == 1
+type macHarness struct {
+	actor   string
+	control agentControl
+	start   func(context.Context) error
+}
+
+// Do not issue a CLI status request on behalf of a scoped actor. Only
+// absence permits a verified boot. RunHarness authenticates the listener
+// using the actor's own challenge, even if a socket was already present.
+func startHarnessDaemon(ctx context.Context, dir, daemon, pin string) error {
+	if !api.ControlSocketAbsent(dir) {
+		return nil
+	}
+	_, err := launchNode(ctx, dir, daemon, pin, func() bool { return api.Reachable(dir) })
+	return err
+}
+
+// CLI and MCP share this one call. The launcher can bootstrap the verified
+// daemon, but never opens the job journal, vault, compiler or fleet.
+func (a *macHarness) request(ctx context.Context, req harness.Request) harness.Result {
+	unavailable := harness.Result{Version: 1, Operation: req.Operation, ID: req.ID, State: "denied", Phase: "input", Reason: "node_unavailable"}
+	if req.Operation == "capabilities" {
+		unavailable.Phase = "capabilities"
+	}
+	if ctx.Err() != nil || a.start(ctx) != nil {
+		return unavailable
+	}
+	client, err := api.Dial(ctx, a.control.dir, a.actor)
+	if err != nil {
+		return unavailable
+	}
+	defer client.Close()
+	q := &pb.HarnessRequest{Header: client.Header(""), Operation: req.Operation, OperationId: req.ID, Language: req.Language,
+		Source: req.Source, Route: req.Route, Component: mustPinBytes(req.Component), Release: mustPinBytes(req.Release)}
+	switch req.Operation {
+	case "build":
+		q.Expected = &req.Expected
+		fallthrough
+	case "test", "query":
+		q.Input = &req.Input
+	}
+	out, err := client.RunHarness(ctx, q)
+	if err != nil {
+		switch {
+		case errors.Is(err, api.ErrHarnessAuth):
+			unavailable.Reason = "check_scope_or_upgrade_daemon"
+		case status.Code(err) == codes.Unimplemented:
+			unavailable.Reason = "upgrade_daemon"
+		case req.Operation != "capabilities":
+			unavailable.State, unavailable.Reason = "uncertain", "interrupted_check_status"
+		}
+		return unavailable
+	}
+	r := harness.Result{Version: 1, Operation: out.Operation, ID: out.OperationId, State: out.State, Phase: out.Phase, Reason: out.Reason,
+		Languages: out.Languages, Scope: out.Scope, Language: out.Language, Route: out.Route, Expires: out.Expires, Observed: out.Observed,
+		Reply: out.Reply, Running: out.Running, Active: out.Active, Attempts: int(out.Attempts),
+		Component: hex.EncodeToString(out.Component), Receipt: hex.EncodeToString(out.Receipt), Source: hex.EncodeToString(out.Source),
+		Release: hex.EncodeToString(out.Release), Activation: hex.EncodeToString(out.Activation), Provider: hex.EncodeToString(out.Provider),
+		ReplyHash: hex.EncodeToString(out.ReplyHash)}
+	if out.Serving != nil {
+		n := int(*out.Serving)
+		r.Serving = &n
+	}
+	return r
 }
 
 func harnessCommand() *cobra.Command {
@@ -73,7 +117,7 @@ func harnessCommand() *cobra.Command {
 			}
 			// Never honor HOME, PATH, cwd, or model-supplied executable,
 			// source, vault or profile paths. The operating system user
-			// authenticates the request. Actor is a local namespace only.
+			// authenticates the request. Actor selects a scoped proof key.
 			account, err := user.LookupId(strconv.Itoa(os.Geteuid()))
 			if err != nil || !filepath.IsAbs(account.HomeDir) {
 				return errHarness
@@ -83,13 +127,11 @@ func harnessCommand() *cobra.Command {
 				return errHarness
 			}
 			daemon, dir := filepath.Join(filepath.Dir(exe), "bunkerd"), profile.DefaultDir(account.HomeDir)
-			a := macHarness{actor: actor, root: filepath.Join(account.HomeDir, ".bunker-harness", actor),
+			a := macHarness{actor: actor,
 				control: agentControl{dir},
 				start: func(ctx context.Context) error {
-					_, err := startNode(ctx, dir, daemon, macHarnessDaemon)
-					return err
-				},
-				consent: harnessConsent}
+					return startHarnessDaemon(ctx, dir, daemon, macHarnessDaemon)
+				}}
 			in, out, ctx := cmd.InOrStdin(), cmd.OutOrStdout(), cmd.Context()
 			switch args[0] {
 			case "mcp":
@@ -115,8 +157,6 @@ func harnessCommand() *cobra.Command {
 	bindUniqueString(cmd, "actor", "Trusted launcher namespace (codex or claude-code)", &actor)
 	return cmd
 }
-
-func harnessHash(s string) string { return buildHex(sha256.Sum256([]byte(s))) }
 
 func harnessPinned(ctx context.Context, path, pin string) bool {
 	f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NOFOLLOW_ANY|unix.O_NONBLOCK|unix.O_NOCTTY, 0)

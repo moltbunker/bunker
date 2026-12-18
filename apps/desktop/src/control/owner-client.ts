@@ -14,12 +14,12 @@ const promptMillis = 125_000;
 
 async function request<T>(
   profile: string, signal: AbortSignal, method: string,
-  encode: (header: OperationHeader) => Uint8Array, decode: (raw: Buffer, requestId: string) => T,
+  encode: (header: OperationHeader) => Uint8Array, decode: (raw: Buffer, requestId: string, generation: bigint) => T,
 ) {
   return withSession(profile, signal, promptMillis + 1000, async (session, target) => {
     const signed = await sign(session, target, "lifecycle", method, encode);
     const raw = await unary(session, signed.path, signed.request, promptMillis);
-    return decode(raw, signed.requestId);
+    return decode(raw, signed.requestId, signed.generation);
   });
 }
 
@@ -38,7 +38,7 @@ export function openOwner(profile: string, signal: AbortSignal, selection: strin
   const action = createNew ? OpenOwnerRequest_Action.CREATE : OpenOwnerRequest_Action.OPEN;
   return request(profile, signal, agentMethods.openOwner,
     (header) => toBinary(OpenOwnerRequestSchema, create(OpenOwnerRequestSchema, { header, action, selection })),
-    decodeOwner);
+    (raw, id, generation) => ({ key: decodeOwner(raw, id), generation }));
 }
 
 // The client names the release and the digest the owner just reviewed.
@@ -51,7 +51,8 @@ export async function approveAgent(profile: string, signal: AbortSignal, fleet: 
       owner: Buffer.from(fleet.owner, "hex"), decision: Buffer.from(activation ?? fleet.component, "hex"),
     })), (raw, id) => decodeAgentReply(raw, id, activation));
   if (result.agent !== fleet.agent || result.owner !== fleet.owner || result.release !== fleet.release ||
-      result.component !== fleet.component || result.state === "prepared" || (activation !== undefined && !result.active))
+      result.component !== fleet.component || result.created !== fleet.created || result.expires !== fleet.expires ||
+      result.state === "prepared" || (activation !== undefined && !result.active))
     throw new ControlError("incompatible");
   return result;
 }

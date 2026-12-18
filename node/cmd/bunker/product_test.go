@@ -344,7 +344,8 @@ func startAuthoringNode(t *testing.T, dir string, github api.GitHubProjects, rec
 	if err := db.BindPeer(t.Context(), pin); err != nil {
 		t.Fatal(err)
 	}
-	server, err := api.Start(api.Config{Dir: p.Dir(), State: db, Agents: projectHost{}, GitHub: github,
+	builder, _ := github.(api.Builder)
+	server, err := api.Start(api.Config{Dir: p.Dir(), State: db, Agents: projectHost{}, GitHub: github, Builder: builder,
 		Diagnostics: func(context.Context) (*pb.DiagnosticsReply, error) {
 			return &pb.DiagnosticsReply{Recipes: recipes, MemoryKnown: true, MemoryFree: 3 << 30, DiskKnown: true, DiskFree: 1 << 30}, nil
 		},

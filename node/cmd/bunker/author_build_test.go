@@ -161,10 +161,13 @@ func TestBuildCLILocalFiles(t *testing.T) {
 			buildFailure(t, errInput, slices.Replace(slices.Clone(args), pos, pos+1, path))
 		}
 	}
-	buildFailure(t, errInput, slices.Replace(slices.Clone(args), 1, 2, file))
+	// Source flags are valid. The anonymous pipe is required before
+	// even the first request can reach the daemon.
+	buildFailure(t, errBuildApproval, slices.Replace(slices.Clone(args), 1, 2, file))
 }
 
 func TestBuildCLIExistingCommands(t *testing.T) {
+	startPaperNode(t)
 	manifest, err := os.ReadFile("../../../paper-index.yaml")
 	if err != nil {
 		t.Fatal(err)

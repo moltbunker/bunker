@@ -19,7 +19,7 @@ func isLink(arg string) bool {
 	return strings.Contains(arg, "://") || strings.HasPrefix(arg, "github.com/")
 }
 
-func (c agentControl) buildGitHub(ctx context.Context, arg string, follow bool) (*pb.GitHubProjectReply, error) {
+func (c agentControl) buildGitHub(ctx context.Context, arg string, follow bool, operationID string) (*pb.GitHubProjectReply, error) {
 	link, err := rpc.ParseGitHubLink(arg)
 	if err != nil {
 		return nil, err
@@ -31,7 +31,7 @@ func (c agentControl) buildGitHub(ctx context.Context, arg string, follow bool) 
 	var code codes.Code
 	err = c.call(ctx, func(ctx context.Context, client *api.Client) error {
 		var e error
-		reply, e = client.BuildGitHub(ctx, &pb.BuildGitHubRequest{Header: client.Header(""), Link: arg, Follow: follow})
+		reply, e = client.BuildGitHub(ctx, &pb.BuildGitHubRequest{Header: client.Header(operationID), Link: arg, Follow: follow})
 		code = status.Code(e)
 		return e
 	})

@@ -2,11 +2,26 @@ package api
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"time"
 
 	"bunker.local/node/internal/storage"
 )
+
+func harnessRole(role string) bool { return role == "codex" || role == "claude-code" }
+
+// Each launcher gets a distinct proof key without persisting an extra
+// credential. An actor proof cannot authenticate a CLI call or the other
+// launcher's operations. The trusted local launcher still runs as the owner.
+func harnessKey(parent secret, role string) secret {
+	defer clear(parent[:])
+	mac := hmac.New(sha256.New, parent[:])
+	mac.Write([]byte("bunker/control/harness/v1\x00" + role))
+	var out secret
+	mac.Sum(out[:0])
+	return out
+}
 
 // Called once before publishing the local listener, with the exclusive
 // profile lock held. A disabled lifecycle role is never loaded into memory.
@@ -40,6 +55,11 @@ func (a *auth) enroll(ep endpoint, cfg Config) error {
 	}
 	if cfg.State.BindControl(ctx, next) != nil {
 		return ErrLocal
+	}
+	if cfg.Harness != nil {
+		for _, role := range []string{"codex", "claude-code"} {
+			a.keys[role] = harnessKey(a.keys["cli"], role)
+		}
 	}
 	return nil
 }

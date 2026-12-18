@@ -64,7 +64,7 @@ func (c agentControl) buildAgent(ctx context.Context, q *pb.BuildAgentRequest) (
 		return nil, err
 	}
 	err = c.call(ctx, func(ctx context.Context, client *api.Client) error {
-		q.Header = client.Header("")
+		q.Header = client.Header(q.GetHeader().GetRequestId())
 		var e error
 		result, e = client.BuildAgent(ctx, q)
 		if e != nil {
@@ -103,7 +103,7 @@ func (o wasmOptions) compile(cmd *cobra.Command, data, input []byte, expected, r
 		o.language = "c"
 	}
 	out, err := authoringControl(cmd).buildAgent(cmd.Context(), &pb.BuildAgentRequest{
-		Directory: dir, Language: o.language, Route: o.route, Source: data, SourceSha256: expected[:], Input: input, ExpectedSha256: replyHash[:], SaveSource: o.creating,
+		Header: &pb.Header{RequestId: o.operationID}, Directory: dir, Language: o.language, Route: o.route, Source: data, SourceSha256: expected[:], Input: input, ExpectedSha256: replyHash[:], SaveSource: o.creating,
 	})
 	if err != nil {
 		return err
@@ -151,11 +151,11 @@ func (o wasmOptions) runComponent(cmd *cobra.Command, name string, input []byte,
 	return writeBuildOutput(cmd, report)
 }
 
-func (c agentControl) buildProject(ctx context.Context, dir string) (result *pb.ProjectBuildReply, err error) {
+func (c agentControl) buildProject(ctx context.Context, dir, operationID string) (result *pb.ProjectBuildReply, err error) {
 	var reason string
 	err = c.call(ctx, func(ctx context.Context, client *api.Client) error {
 		var e error
-		result, e = client.BuildProject(ctx, &pb.BuildProjectRequest{Header: client.Header(""), Directory: dir})
+		result, e = client.BuildProject(ctx, &pb.BuildProjectRequest{Header: client.Header(operationID), Directory: dir})
 		if e != nil {
 			reason = status.Convert(e).Message()
 		}

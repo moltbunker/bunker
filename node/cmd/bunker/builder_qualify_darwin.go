@@ -3,10 +3,7 @@
 package main
 
 import (
-	"context"
-	"time"
-
-	"bunker.local/node/internal/build"
+	pb "bunker.local/node/internal/rpc/controlv1"
 	"github.com/spf13/cobra"
 )
 
@@ -15,17 +12,9 @@ func init() { platformBuildCommands = append(platformBuildCommands, qualifyBuild
 func qualifyBuildCommand() *cobra.Command {
 	var profile, workspace, output, root string
 	var pins builderMediaPins
-	var media build.CompilerMedia
-	var inventory [32]byte
+	var media *pb.BuilderMedia
 	cmd := newBuildCommand("qualify-build MANIFEST PROPOSAL", "Run an offline candidate build and rebuild for local qualification", 2,
-		func(cmd *cobra.Command, paper *build.VerifiedPaper) error {
-			ctx, cancel := context.WithTimeout(cmd.Context(), 5*time.Second)
-			files, err := readToolInventory(ctx, media.Root, inventory)
-			cancel()
-			if err != nil {
-				return err
-			}
-			media.Files = files
+		func(cmd *cobra.Command, paper *pb.PaperBuildPacket) error {
 			return qualifyBuild(cmd, paper, profile, workspace, output, media)
 		})
 	cmd.Long += " This requires an already accepted policy on a stopped profile. It spends up to two attempts, including failed launches. Results are unsigned local evidence. No release is signed or deployed."
@@ -39,7 +28,7 @@ func qualifyBuildCommand() *cobra.Command {
 			return errBuildDirectories
 		}
 		var err error
-		media, inventory, err = pins.parse(root)
+		media, err = pins.parse(root)
 		return err
 	}
 	return cmd

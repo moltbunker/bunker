@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"bunker.local/node/internal/identity"
 	"bunker.local/node/internal/release"
 	"bunker.local/node/internal/routing"
+	pb "bunker.local/node/internal/rpc/controlv1"
 	"github.com/spf13/cobra"
 )
 
@@ -51,8 +53,7 @@ func verifyActivationCommand() *cobra.Command {
 }
 
 func verifyActivationFiles(cmd *cobra.Command, paths []string, pin release.Pin, expected [32]byte, skew time.Duration) error {
-	ctx := cmd.Context()
-	v, text, err := readRelease(cmd, paths, pin, 2*routing.MaxEnvelope+1)
+	v, text, err := paperReleaseInput(cmd, paths, pin, 2*routing.MaxEnvelope+1)
 	if err != nil {
 		return err
 	}
@@ -60,36 +61,23 @@ func verifyActivationFiles(cmd *cobra.Command, paths []string, pin release.Pin, 
 	if err != nil {
 		return err
 	}
-	var grant routing.Grant
-	if skew == 0 {
-		grant, err = routing.Recover(ctx, v, expected, raw, time.Now())
-	} else {
-		grant, err = routing.RecoverWithSkew(ctx, v, expected, raw, time.Now(), skew)
-	}
+	ctx, cancel := context.WithTimeout(cmd.Context(), 15*time.Second)
+	defer cancel()
+	client, err := paperClient(ctx, cmd)
 	if err != nil {
 		return err
 	}
-	members := grant.Members()
-	now := time.Now()
-	if !grant.ValidAt(now) || skew == 0 && (len(members) != 3 || grant.Check(members[0], now) != nil) ||
-		skew > 0 && len(members) != 4 {
-		return routing.ErrInvalid
+	defer client.Close()
+	r, err := client.VerifyActivation(ctx, &pb.VerifyActivationRequest{Header: client.Header(""), Pin: v, Activation: expected[:], Approval: raw, SkewMs: uint32(skew.Milliseconds())})
+	if err != nil {
+		return errInput
 	}
-	var cut int64
 	var eligible, sources []string
-	if skew > 0 {
-		// During the handover uncertainty interval A and D may both be
-		// excluded. Neither is required to verify the whole schedule.
-		cut = members[3].Slot.StartsMS
-		for _, m := range members {
-			key := hex.EncodeToString(m.Slot.Provider[:])
-			if grant.Check(m, now) == nil {
-				eligible = append(eligible, key)
-			}
-			if grant.CheckPrefetch(m, members[3], now) == nil {
-				sources = append(sources, key)
-			}
-		}
+	for _, key := range r.Eligible {
+		eligible = append(eligible, hex.EncodeToString(key))
+	}
+	for _, key := range r.Sources {
+		sources = append(sources, hex.EncodeToString(key))
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -111,7 +99,7 @@ func verifyActivationFiles(cmd *cobra.Command, paths []string, pin release.Pin, 
 	}{
 		Network: pin.Network, Owner: hex.EncodeToString(pin.Owner[:]), Agent: hex.EncodeToString(pin.Agent[:]),
 		Generation: pin.Generation, Release: hex.EncodeToString(pin.Digest[:]), Activation: hex.EncodeToString(expected[:]),
-		Signature: true, Members: len(members), Expires: grant.ExpiresMS(),
-		ClockError: skew.Milliseconds(), Handover: cut, Eligible: eligible, Sources: sources,
+		Signature: true, Members: int(r.Members), Expires: r.ExpiresMs,
+		ClockError: skew.Milliseconds(), Handover: r.HandoverMs, Eligible: eligible, Sources: sources,
 	})
 }
