@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["src", "guest/paper.ts", "../../tests/sdk/**/*.ts"]
+}
