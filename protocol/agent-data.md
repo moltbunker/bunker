@@ -2,11 +2,44 @@
 
 [Owner authority](../runtime/crypto/authority) · [Recovery kit](recovery-kit.md) · [Encrypted recovery](recovery.md) · [Threat model](../protocol.md)
 
-Each agent has its own data key. Private data of the agent is sealed to it. The private half is made by the owner's signer from the [recovery kit](recovery-kit.md), so the kit brings every agent's key back and a node that only stores the data cannot read it. The owner can sign a record that gives the private half to named nodes, so that the agent can open its own data while the owner's devices are off.
+The [recovery kit](recovery-kit.md) derives two independent sets of keys for each agent.
 
-Built today: the keys, the signed record, the wrapped copies for nodes, and the owner's way to open what was sealed. Agents cannot save data yet, so nothing in the product is sealed to these keys.
+- **Owner storage** protects the replicated values and files managed by `bunker data` and the local connector vault managed by `bunker secret`.
+- **Hosting grants** let selected nodes open material sealed to an agent's X25519 key for one epoch. The grant does not unlock the owner's replicated store or local secrets. It does not give a WASM component a filesystem.
 
-## Keys
+## Owner storage
+
+The packaged CLI requires the full owner public key and agent ID as 64 lowercase hex characters each. Use `--vault` for a vault outside `~/.bunker-owner/owner.vault`. The CLI starts its pinned signer at the owner's foreground terminal. Check the owner, agent and operation before entering the passphrase. Keep terminal recording off. The `--yes` and `--json` flags never skip this step.
+
+The signer accepts `storage-access VAULT OWNER AGENT` only with a kit-backed vault, a matching owner pin and a nonzero agent ID. The three 32-byte keys use the kit's HKDF-SHA512 construction with salt `bunker/kit/v1`. The info is the concatenation of `bunker/storage/v1`, one zero byte, `wasm`, one zero byte, the raw agent ID and one of these ASCII labels.
+
+| Label | Use |
+|---|---|
+| `writer` | Ed25519 seed for signing storage catalogs |
+| `data` | Encryption key for catalog names and content |
+| `local` | Encryption key for the agent's connector vault on this device |
+
+The owner signs a canonical CBOR map in the existing COSE_Sign1 profile. Its integer fields 1 through 7 are `bunker/storage-writer`, version 1, `wasm`, the owner public key, the agent ID, the writer public key and a commitment to the two encryption keys. The commitment is SHA-256 over `bunker/storage/keys/v1`, one zero byte, the data key and the local key, in that order. The verifier checks the signature against the pinned owner and matches the scope before accepting the writer. Device write access also requires the current device identity and catalog revision.
+
+The signer writes a private binary reply to the calling program through an anonymous pipe. It contains `BSA1`, the three keys in the order above and the public certificate. Never capture this reply or pipe the signer to another command. The CLI verifies the entire reply, including the writer key and commitment. The CLI and local daemon handle these agent keys in memory for the request. Treat both as trusted. Storage members receive ciphertext, public certificates and signed metadata, including IDs, sizes, revisions and expiry times. The owner signing seed, kit and local connector vault stay off the storage members.
+
+### Recover on another device
+
+1. On a replacement device, run `bunker kit restore --json` before creating a new vault. Enter the words in the signer and choose a new passphrase. Compare the returned public owner key with a trusted copy.
+2. Configure the local daemon for the same owner and storage group. The replacement needs its own enrolled TLS client identity, the group's trusted CA and addresses, and a reachable storage quorum. The words cannot recreate that enrollment. A new device also lacks the former device's local revision history.
+3. Use the restored public key as `$owner`. Discovery checks the group's signed catalogs through the configured daemon without unlocking the vault. Choose an agent ID from the result and set `$agent`. Inspect the current revision before taking write access.
+
+```sh
+bunker data discover --owner "$owner"
+bunker data list "$agent" --owner "$owner"
+bunker data recover "$agent" --owner "$owner" --revision "$revision"
+```
+
+Recovery replaces the previous writer. For a planned transfer, the current writer can instead run `bunker data handoff` with the new device's public ID from discovery as `--peer`. Reads and exports do not require a change of writer. After a timeout, check the current revision before retrying a change. During the 30 days after expiry, recover or export the data and renew before the grace period ends.
+
+The kit recreates keys only. It cannot restore an erased store, missing replicated data or a missing local secret vault. Re-enter missing connector secrets from their original source, then authorize the required bindings. If both the kit and every usable owner vault are lost, the stored ciphertext cannot be recovered through these commands.
+
+## Hosting keys
 
 | Key | Rule |
 |---|---|
@@ -40,7 +73,7 @@ A record with a higher epoch replaces an earlier one. In the same epoch, the lat
 
 For each holder the signer seals the 32-byte private half with HPKE in base mode (RFC 9180: DHKEM X25519 HKDF-SHA256, HKDF-SHA256, ChaCha20-Poly1305) and no associated data. The info is `bunker/agent-data/key/v1`, one zero byte, the SHA-256 of the record's signed body and the holder's box. A wrap is 80 bytes: the sender's public key, the sealed key and its tag. It opens only for that node and only under that record. A node keeps the key only if its public half equals field 7.
 
-## Commands
+## Hosting signer commands
 
 Both ask for the owner passphrase and refuse a vault without a kit.
 
@@ -53,11 +86,13 @@ Both ask for the owner passphrase and refuse a vault without a kit.
 
 ## Hosted agents
 
-The owner's daemon applies the rule for trusted nodes, twice. `PlanAgentData` asks every node that hosts the agent for its box and refuses unless each node is on the signed list of hosting nodes and its box verifies under the key listed there. It answers with the network, the next epoch, a time of issue and the holders to sign. `ChangeAgent` with `CHANGE_DATA` takes the signer's answer and checks the record again: owner, agent, network, a newer epoch, a time of issue no more than 300 seconds off, and holders that are either none or exactly the boxes of the agent's nodes as they are listed now. Only then does it store the record and send each node its wrap in a `data` [request](wasm-replicas.md#requests). It repeats that until every node has answered.
+Use `bunker data allow AGENT` to share a new epoch key with all hosting nodes, including the spare. Use `bunker data seal AGENT` to start another epoch with no holders. Both accept a deployment name or ID and an optional `--vault`. Check the signer’s agent ID, epoch and list of recipient boxes. A holder can keep earlier keys and any plaintext it saw. The result reports the new epoch, number of authorized holders, delivery confirmations and pending nodes.
+
+For `allow`, the owner's daemon uses `PlanAgentData` to ask each hosting node for its box. Each node must be on the signed hosting list and its box must verify under the listed key. For `seal`, the plan names no holders and needs no node response. The CLI checks the network, next epoch, freshness and complete holder count, then verifies that the owner signed that plan for the selected agent. The daemon checks the signed record again on `ChangeAgent` with `CHANGE_DATA`, including current trust for every named holder. It stores the decision and sends each node the record and any wrap for that node in a `data` [request](wasm-replicas.md#requests). The daemon retries unconfirmed deliveries.
 
 An agent whose clones all run on the owner's own computer is refused: that computer already holds the key. Taking the key back does not need every node to answer. The desktop role may not call either method.
 
-## Limits
+## Hosting limits
 
 - The signer does not know which nodes are trusted. The program that asks for a record with holders must have checked each box against a node key from the signed list of hosting nodes.
 - The signer keeps no list of the epochs it signed. Asked again, it signs an earlier epoch. Only a node that holds a newer record refuses the older one, so a node that never saw the newer record accepts it.
