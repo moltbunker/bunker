@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && cgo
+//go:build (darwin && arm64 && cgo) || linux
 
 package main
 
@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -31,11 +32,15 @@ type agentFixture struct {
 	key                ed25519.PrivateKey
 }
 
-// Disposable profile and tested build under /private/tmp, so that every
-// ancestor passes the private directory checks.
+// On macOS use /private/tmp to avoid the symlink at /tmp. A Linux
+// container can provide its own private, executable temporary filesystem.
 func newAgentFixture(t *testing.T) agentFixture {
 	t.Helper()
-	dir, err := os.MkdirTemp("/private/tmp", "bk-agents-")
+	parent := "/private/tmp"
+	if runtime.GOOS == "linux" {
+		parent = os.TempDir()
+	}
+	dir, err := os.MkdirTemp(parent, "bk-agents-")
 	if err != nil || os.Chmod(dir, 0700) != nil {
 		t.Fatal("create disposable profile")
 	}
@@ -65,18 +70,32 @@ func newAgentFixture(t *testing.T) agentFixture {
 	return f
 }
 
+func failingClone() string {
+	if runtime.GOOS == "linux" {
+		return "/bin/false"
+	}
+	return "/usr/bin/false"
+}
+
 // open never runs this test binary as a clone: the children exit at once.
 func (f agentFixture) open(t *testing.T) *agentHost {
 	t.Helper()
-	s, err := newAgentHost(t.Context(), f.profile, agentNet{}, slog.New(slog.DiscardHandler))
+	h := f.openWithLogger(t, slog.New(slog.DiscardHandler))
+	t.Cleanup(h.Close)
+	return h
+}
+
+// The caller closes each host before reopening the same profile.
+func (f agentFixture) openWithLogger(t *testing.T, logger *slog.Logger) *agentHost {
+	t.Helper()
+	s, err := newAgentHost(t.Context(), f.profile, agentNet{}, logger)
 	if err != nil {
 		t.Fatal("open agents", err)
 	}
 	h := s.(*agentHost)
-	h.exe = "/usr/bin/false"
+	h.exe = failingClone()
 	// Never depend on how much memory the test machine has free.
 	h.free = func(context.Context) (uint64, bool) { return 16 << 30, true }
-	t.Cleanup(h.Close)
 	return h
 }
 

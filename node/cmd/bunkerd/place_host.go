@@ -48,6 +48,7 @@ type placeRecord struct {
 	Size      uint32    `json:"size"`
 	Created   int64     `json:"created"`
 	Until     int64     `json:"until"`
+	Paid      bool      `json:"paid,omitempty"`
 }
 
 type hostedPlace struct {
@@ -397,7 +398,7 @@ func (h *placeHost) ask(ctx context.Context, requester string, m askMessage) (ui
 	r := wasmapp.Release{Version: 3, Size: m.Size, Memory: m.Memory}
 	preset, fits := clonePreset(r)
 	record := placeRecord{Version: 1, Owner: fleetHex(m.Owner), Agent: fleetHex(m.Agent), Requester: requester, Reader: fleetHex(m.Reader),
-		Observer: fleetHex(m.Observer), Slots: slots, Memory: m.Memory, Size: m.Size, Created: now, Until: m.Until}
+		Observer: fleetHex(m.Observer), Slots: slots, Memory: m.Memory, Size: m.Size, Created: now, Until: m.Until, Paid: m.Paid}
 	if m.Agent == [32]byte{} || !records.ValidIssuer(m.Owner[:]) || !records.ValidIssuer(m.Reader[:]) || !records.ValidIssuer(m.Observer[:]) ||
 		m.Until <= now || m.Until-now > wasmapp.MaxRunSeconds || m.Size == 0 || m.Size > artifacts.MaxSize ||
 		m.Memory == 0 || m.Memory > wasmapp.MaxMemory || m.Memory%(64<<10) != 0 || !fits {
@@ -554,7 +555,7 @@ func (h *placeHost) enroll(ctx context.Context, p *hostedPlace, m enrollMessage)
 			return placeRefused, nil, nil
 		}
 	}
-	place := fleetPlace{Version: 1, Slots: record.Slots, Watch: record.Watch}
+	place := fleetPlace{Version: 1, Slots: record.Slots, Watch: record.Watch, Paid: record.Paid}
 	named := []string{record.Owner, record.Reader, record.Observer, record.Watch}
 	named = append(named, keys.Providers[:]...)
 	named = append(named, keys.Spares[:]...)
@@ -568,7 +569,7 @@ func (h *placeHost) enroll(ctx context.Context, p *hostedPlace, m enrollMessage)
 	}
 	members, err := json.Marshal(keys)
 	spread, err2 := json.Marshal(place)
-	if err != nil || err2 != nil || !keys.valid(record.Owner) || !place.valid() {
+	if err != nil || err2 != nil || !keys.valid(record.Owner) || !place.valid() || !place.validSiteWatchers(r) {
 		return placeRefused, nil, nil
 	}
 	// A crash before the pins left files that nothing reads.
@@ -599,8 +600,12 @@ func (h *placeHost) progress(p *hostedPlace) (uint8, []byte, error) {
 			h.mu.Unlock()
 		}
 	}
-	if !out.Need && h.start(p) != nil {
-		return placeBusy, nil, nil
+	if !out.Need {
+		// If we missed an extension while offline, allow the placing
+		// daemon to send the newer activation ceiling before starting.
+		if err := h.start(p); err != nil && (!errors.Is(err, errPaidElapsed) || saveWish(p.dir) != nil) {
+			return placeBusy, nil, nil
+		}
 	}
 	raw, err := records.Canonical(out)
 	return placeOK, raw, err
@@ -658,11 +663,23 @@ func (h *placeHost) activate(ctx context.Context, p *hostedPlace, m signedMessag
 	h.mu.Lock()
 	release, run := p.release, p.run
 	h.mu.Unlock()
-	if release == [32]byte{} || release != m.Release {
+	if release == [32]byte{} || release != m.Release || p.record.Paid != (m.Term != nil) {
 		return placeRefused
 	}
+	approve := func(spec *fleetSpec) error {
+		if m.Term != nil {
+			if spec.r.VerifyActivation(m.Signed, spec.activation, time.Now()) != nil ||
+				savePaidTerm(ctx, p.dir, *m.Term, release, spec.activation, spec.r.Expires, run) != nil {
+				return errWasmProfile
+			}
+			if bytes.Equal(spec.approval(), m.Signed) {
+				return nil
+			}
+		}
+		return spec.activate(ctx, m.Signed)
+	}
 	if run != nil {
-		if run.fleet.activate(ctx, m.Signed) != nil {
+		if approve(run.fleet.fleetSpec) != nil {
 			return placeRefused
 		}
 		run.fleet.activated()
@@ -676,9 +693,14 @@ func (h *placeHost) activate(ctx context.Context, p *hostedPlace, m signedMessag
 	if err != nil {
 		return placeBusy
 	}
-	defer lock.Close()
-	if spec.activate(ctx, m.Signed) != nil {
+	err = approve(&spec)
+	if lock.Close() != nil || err != nil {
 		return placeRefused
+	}
+	if p.record.Paid {
+		if _, err := os.Lstat(filepath.Join(p.dir, agentWishFile)); err == nil && h.start(p) != nil {
+			return placeBusy
+		}
 	}
 	return placeOK
 }
@@ -692,8 +714,17 @@ func (h *placeHost) start(p *hostedPlace) error {
 		return nil
 	}
 	spec, err := readFleet(p.dir)
-	if err != nil || spec.place == nil || len(spec.place.Nodes) != 0 {
+	if err != nil || spec.place == nil || len(spec.place.Nodes) != 0 || p.record.Paid != spec.place.Paid {
 		return errWasmProfile
+	}
+	if p.record.Paid {
+		until, err := placeDeadline(&spec)
+		if err != nil {
+			return errWasmProfile
+		}
+		if time.Now().Unix() >= until {
+			return errPaidElapsed
+		}
 	}
 	ctx, stop := context.WithCancel(h.life)
 	short := p.record.Agent[:16]
@@ -711,6 +742,9 @@ func (h *placeHost) start(p *hostedPlace) error {
 		return err
 	}
 	run := &agentRun{fleet: fleet, stop: stop, done: make(chan struct{})}
+	if p.record.Paid {
+		run.paidWake = make(chan struct{}, 1)
+	}
 	h.mu.Lock()
 	if h.closed {
 		h.mu.Unlock()
@@ -724,6 +758,11 @@ func (h *placeHost) start(p *hostedPlace) error {
 	go func() {
 		defer h.runs.Done()
 		defer stop()
+		if p.record.Paid {
+			done := make(chan struct{})
+			go func() { defer close(done); watchPlaceDeadline(ctx, run) }()
+			defer func() { <-done }()
+		}
 		fleet.supervise(ctx)
 		stop()
 		fleet.close()

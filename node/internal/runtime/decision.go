@@ -11,10 +11,7 @@ import (
 	wire "bunker.local/node/internal/rpc/workerv1"
 )
 
-var (
-	bindingName = regexp.MustCompile("^[a-z][a-z0-9-]{0,62}$")
-	requestID   = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
-)
+var requestID = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 
 func (g invocationGrant) accepts(req *wire.Invoke) bool {
 	if !admissible(req) || rpc.CheckKnown(req) != nil || g.Workload == (policy.Digest{}) ||
@@ -38,7 +35,7 @@ func (g invocationGrant) accepts(req *wire.Invoke) bool {
 	}
 	seen := make(map[string]bool, len(g.Bindings))
 	for _, grant := range g.Bindings {
-		if !bindingName.MatchString(grant.Name) || seen[grant.Name] || grant.PayloadBytes > 1<<20 ||
+		if !policy.ValidBinding(grant.Name) || seen[grant.Name] || grant.PayloadBytes > 1<<20 ||
 			grant.Kind < wire.Effect_KIND_SEND || grant.Kind > wire.Effect_KIND_START_SERVICE {
 			return false
 		}
@@ -73,7 +70,7 @@ func (g invocationGrant) validate(req *wire.Invoke, result *wire.Result) error {
 	}
 	left := 1 << 20
 	for _, effect := range d.Effects {
-		if effect == nil || !bindingName.MatchString(effect.Binding) {
+		if effect == nil || !policy.ValidBinding(effect.Binding) {
 			return ErrDenied
 		}
 		permitted := false

@@ -25,6 +25,7 @@ import (
 	"bunker.local/node/internal/runtime/paper"
 	"bunker.local/node/internal/scheduler"
 	"bunker.local/node/internal/settings"
+	"bunker.local/node/internal/settlement"
 	"bunker.local/node/internal/storage"
 	"bunker.local/node/internal/workflow"
 )
@@ -32,6 +33,7 @@ import (
 const startupLimit = 10 * time.Second
 
 var (
+	errSandbox             = errors.New("sandbox check unavailable")
 	errProfile             = errors.New("profile unavailable")
 	errStorage             = errors.New("state unavailable")
 	errIdentity            = errors.New("identity unavailable")
@@ -43,6 +45,8 @@ var (
 
 func failureReason(err error) string {
 	switch {
+	case errors.Is(err, errSandbox):
+		return "sandbox_unavailable"
 	case errors.Is(err, errWatchDelivery):
 		return "watch_delivery_uncertain"
 	case errors.Is(err, errWatchArgs):
@@ -166,10 +170,13 @@ func runCommand() *cobra.Command {
 		}
 		return nil
 	})
-	cmd.Flags().BoolVar(&options.desktopLifecycle, "desktop-lifecycle", false, "Authorize separate local desktop credentials for drain and stop")
+	cmd.Flags().BoolVar(&options.desktopLifecycle, "desktop-lifecycle", false, "Authorize separate desktop credentials for lifecycle operations, including deployments and sponsored local EVM payments")
 	cmd.Flags().BoolVar(&options.desktopReview, "desktop-review", false, "Share agent release history, grant status, queue totals and node health with the paired desktop for this boot")
+	cmd.Flags().StringVar(&options.storageConfig, "storage-config", "", "Use this private storage configuration on the owner device")
 	cmd.Flags().BoolVar(&options.hostAgents, "host-agents", false, "Give room to clones of agents that the invited computers deploy. Needs --agents, --network wasm, --reach network and one --listen")
 	cmd.Flags().BoolVar(&options.agents, "agents", false, "Run signed agents on this node and bring back the ones left running")
+	cmd.Flags().StringVar(&options.localEVM, "local-evm", "", "Require local BUNKER escrow for agent placements using a pinned disposable Anvil manifest")
+	cmd.Flags().StringArrayVar(&options.localCheckers, "local-evm-checker", nil, "Invite a watcher to new paid placements until removal. Supply three distinct peer public keys in lowercase hex with --local-evm")
 	cmd.Flags().BoolVar(&options.desktopLaunch, "desktop-launch", false, "Share this requester's public launch status with the paired desktop for this boot")
 	cmd.Flags().BoolVar(&options.desktopAvailability, "desktop-availability", false, "Share local reader or standby observations with the paired desktop for this boot")
 	cmd.Flags().StringVar(&options.paperPin, "paper-worker-sha256", "", "Enable the local paper-index service with an independently verified worker SHA-256")
@@ -193,6 +200,9 @@ type runOptions struct {
 	desktopLifecycle        bool
 	desktopReview           bool
 	agents                  bool
+	localEVM                string
+	localCheckers           []string
+	storageConfig           string
 	hostAgents              bool
 	desktopLaunch           bool
 	desktopAvailability     bool
@@ -214,6 +224,10 @@ type runOptions struct {
 func run(ctx context.Context, dir string, log *slog.Logger, options runOptions) (result error) {
 	if !filepath.IsAbs(dir) {
 		return errProfile
+	}
+	checkers, err := localCheckerKeys(options.localEVM, options.localCheckers)
+	if err != nil {
+		return err
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -593,6 +607,17 @@ func run(ctx context.Context, dir string, log *slog.Logger, options runOptions) 
 			return serving.providerSession.inspectLaunch(call, store, caller, deployment, resume.selection, resume.release, nil, resume.grant.Uncertainty())
 		}
 	}
+	if startErr == nil && options.storageConfig != "" {
+		if options.hostAgents {
+			startErr = errStorage
+		} else {
+			var closeStorage func()
+			closeStorage, startErr = configureStorage(&control, options.storageConfig, p.Dir())
+			if startErr == nil {
+				defer closeStorage()
+			}
+		}
+	}
 	if startErr == nil && requester != nil {
 		if !requester.matches(host.Contact(), requester.members) || requester.life.Err() != nil {
 			startErr = errRequester
@@ -635,17 +660,36 @@ func run(ctx context.Context, dir string, log *slog.Logger, options runOptions) 
 	}
 	control.PaperBuild = options.agents
 	var agents agentSession
+	if startErr == nil && options.localEVM != "" && (!options.agents || options.hostAgents || openAgents == nil || len(nodes) < 4) {
+		startErr = settlement.ErrState
+	}
 	if startErr == nil && options.agents && openAgents != nil {
 		var reach agentNet
 		if len(nodes) > 0 {
-			reach = agentNet{place: host.Place, nodes: nodes}
+			reach = agentNet{place: host.Place, nodes: nodes, checkers: checkers}
 		}
-		if agents, err = openAgents(ctx, p.Dir(), reach, log); err != nil {
+		reach.payments, startErr = settlement.Open(startup, p.Dir(), options.localEVM)
+		if startErr == nil {
+			agents, err = openAgents(ctx, p.Dir(), reach, log)
+		}
+		if startErr == nil && err != nil {
 			// The node stays useful and reachable without them.
 			log.WarnContext(ctx, "agents unavailable")
-		} else {
+			if reach.payments != nil {
+				startErr = err
+			}
+		} else if agents != nil {
 			defer agents.Close()
 			control.Agents = agents
+			if reach.payments != nil {
+				if paid, ok := agents.(paymentHost); ok {
+					control.LocalPayment = paid.localPayment
+					control.LocalPaymentSponsored = reach.payments.Sponsored()
+					control.LocalPricePerSlotWei = reach.payments.HourlyPerSlot()
+				} else {
+					startErr = settlement.ErrState
+				}
+			}
 			control.OwnerService = newOwnerService(p.Dir())
 			control.Builder = localBuilder()
 			control.Harness = localHarness(p.Dir())
@@ -662,6 +706,7 @@ func run(ctx context.Context, dir string, log *slog.Logger, options runOptions) 
 	cancel()
 	watchCtx, stopWatch := context.WithCancel(ctx)
 	var stopped <-chan struct{}
+	var timersDone <-chan struct{}
 	if startErr == nil {
 		if session != nil {
 			session.enable()
@@ -684,6 +729,9 @@ func run(ctx context.Context, dir string, log *slog.Logger, options runOptions) 
 		}
 		if places != nil {
 			go places.Resume()
+		}
+		if workflows != nil {
+			timersDone = server.StartWorkflowTimers(watchCtx)
 		}
 		startErr = server.Wait(ctx)
 	}
@@ -719,6 +767,13 @@ func run(ctx context.Context, dir string, log *slog.Logger, options runOptions) 
 	}
 	if stopErr != nil {
 		return fmt.Errorf("%w: %w", errShutdown, stopErr)
+	}
+	if timersDone != nil {
+		select {
+		case <-timersDone:
+		case <-shutdown.Done():
+			return errShutdown
+		}
 	}
 	if stopped != nil {
 		select {

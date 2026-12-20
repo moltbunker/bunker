@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && cgo
+//go:build (darwin && arm64 && cgo) || linux
 
 package main
 
@@ -111,15 +111,11 @@ func TestCloneProblemFromExit(t *testing.T) {
 		problem v1.Clone_Problem
 		reason  string
 	}{
-		script:           {v1.Clone_PROBLEM_CAPACITY, failureReason(errCheckCapacity)},
-		"/usr/bin/false": {v1.Clone_PROBLEM_OTHER, "unknown"},
+		script:         {v1.Clone_PROBLEM_CAPACITY, failureReason(errCheckCapacity)},
+		failingClone(): {v1.Clone_PROBLEM_OTHER, "unknown"},
 	} {
 		logs := &lockedBuffer{}
-		s, err := newAgentHost(t.Context(), f.profile, agentNet{}, slog.New(slog.NewJSONHandler(logs, nil)))
-		if err != nil {
-			t.Fatal("open agents", err)
-		}
-		h := s.(*agentHost)
+		h := f.openWithLogger(t, slog.New(slog.NewJSONHandler(logs, nil)))
 		h.exe = exe
 		a, payload := f.prepare(t, h, f.request("request-"+filepath.Base(exe), 600))
 		id, release := [32]byte(a.Id), [32]byte(a.Release)

@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && cgo
+//go:build (darwin && arm64 && cgo) || linux
 
 package main
 
@@ -61,7 +61,7 @@ func placedFixture(t *testing.T, count int) (agentFixture, *agentHost, []*testNo
 		if err != nil {
 			t.Fatal("open places", err)
 		}
-		h.exe, h.ip = "/usr/bin/false", "127.0.0.1"
+		h.exe, h.ip = failingClone(), "127.0.0.1"
 		h.first = 42000 + 600*i
 		h.free = func(context.Context) (uint64, bool) { return 16 << 30, true }
 		t.Cleanup(h.Close)
@@ -84,7 +84,7 @@ func placedFixture(t *testing.T, count int) (agentFixture, *agentHost, []*testNo
 		t.Fatal("open agents", err)
 	}
 	h := s.(*agentHost)
-	h.exe = "/usr/bin/false"
+	h.exe = failingClone()
 	h.free = func(context.Context) (uint64, bool) { return 16 << 30, true }
 	t.Cleanup(h.Close)
 	return f, h, nodes
@@ -435,7 +435,7 @@ func TestStopBeforeResume(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	again.exe, again.ip, again.first, again.free = "/usr/bin/false", "127.0.0.1", n.host.first, n.host.free
+	again.exe, again.ip, again.first, again.free = failingClone(), "127.0.0.1", n.host.first, n.host.free
 	t.Cleanup(again.Close)
 	p := again.places[id]
 	if p == nil {

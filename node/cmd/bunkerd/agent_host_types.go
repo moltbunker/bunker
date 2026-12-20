@@ -45,6 +45,7 @@ type agentFollow struct {
 }
 
 type hostedAgent struct {
+	siteURL     string
 	dir         string
 	record      agentRecord
 	keys        fleetKeys
@@ -69,6 +70,9 @@ type agentRun struct {
 	fleet *fleetSupervisor
 	stop  context.CancelFunc
 	done  chan struct{}
+	// A persisted change wakes the owner's delivery loop or a provider's
+	// expiry timer. The file survives a restart.
+	paidWake chan struct{}
 }
 
 // agentHost owns every clone of this daemon. Lock order is change, host lock,

@@ -62,10 +62,10 @@ func (h *agentHost) initPlaced(ctx context.Context, dir string, id [32]byte, r *
 		return sum[:]
 	}
 	slices.SortFunc(nodes, func(a, b p2p.Contact) int { return bytes.Compare(rank(a), rank(b)) })
-	ask := askMessage{Owner: r.Owner, Agent: id, Memory: r.Memory, Size: r.Size, Until: r.Expires}
+	ask := askMessage{Owner: r.Owner, Agent: id, Memory: r.Memory, Size: r.Size, Until: r.Expires, Paid: h.net.payments != nil}
 	ask.Reader, _ = wasmapp.Digest(keys.Reader)
 	ask.Observer, _ = wasmapp.Digest(keys.Observer)
-	place := fleetPlace{Version: 1}
+	place := fleetPlace{Version: 1, Paid: ask.Paid}
 	defer func() {
 		if err != nil {
 			h.net.all(ctx, place.Nodes, placeDrop, agentMessage{Agent: id})
@@ -171,7 +171,8 @@ func (n agentNet) all(ctx context.Context, nodes []placedNode, op uint8, message
 // activation to the nodes of an agent. It asks again until each node has
 // them, so a node that was off gets them when it is back. Every request is
 // safe to repeat: a node that has a record says so and keeps it.
-func (h *agentHost) deliver(ctx context.Context, fleet *fleetSupervisor) {
+func (h *agentHost) deliver(ctx context.Context, run *agentRun) {
+	fleet := run.fleet
 	nodes := fleet.place.Nodes
 	signed, err := readSignedRelease(fleet.dir)
 	if err != nil {
@@ -182,27 +183,46 @@ func (h *agentHost) deliver(ctx context.Context, fleet *fleetSupervisor) {
 		key, _ := wasmapp.Digest(node.Watch)
 		watchers = append(watchers, key)
 	}
+	// Each host omits itself, leaving three host watchers and the
+	// optional set of three independent checkers.
+	watchers = append(watchers, h.net.checkers...)
 	enrolled, activated := make([]bool, len(nodes)), make([]bool, len(nodes))
 	for {
 		proof := fleet.approval()
+		m := signedMessage{Agent: fleet.r.Agent, Release: fleet.pin, Signed: proof}
+		if proof != nil && fleet.place.Paid {
+			term, err := readPaidTerm(fleet.dir, fleet.pin, fleet.activation, fleet.r.Expires)
+			if err != nil || term.Until <= time.Now().Unix() {
+				proof = nil
+			} else {
+				m.Term = &term
+			}
+		}
 		left := false
 		for i, node := range nodes {
 			if !enrolled[i] {
 				enrolled[i] = h.enrollNode(ctx, node, fleet, signed, watchers)
 			}
 			if enrolled[i] && !activated[i] && proof != nil {
-				status, _ := h.net.tell(ctx, node, placeActivate, signedMessage{Agent: fleet.r.Agent, Release: fleet.pin, Signed: proof})
+				status, _ := h.net.tell(ctx, node, placeActivate, m)
 				activated[i] = status == placeOK
 			}
 			left = left || !activated[i]
 		}
-		if !left {
+		if !left && !fleet.place.Paid {
 			return
+		}
+		var retry <-chan time.Time
+		if left {
+			retry = time.After(3 * time.Second)
 		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(3 * time.Second):
+		case <-run.paidWake:
+			// A new paid ceiling must reach every primary and spare.
+			clear(activated)
+		case <-retry:
 		}
 	}
 }

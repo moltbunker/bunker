@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && cgo
+//go:build (darwin && arm64 && cgo) || linux
 
 package main
 
@@ -153,9 +153,21 @@ func TestCloneFetchesPiecesAsTransfers(t *testing.T) {
 	pin := release.Pin{Network: "wasm", Owner: r.Owner, Agent: r.Agent, Generation: 1, Digest: sha256.Sum256(payload)}
 
 	capacity, err := scheduler.New(settings.Limits{MaxJobs: 2, MemoryBytes: 1 << 30, StorageBytes: 256 << 20, TrafficBytesPerSecond: 1 << 20})
-	if err != nil || monitor.SampleOnce(ctx, dir, capacity) != nil {
-		t.Fatal("sample this host", err)
+	if err != nil {
+		t.Fatal(err)
 	}
+	// This fixture has no worker. Exercise actual reservations and transfers
+	// with enough capacity regardless of unrelated work on the test host.
+	refresh := func() {
+		t.Helper()
+		if err := capacity.Update(scheduler.Sample{
+			ObservedAt: time.Now(), PowerKnown: true, SleepKnown: true, PressureKnown: true,
+			FreeMemoryBytes: 8 << 30, FreeDiskBytes: 8 << 30,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	refresh()
 	quota := wasmCacheQuota(r.Size)
 	hold, err := capacity.Reserve(ctx, scheduler.Job{ID: "wasm-replica", MemoryBytes: wasmHoldMemory, StorageBytes: quota, TrafficBytesPerSecond: 1 << 20})
 	if err != nil {
@@ -182,7 +194,13 @@ func TestCloneFetchesPiecesAsTransfers(t *testing.T) {
 		runner:   runtime.NewLocalRunner(filepath.Join(dir, "absent", "bunker-worker"), [32]byte{1}, dir),
 		approval: signed, invited: []ed25519.PublicKey{two.Public(), three.Public()}, endpoint: host.Contact().Addrs[0],
 		life: life, stop: stop, origin: origin, budget: 10 * time.Minute}
-	if err := w.Stage(ctx, host); !errors.Is(err, errWasmReplica) {
+	// Keep the same capacity source during the transfers. A live monitor
+	// would replace the fixture sample as soon as the first piece arrived.
+	watch := func(active context.Context) <-chan struct{} {
+		refresh()
+		return active.Done()
+	}
+	if err := w.stageWithMonitor(ctx, host, watch); !errors.Is(err, errWasmReplica) {
 		t.Fatal("staged without a canary", err)
 	}
 
@@ -213,9 +231,7 @@ func TestCloneFetchesPiecesAsTransfers(t *testing.T) {
 	}
 	w.data = stored
 	w.ready.Store(true)
-	if err := monitor.SampleOnce(ctx, dir, capacity); err != nil {
-		t.Fatal(err)
-	}
+	refresh()
 	for _, index := range []uint32{0, 7, last} {
 		at := int(index) * artifacts.ChunkSize
 		b, err := w.Chunk(ctx, two.Public(), pin.Digest, index)

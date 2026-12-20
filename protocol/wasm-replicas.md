@@ -172,6 +172,10 @@ bunkerd run --profile PROFILE --agents --network wasm --reach network \
 
 This daemon only dials out and needs no listener. It keeps the newest list it was given in its profile and refuses an older one.
 
+The [offline operator commands](../docs/host-list.md) prepare and inspect the exact signing input, combine it with a detached signature and verify the resulting list against an independent issuer pin. A valid list describes the advertised keys and endpoints. The operator must verify physical separation.
+
+For local test payments, placement distinguishes a paid assignment before enrollment. Each hosting node stores the release and activation digests, start time, observed chain time, purchased hours and absolute cutoff. A paid clone can perform its readiness test before activation. Serving requires the saved activation and a live paid term. Replaying a term cannot move its deadline forward. A larger purchase can add at most the difference in hours. The signed release always caps service. A host that misses the update retains its earlier limit. See [local payment assumptions](../docs/wallet.md#check-a-service-hour).
+
 ### Where the clones go
 
 The daemon orders the listed nodes by `SHA-256(agent ID || node key)` and asks them in that order. The first three that agree get clones 1, 2 and 3. The next one that agrees keeps the cold spares of all three. With fewer than four, the deployment is refused, nothing is signed and every node that had agreed is told to forget it.

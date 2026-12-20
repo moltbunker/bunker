@@ -15,8 +15,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var errSandbox = errors.New("sandbox check unavailable")
-
 // sandboxReport is what this Linux allows the node program, as found by
 // trying it. Delegated holds only for the service the command ran in.
 type sandboxReport struct {
@@ -30,7 +28,7 @@ type sandboxReport struct {
 }
 
 func platformCommands() []*cobra.Command {
-	var profile bool
+	var profile, requireHost bool
 	cmd := &cobra.Command{
 		Use: "sandbox", Short: "Check that this Linux lets the node isolate agents",
 		Long: "Try the user namespace that every agent's worker starts in and report the result as JSON. " +
@@ -57,10 +55,18 @@ func platformCommands() []*cobra.Command {
 				return err
 			}
 			report.Delegated = worker.CheckDelegation() == nil
-			return json.NewEncoder(cmd.OutOrStdout()).Encode(report)
+			if err := json.NewEncoder(cmd.OutOrStdout()).Encode(report); err != nil {
+				return err
+			}
+			if requireHost && (!report.Namespaces || !report.Delegated || !report.Worker) {
+				return errSandbox
+			}
+			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&profile, "profile", false, "Print the AppArmor profile for this program instead of checking")
+	cmd.Flags().BoolVar(&requireHost, "require-host", false, "Fail if this service cannot isolate and limit agents with the installed worker")
+	cmd.MarkFlagsMutuallyExclusive("profile", "require-host")
 	return []*cobra.Command{cmd}
 }
 
@@ -82,5 +88,6 @@ func platformDiagnostics(ctx context.Context, _ api.Builder, r *v1.DiagnosticsRe
 		return
 	}
 	r.SandboxKnown = true
+	r.DelegationKnown, r.Delegated = true, worker.DelegationReady()
 	r.Namespaces, r.Apparmor, r.Worker = report.Namespaces, report.AppArmor, report.Worker
 }

@@ -57,6 +57,9 @@ func newAgentHost(ctx context.Context, profile string, net agentNet, log *slog.L
 		h.agents[a.id] = a
 	}
 	h.history = openHistory(root, time.Now)
+	if h.net.payments != nil {
+		h.runs.Go(h.watchPaidTerms)
+	}
 	h.runs.Go(func() { h.dataLoop(3*time.Second, 20*time.Second) })
 	h.runs.Go(func() {
 		beat := time.NewTicker(30 * time.Second)
@@ -169,6 +172,7 @@ func (a *hostedAgent) view() *v1.Agent {
 		Activation: slices.Clone(a.activation), Routes: slices.Clone(r.Routes), CreatedUnix: uint64(r.Created), ExpiresUnix: uint64(r.Expires), Source: r.Source,
 		Follow: a.follow.Follow, Update: a.follow.Update, UpdateBuilt: a.follow.Built}
 	out.Id, out.Release = slices.Clone(out.Id), slices.Clone(out.Release)
+	out.SiteUrl = a.siteURL
 	if a.place != nil {
 		out.DataNodes = uint32(len(a.place.Nodes))
 	}
@@ -258,6 +262,12 @@ func (h *agentHost) claim(ctx context.Context, a *hostedAgent) error {
 // start needs the agent's change slot. The wish is saved before the clones
 // run, so a crash in between errs on the side of the owner's decision.
 func (h *agentHost) start(a *hostedAgent) error {
+	if a.place != nil && a.place.Paid != (h.net.payments != nil) {
+		return api.ErrAgentState
+	}
+	if err := h.paymentGate(h.life, a, "start"); err != nil {
+		return err
+	}
 	h.mu.Lock()
 	running := a.run != nil
 	h.mu.Unlock()
@@ -289,6 +299,9 @@ func (h *agentHost) start(a *hostedAgent) error {
 		return err
 	}
 	run := &agentRun{fleet: fleet, stop: stop, done: make(chan struct{})}
+	if h.net.payments != nil {
+		run.paidWake = make(chan struct{}, 1)
+	}
 	h.mu.Lock()
 	if h.closed {
 		h.mu.Unlock()
@@ -303,7 +316,7 @@ func (h *agentHost) start(a *hostedAgent) error {
 	// A run is over only when nothing sends the nodes anything any more.
 	delivered := make(chan struct{})
 	if fleet.place != nil {
-		go func() { defer close(delivered); h.deliver(ctx, fleet) }()
+		go func() { defer close(delivered); h.deliver(ctx, run) }()
 	} else {
 		close(delivered)
 	}
@@ -357,6 +370,10 @@ func (h *agentHost) halt(ctx context.Context, a *hostedAgent) error {
 	if err := dropWish(a.dir); err != nil {
 		return err
 	}
+	return h.stopRun(ctx, a)
+}
+
+func (h *agentHost) stopRun(ctx context.Context, a *hostedAgent) error {
 	h.mu.Lock()
 	run := a.run
 	h.mu.Unlock()
@@ -383,6 +400,9 @@ func (h *agentHost) Enroll(ctx context.Context, agent, release [32]byte, approva
 	defer func() { <-a.change }()
 	if _, err := verifiedFleet(a.dir, a.record.Release, a.record.Owner, approval); err != nil {
 		return nil, api.ErrAgentInvalid
+	}
+	if err := h.paymentGate(ctx, a, "start"); err != nil {
+		return nil, err
 	}
 	h.mu.Lock()
 	signed := a.signed
@@ -471,6 +491,14 @@ func (h *agentHost) Activate(ctx context.Context, agent, release [32]byte, appro
 	if run == nil {
 		return nil, api.ErrAgentState
 	}
+	if h.net.payments != nil {
+		if run.fleet.r.VerifyActivation(approval, run.fleet.activation, time.Now()) != nil {
+			return nil, api.ErrAgentInvalid
+		}
+		if err := h.paymentGate(ctx, a, "activate"); err != nil {
+			return nil, err
+		}
+	}
 	if run.fleet.activate(ctx, approval) != nil {
 		return nil, api.ErrAgentInvalid
 	}
@@ -527,6 +555,9 @@ func (h *agentHost) Change(ctx context.Context, agent, release [32]byte, change 
 			err = api.ErrAgentState
 		}
 	case v1.ChangeAgentRequest_CHANGE_REMOVE:
+		if err := h.paymentGate(ctx, a, "remove"); err != nil {
+			return nil, err
+		}
 		h.mu.Lock()
 		last, running := a.view(), a.run != nil
 		h.mu.Unlock()
@@ -570,8 +601,11 @@ func removeAgent(root, dir string) error {
 }
 
 func (h *agentHost) Query(ctx context.Context, agent, release [32]byte, route string, input []byte) (*v1.AgentAnswer, error) {
-	_, run, err := h.running(agent, release)
+	a, run, err := h.running(agent, release)
 	if err != nil {
+		return nil, err
+	}
+	if err := h.paymentGate(ctx, a, "serve"); err != nil {
 		return nil, err
 	}
 	f := run.fleet
