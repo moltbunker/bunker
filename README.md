@@ -42,7 +42,7 @@ Follow **P=NP** across [four invited nodes](protocol/wasm-replicas.md#clones-on-
 
 </details>
 
-The [four-node test](node/cmd/bunker/agents_nodes_test.go) uses separate processes on one computer. [Linux hosts](docs/development.md#three-clones-on-linux) also support a pinned worker and delegated resource limits. Availability across independent operators on the public internet remains unverified.
+Try the [four-host Docker lab](tests/docker/README.md) to watch a spare take over while the owner is offline. The lab runs the owner in Docker and the [isolated Linux workers](docs/development.md#three-clones-on-linux) under four services in one VM. Availability across independent operators on the public internet remains unverified.
 
 ## Pay for runtime in BUNKER
 
@@ -60,7 +60,9 @@ In the [network design](https://moltbunker.com/docs/security), escrow holds the 
 
 This address identifies the token. Never send funds to it. [Base Sepolia](https://moltbunker.com/docs/quick-start) uses separate test contracts.
 
-**This developer preview runs without a wallet.** Paid hosting and settlement on Base are planned. The quickstart uses no tokens and makes no on-chain transactions.
+**The quickstart runs without a wallet.** Try a [30-day reservation, fork and refund](docs/wallet.md#local-wallet-simulation) with SIM units. Live Base payments remain disabled.
+
+**Pay for three clones with test BUNKER.** On a prepared local chain, [pair a browser wallet in the Mac app](docs/wallet.md#pair-a-browser-wallet-in-the-mac-app), review the price, deploy an agent and reclaim unused funds. A sponsor covers gas. [Two of three checkers](docs/wallet.md#check-a-service-hour) must agree before a provider earns a payout. The CLI also supports a [kit-backed payer](docs/wallet.md#pair-a-disposable-payer) or an [external test signer](docs/wallet.md#use-an-external-test-signer).
 
 ## Quickstart
 
@@ -133,21 +135,46 @@ Clone 1 answered.
 
 Run `bunker show cells --watch` to see all three clones. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop watching. Ask again and `cells` still answers.
 
+## Run a website from three clones
+
+Start with a built folder containing `index.html`. Use public assets only. The [website package](docs/sites.md) carries the pages, styles, scripts and images in the same signed release as the reader.
+
+```sh
+bunker site pack ./dist --out ./atlas
+bunker site preview ./atlas
+```
+
+Open the printed loopback address in your browser. Stop the preview with Ctrl-C, then use a configured local node and test owner to approve release and activation.
+
+```sh
+bunker site deploy ./atlas --name atlas --minutes 30
+bunker site address atlas
+bunker site serve atlas
+```
+
+**One name follows the site.** Each site gets a stable `moltbunker.dev` address, even when a spare takes over. The address alone doesn’t publish anything. Preview and serve stay on loopback.
+
 ## CLI reference
 
-Use the CLI bundled with the [Mac app](apps/desktop/README.md#local-apple-silicon-app) for setup and deployment. Run `bunker --help` for the command list or `bunker deploy --help` for examples and flags.
+Use the CLI bundled with the [Mac app](apps/desktop/README.md#local-apple-silicon-app) or [install the Linux bundle](docs/linux.md). The Mac builder accepts source projects. Linux deploys reviewed WASM builds with their receipts. Run `bunker deploy --help` for your platform's options.
 
 | Command | What it does |
 | --- | --- |
 | `bunker` | Open the read-only dashboard in an interactive terminal. |
 | `bunker setup` | Start the daemon and create owner keys if needed. |
+| `bunker daemon status` | Check the selected node. Use `start`, `restart` or `stop` for a CLI-managed node. |
 | `bunker status` | Check the daemon and count live agents and clones. |
 | `bunker new cells` | Pick a [language](#six-languages-one-test) and create a project with a test. |
-| `bunker deploy ./cells --days 1 --plan` | Build and test the project, then stop before signing. |
-| `bunker deploy ./cells --days 1` | Sign a one-day release, then sign activation once all three clones are ready. |
-| `bunker deploy ./cells --prepare-only` | Save an unsigned release to review later. The clock starts at preparation. |
+| `bunker site pack ./dist --out ./atlas` | Check local HTML links and build a reproducible [website package](docs/sites.md). |
+| `bunker site preview ./atlas` | Read the package locally before signing. |
+| `bunker site deploy ./atlas` | Approve the site and activate three clones. |
+| `bunker site serve atlas` | Read a deployed site through the local node. |
+| `bunker site address atlas` | Show the assigned address and release. |
+| `bunker deploy ./cells --days 1 --plan` | On Mac, build and test the source project, then stop before signing. |
+| `bunker deploy ./cells --days 1` | On Mac, sign a one-day project release, then sign activation once all three clones are ready. |
+| `bunker deploy ./cells --prepare-only` | Save an unsigned release for review. On Linux, supply a finished build and its public test input. The signed lifetime starts at preparation. |
 | `bunker resume AGENT_ID` | Finish signing with the full agent ID from `bunker ls --json`. |
-| `bunker wasm resume ./cells --wait` | Wait for the recorded build of this project without starting another one. |
+| `bunker wasm resume ./cells --wait` | On Mac, wait for the recorded build of this project without starting another one. |
 | `bunker ls --all` | List agents, including those whose runtime has expired. |
 | `bunker show cells --watch` | Watch clone health, routes and remaining runtime. |
 | `bunker ask cells "hello"` | Send a public request to one clone. |
@@ -156,6 +183,20 @@ Use the CLI bundled with the [Mac app](apps/desktop/README.md#local-apple-silico
 | `bunker agents start cells` | Resume a stopped agent while its release is valid. |
 | `bunker retire cells` | Permanently remove the deployment after confirmation. |
 | `bunker doctor` | Check the daemon, bundled programs, memory and disk. |
+| `bunker monitor shift --nodes --duration 3m --interval 5s --json` | [Record clone health](docs/monitor.md) without sending an agent request. |
+
+### Linux operator commands
+
+| Command | What it does |
+| --- | --- |
+| `bunkerd sandbox --require-host` | Check namespaces, delegation and the worker inside the hosting service. |
+| `bunker host-list verify nodes.cbor --issuer KEY` | [Verify the hosting list](docs/host-list.md) before the daemon adopts it. |
+| `bunker deploy ./build --input xyz --nodes --plan` | Check a finished build and preview its terms on the configured hosts. |
+| `bunker deploy ./build --input xyz --name shift --days 1` | Sign and serve a reviewed build on a [delegated Linux node](docs/linux.md#run-a-finished-build-locally). |
+| `bunker kit check` | Verify your recovery words at the signer's terminal. |
+| `bunker wallet evm address` | Check a disposable payer before [funding a deployment](docs/wallet.md#sponsored-checkout-on-linux). |
+
+For Linux and macOS, see [independent agent approvals](docs/external-agent.md). You can also [schedule a signed workflow](protocol/workflow.md), [check a local onion origin](docs/tor.md) or [test a signed price offer](docs/sim-offers.md).
 
 If you lose the terminal during a build, the daemon keeps working once it has accepted the request. For a GitHub build, use `bunker wasm resume --operation-id ID --wait` with the **Build ID** printed by `deploy`. See [build and release recovery](docs/interfaces.md#resume-a-build-or-release) for the other lookup options.
 
@@ -225,7 +266,22 @@ If a request fails, save its request ID. With the daemon running, `bunker doctor
 
 Use a private terminal. `bunker kit make` shows the twelve recovery words and checks your copy. `bunker kit check` verifies an existing copy. Keep the words offline. Anyone with them can sign as you.
 
-On a Mac without an owner key, start the daemon with `bunker daemon start`, then run `bunker kit restore` **before** `bunker setup`. The [recovery kit](protocol/recovery-kit.md) restores the owner key. You still need separate backups for projects and saved data.
+On a Mac without an owner key, start the daemon with `bunker daemon start`, then run `bunker kit restore` **before** `bunker setup`. The [recovery kit](protocol/recovery-kit.md) restores the owner and derives the keys to your [replicated storage](docs/storage.md#recover-or-transfer). Keep separate backups of projects and device-local secrets.
+
+</details>
+
+<details>
+<summary><strong>Save encrypted state across three storage nodes</strong></summary>
+
+With a [storage group and owner profile](docs/storage.md) configured, give a new agent store a 30-day lifetime and save its first value. Use the full owner and agent IDs and a private input file.
+
+```sh
+bunker --node "$profile" data init "$agent" --owner "$owner" --days 30
+bunker --node "$profile" data put "$agent" counter --owner "$owner" --file "$private/counter" --revision 1
+bunker --node "$profile" data list "$agent" --owner "$owner"
+```
+
+Two voters can commit while one is offline. [Run a local WASM component](docs/storage.md#run-one-state-transition) against a single saved value, upload a file with `--artifact`, or grant a [trusted connector](docs/secrets.md) a time-limited use of a secret. The recovery kit needs a surviving quorum and a new client certificate to restore access.
 
 </details>
 

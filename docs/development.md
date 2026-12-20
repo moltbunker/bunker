@@ -1,6 +1,6 @@
 # Local development
 
-[Architecture](architecture.md) · [Interface contracts](interfaces.md)
+[Architecture](architecture.md) · [Interface contracts](interfaces.md) · [Linux installation and upgrades](linux.md) · [Local Linux tests](../tests/docker/README.md)
 
 Run commands from the project root. Use an unprivileged user with a writable build cache. Use disposable profiles and public test data for the local examples.
 
@@ -386,7 +386,7 @@ Run `make local-check` on macOS with cgo, a C compiler and the system signing to
 
 Treat the entire profile as one unit. The private `node.enrolled` marker pins the peer fingerprint independently of the SQLite file. Losing just the database or replacing the peer pin prevents startup. SQLite also pins CLI and desktop credential fingerprints. A missing enrolled credential cannot silently rotate to a new principal. Restore a consistent, trusted backup. Deleting markers to suppress a failure could permit replay of old approvals. These checks cannot identify a complete rollback to a stale profile.
 
-The optional daemon flag `--desktop-lifecycle` provisions a distinct local role for explicit native drain and stop commands. Its separate credential has no inspection, signing, approval or deployment authority. Quitting the UI leaves the daemon running. Closing a window leaves the tray available. A lifecycle stop requires a draining node with no active jobs. See the [desktop guide](../apps/desktop/README.md).
+The optional daemon flag `--desktop-lifecycle` provisions a distinct local role for native drain and stop commands and enabled agent operations, including deployment. With a sponsored `--local-evm` profile, it also grants [desktop payment access](wallet.md#pair-a-browser-wallet-in-the-mac-app) for this boot. The payer and release owner still sign separately. Quitting the UI leaves the daemon running. Closing a window leaves the tray available. A lifecycle stop requires a draining node with no active jobs. See the [desktop guide](../apps/desktop/README.md).
 
 ## Invoke the pinned public reference service
 
@@ -596,7 +596,7 @@ Only the reference component is executable in this profile. A second distinct bu
 
 ## Check local workflow bindings
 
-Use a Mac with cgo, local Go dependencies and the workspace TypeScript dependencies installed. These commands create two development binaries and run the [signed workflow test](../node/internal/workflow/live_darwin_test.go) in a disposable profile. The test generates its own keys and opens only local Unix sockets. It includes a real daemon restart and synthetic model, email and repository recipients. No vendor account is involved.
+Use a Mac with cgo, local Go dependencies and the workspace TypeScript dependencies installed. These commands create two development binaries and run the [signed workflow tests](../node/internal/workflow/live_darwin_test.go) in disposable profiles. They generate their own keys and use local Unix sockets with synthetic model, email and repository recipients. The [scheduled delivery](../protocol/workflow.md#one-shot-delivery) check takes just over a minute. It stops the daemon before a deadline, restarts it afterward and checks cancellation, offline queuing and receipt recovery.
 
 ```sh
 mkdir -p .build/workflow-bin
@@ -604,8 +604,8 @@ mkdir -p .build/workflow-bin
   cd node || exit 1
   export GOWORK=off GOPROXY=off GOTOOLCHAIN=local
   go build -mod=readonly -buildvcs=false -o ../.build/workflow-bin/ ./cmd/bunker ./cmd/bunkerd &&
-  go test -mod=readonly -tags=integration -race -v -count=1 -timeout=85s \
-    -run '^TestWorkflowLocalControl$' ./internal/workflow
+  go test -mod=readonly -tags=integration -race -v -count=1 -timeout=140s \
+    -run '^(TestWorkflowLocalControl|TestWorkflowScheduledRestart)$' ./internal/workflow
 )
 ```
 
