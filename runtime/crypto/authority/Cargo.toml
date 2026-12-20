@@ -9,6 +9,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+bip32 = { version = "=0.5.3", default-features = false, features = ["alloc", "secp256k1"] }
+k256 = { version = "=0.13.4", default-features = false, features = ["ecdsa"] }
+tiny-keccak = { version = "=2.0.2", features = ["keccak"] }
 argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["zeroize"] }
 curve25519-dalek = { version = "=5.1.0", default-features = false, features = ["zeroize"] }
