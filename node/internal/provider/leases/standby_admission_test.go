@@ -39,7 +39,10 @@ func TestStandbyAvailabilityHeldCapacity(t *testing.T) {
 	changed.Release[0] ^= 1
 	check(changed, scheduler.ErrReleased)
 	for _, state := range []string{"full", "battery", "disk", "recovered"} {
-		sample := scheduler.Sample{ObservedAt: time.Now(), PowerKnown: true, PressureKnown: true, SleepKnown: true,
+		// The scheduler requires strictly newer samples, even when two
+		// updates fit in a single wall clock tick.
+		clock.Advance(time.Millisecond)
+		sample := scheduler.Sample{ObservedAt: clock.Now(), PowerKnown: true, PressureKnown: true, SleepKnown: true,
 			FreeMemoryBytes: 1 << 30, FreeDiskBytes: 1 << 30}
 		var want error
 		switch state {
