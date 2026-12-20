@@ -4,6 +4,14 @@ import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BrowserWindow, type Session, app, dialog, ipcMain, net, protocol, session } from "electron";
 import { readStatus, selectedProfile } from "./access";
+import { localWallet } from "./control/local-wallet";
+import { localWalletChannel } from "./wallet-bridge";
+import { createPurchaseHandler } from "./main-purchase";
+import { purchaseChannel } from "./purchase-bridge";
+import { kitPurchaseChannel, privateChannel } from "./private-bridge";
+import { createPrivateHandler } from "./main-private";
+import { createAskHandler } from "./main-ask";
+import { askChannel } from "./ask-bridge";
 import { assetPath, entryURL, origin } from "./assets";
 import {
   availabilityChannel,
@@ -24,6 +32,7 @@ import { createLaunchHandler } from "./main-launch";
 import { createLocalPaperHandler } from "./main-paper";
 import { createPreviewHandler } from "./main-preview";
 import { createWasmHandler } from "./main-wasm";
+import { isSiteViewer } from "./site-viewer";
 import { wasmSetupChannel } from "./wasm-setup";
 import { wasmFleetChannel } from "./wasm-bridge";
 import { checkLocalProvider, managedProfile, providerLimits, startLocalNode } from "./local-node";
@@ -54,8 +63,8 @@ function nodeSelection(args: string[]) {
       profile,
       managed: true,
       limits: providerLimits(dirname(archive), profile, digest),
-      start: (signal: AbortSignal, paper: boolean) =>
-        startLocalNode(dirname(archive), profile, digest, signal, paper ? __BUNKER_WORKER_SHA256__ : undefined),
+      start: (signal: AbortSignal, paper: boolean, storage?: string) =>
+        startLocalNode(dirname(archive), profile, digest, signal, paper ? __BUNKER_WORKER_SHA256__ : undefined, storage),
       check: (signal: AbortSignal) =>
         checkLocalProvider(dirname(archive), profile, digest, signal),
     };
@@ -192,6 +201,9 @@ void app.whenReady().then(() => {
   const preview = createPreviewHandler(profile, () => active?.webContents, snapshot);
   const developer = createDeveloperHandler(() => active, local);
   const fleet = createWasmHandler(() => active, local, profile, managed);
+  const purchases = createPurchaseHandler(() => active, local, managed ? undefined : profile, snapshot);
+  const personal = createPrivateHandler(() => active, local, profile, snapshot);
+  const questions = createAskHandler(() => active, local, profile, snapshot);
   const availability = createLaunchHandler(
     profile,
     () => active?.webContents,
@@ -202,7 +214,13 @@ void app.whenReady().then(() => {
   const review = createLaunchHandler(profile, () => active?.webContents, snapshot, "review");
   const provider = createLaunchHandler(profile, () => active?.webContents, snapshot, "provider");
   const paper = createLocalPaperHandler(profile, () => active?.webContents, snapshot);
+  let readingWallet: AbortController | undefined;
+  let lastWalletRead = -Infinity;
   const cancelReads = () => {
+    readingWallet?.abort();
+    purchases.cancel();
+    personal.cancel();
+    questions.cancel();
     developer.cancel();
     fleet.cancel();
     review.cancel();
@@ -227,14 +245,44 @@ void app.whenReady().then(() => {
   ipcMain.handle(statusChannel, (event, ...args: unknown[]) =>
     readStatus(event, args, active?.webContents, snapshot()),
   );
+  ipcMain.handle(localWalletChannel, async (event, ...args: unknown[]) => {
+    const current = () => readStatus(event, args, active?.webContents, snapshot());
+    const before = current();
+    if (!profile || managed || before.state !== "online" || readingWallet ||
+        !active?.isVisible() || performance.now() - lastWalletRead < 1500) return undefined;
+    const controller = new AbortController();
+    readingWallet = controller;
+    lastWalletRead = performance.now();
+    try {
+      const result = await localWallet(profile, before.status, controller.signal);
+      const after = current();
+      if (!controller.signal.aborted && after.state === "online" &&
+          after.status.generation === before.status.generation && after.status.profile === before.status.profile)
+        return result;
+    } catch {
+      return undefined;
+    } finally {
+      readingWallet = undefined;
+    }
+    return undefined;
+  });
   ipcMain.handle(startNodeChannel, (event, ...args: unknown[]) => {
     // The same sender checks as a status read, and only for the window in front.
+    const action = args[0];
+    if (args.length === 1 && (action === "storage" || action === "drain" || action === "stop")) {
+      readStatus(event, [], active?.webContents, snapshot());
+      return active?.isVisible() === true && active.isFocused() && readTray.askNode(action);
+    }
     readStatus(event, args, active?.webContents, snapshot());
     return active?.isVisible() === true && active.isFocused() && readTray.askStart();
   });
   ipcMain.handle(reviewChannel, review.handle);
   ipcMain.handle(developerFileChannel, developer.handle);
   ipcMain.handle(wasmFleetChannel, fleet.handle);
+  ipcMain.handle(purchaseChannel, purchases.handle);
+  ipcMain.handle(kitPurchaseChannel, purchases.handleKit);
+  ipcMain.handle(privateChannel, personal.handle);
+  ipcMain.handle(askChannel, questions.handle);
   ipcMain.handle(wasmSetupChannel, fleet.setup);
   ipcMain.handle(providerChannel, provider.handle);
   ipcMain.handle(localPaperChannel, paper.handle);
@@ -244,10 +292,10 @@ void app.whenReady().then(() => {
   app.once("before-quit", cancelReads);
   app.on("browser-window-created", (_event, window) => {
     window.webContents.on("did-start-navigation", () => {
-      if (!isMenuWindow(window)) cancelReads();
+      if (!isMenuWindow(window) && !isSiteViewer(window)) cancelReads();
     });
     window.webContents.once("destroyed", () => {
-      if (!isMenuWindow(window)) cancelReads();
+      if (!isMenuWindow(window) && !isSiteViewer(window)) cancelReads();
     });
   });
   showWindow(local);

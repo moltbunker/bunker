@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { pipe, wait } from "../browser/chrome.mjs";
+import { pipe, wait } from "./window-pipe.mjs";
 
 const [bundle, profile, expected, generation, mode] = process.argv.slice(2);
 assert(mode === undefined || mode === "--managed");
@@ -62,6 +62,10 @@ try {
     assert(!exceptionDetails, "Unexpected renderer failure");
     return result.value;
   };
+  await evaluate('document.querySelector("#settings-tab").click()');
+  await evaluate('document.querySelector("#overview-tab").click()');
+  await sleep(220);
+  assert(await evaluate('document.querySelector("#node-title").getClientRects().length > 0'), "No computer overview");
   if (process.argv.includes("--paper")) {
     const waitFor = async (expression) => {
       const stop = Date.now() + 8000;

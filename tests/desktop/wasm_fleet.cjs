@@ -144,7 +144,16 @@ async function exercise(window) {
     // The announcement is pictured once, before the check goes on to the agent.
     if (!born && await js('!!document.querySelector("[data-screen=born] #wasm-meet")')) {
       born = true;
-      await sleep(900);
+      // Capture the complete diagram, including with reduced motion.
+      const deadline = Date.now() + 5000;
+      while (!await js(`(() => {
+        const labels = [...document.querySelectorAll("[data-screen=born] .lives .late")];
+        return labels.length === 3 && labels.every((el, i) => getComputedStyle(el).opacity === "1" &&
+          el.querySelector(".b")?.textContent === "Clone " + (i + 1));
+      })()`)) {
+        assert(Date.now() < deadline, "Missing clone labels on the alive screen");
+        await sleep(80);
+      }
       writeFileSync(join(work, "born.png"), (await page.capturePage()).toPNG(), { mode: 0o600, flag: "wx" });
     }
     return js(`(() => {
@@ -220,7 +229,7 @@ async function exercise(window) {
   }
 
   async function focus() {
-    app.focus();
+    app.focus({ steal: true });
     window.focus();
     page.focus();
     await until("focus", () => window.isVisible() && window.isFocused() && page.isFocused());

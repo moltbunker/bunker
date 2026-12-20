@@ -15,7 +15,7 @@ vi.mock("./kit", async (original) => {
   const kit = await original<typeof import("./kit")>();
   return { ...kit, Btn: (props: Parameters<typeof kit.Btn>[0]) => { drawn.push(props); return kit.Btn(props); } };
 });
-beforeEach(() => { drawn.length = 0; });
+beforeEach(() => { drawn.length = 0; go.mockClear(); });
 
 const go = vi.fn<(screen: ScreenId) => void>();
 const version = "9.8.7-test";
@@ -51,6 +51,28 @@ test("settings draws its sections with the real version and no sample value", ()
     expect(html).not.toContain(sample);
   expect(html.match(/data-not-yet/g)).toHaveLength(1);
   expect(html).not.toContain('role="dialog"');
+});
+
+test("settings can find stores after recovery, even with no running deployments", () => {
+  const bridge = {
+    privateAction: vi.fn(), startNode: vi.fn(), nodeAction: vi.fn(),
+  } as unknown as DesktopBridge;
+  const status = { profile: "a".repeat(64), generation: "12", capabilities: 15, activeJobs: 0, reservedSlots: 0 };
+  const render = (state: string) => page("settings", { bridge, connection: { state: "online", status: { ...status, state } } as Connection });
+  const html = render("ready");
+  for (const label of ["Stored agents", "Public owner key", "Public agent ID", "Find stored agents", "Check kit", "Restore keys"])
+    expect(html).toContain(label);
+  expect(html).not.toContain("No wallet yet");
+  expect(tag(html, "Stop taking work")).toContain('data-bunker-node="drain"');
+  press("Restore keys");
+  expect(go).toHaveBeenLastCalledWith("restore");
+  press("Check kit");
+  expect(go).toHaveBeenLastCalledWith("kitcheck");
+  const draining = render("draining");
+  expect(tag(draining, "Stop daemon")).toContain('data-bunker-node="stop"');
+  expect(draining).not.toContain("Public agent ID");
+  expect(tag(page("settings", off("local-offline", bridge)), "Start with storage")).toContain('data-bunker-node="storage"');
+  expect(bridge.privateAction).not.toHaveBeenCalled();
 });
 
 test.each<[Daemon, string]>([

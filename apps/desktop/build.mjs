@@ -79,13 +79,14 @@ export function viewerStyles() {
 }
 
 const common = { configFile: false, root, envDir: false, publicDir: false };
-export async function buildMainEntry(name, entry, outDir, daemonDigest = "", workerDigest = "", validatorDigest = "") {
+export async function buildMainEntry(name, entry, outDir, daemonDigest = "", workerDigest = "", validatorDigest = "", cliDigest = "") {
   await build({
     ...common,
     define: {
       __BUNKER_DAEMON_SHA256__: JSON.stringify(daemonDigest),
       __BUNKER_WORKER_SHA256__: JSON.stringify(workerDigest),
       __BUNKER_VALIDATOR_SHA256__: JSON.stringify(validatorDigest),
+      __BUNKER_CLI_SHA256__: JSON.stringify(cliDigest),
     },
     build: {
       outDir,
@@ -99,11 +100,11 @@ export async function buildMainEntry(name, entry, outDir, daemonDigest = "", wor
 }
 
 // Forge and the headless build use the same local-only production assets.
-export async function buildDesktop(daemonDigest = "", workerDigest = "", validatorDigest = "") {
+export async function buildDesktop(daemonDigest = "", workerDigest = "", validatorDigest = "", cliDigest = "") {
   for (const name of ["main", "preload"]) {
     await buildMainEntry(name, `src/${name}.ts`, ".vite/build",
       name === "main" ? daemonDigest : "", name === "main" ? workerDigest : "",
-      name === "main" ? validatorDigest : "");
+      name === "main" ? validatorDigest : "", name === "main" ? cliDigest : "");
   }
   await build({
     ...common,

@@ -9,6 +9,7 @@ typedef enum { Approve, Cancel, Escape, Return, Close, Retry, Abort } Decision;
 
 @interface PanelTestApp : NSApplication
 @property(nonatomic) Decision decision;
+@property(nonatomic) BOOL cancelDuringReview;
 @property(nonatomic) NSUInteger attempts;
 @property(nonatomic) NSModalResponse response;
 @property(nonatomic, weak) NSWindow *activePanel;
@@ -27,27 +28,75 @@ static void snapshot(OwnerPanel *panel, NSString *folder, NSString *name) {
     assert(picture.length && [picture writeToFile:[folder stringByAppendingPathComponent:name] atomically:YES]);
 }
 
-static void checkLayout(OwnerPanel *panel, BOOL create, BOOL signing) {
+static NSButton *button(OwnerPanel *panel, NSString *title) {
+    for (NSView *v in panel.contentView.subviews)
+        if ([v isKindOfClass:NSButton.class] && [((NSButton *)v).title isEqual:title]) return (NSButton *)v;
+    return nil;
+}
+
+static void advance(PanelTestApp *app, OwnerPanel *panel) {
+    app.activePanel = panel;
+    app.response = NSModalResponseAbort;
+    NSButton *next = button(panel, @"Continue");
+    assert(next && !button(panel, @"Sign") && !panel.phrase.window);
+    assert([next sendAction:next.action to:next.target]);
+    assert(app.response == NSModalResponseAbort && panel.phrase.window == panel);
+    assert(button(panel, @"Sign") && !button(panel, @"Continue"));
+}
+
+static void checkLayout(OwnerPanel *panel, char **request, BOOL review) {
+    BOOL create = !strcmp(request[1], "init");
+    BOOL releaseStep = !strcmp(request[1], "approve-wasm");
+    BOOL signing = releaseStep || !strcmp(request[1], "activate-wasm");
     assert(panel && !panel.isVisible && !panel.restorable && panel.canBecomeKeyWindow);
-    assert(panel.initialFirstResponder == panel.phrase);
-    NSPoint padding = NSMakePoint(NSMinX(panel.phrase.frame)-6, NSMidY(panel.phrase.frame));
-    assert([panel.contentView hitTest:[panel.contentView convertPoint:padding toView:panel.contentView.superview]] == panel.phrase);
-    assert([panel.phrase isKindOfClass:NSSecureTextField.class]);
-    assert(create == [panel.repeat isKindOfClass:NSSecureTextField.class]);
+    if (review) {
+        assert(signing && panel.initialFirstResponder == button(panel, @"Cancel"));
+        assert(!panel.phrase.window && button(panel, @"Continue") && !button(panel, @"Sign"));
+    } else {
+        assert(panel.initialFirstResponder == panel.phrase && !button(panel, @"Continue"));
+        NSPoint padding = NSMakePoint(NSMinX(panel.phrase.frame)-6, NSMidY(panel.phrase.frame));
+        assert([panel.contentView hitTest:[panel.contentView convertPoint:padding toView:panel.contentView.superview]] == panel.phrase);
+        assert([panel.phrase isKindOfClass:NSSecureTextField.class]);
+        assert(create == [panel.repeat isKindOfClass:NSSecureTextField.class]);
+        if (signing) {
+            assert(NSWidth(panel.frame) == 420 && NSHeight(panel.frame) < 280);
+            assert([panel.phrase.accessibilityLabel isEqual:@"Passphrase"]);
+            assert([button(panel, @"Sign").accessibilityLabel isEqual:releaseStep ? @"Sign release" : @"Sign activation"]);
+        }
+    }
     assert([panel.defaultButtonCell.title isEqual:@"Cancel"]);
-    NSUInteger pins = 0, buttons = 0, marks = 0;
+    NSUInteger pins = 0, buttons = 0, marks = 0, fields = 0;
+    BOOL vault = NO, unlock = NO, pass = NO;
+    NSArray *titles = @[@"Owner public key", @"Release SHA-256",
+                        releaseStep ? @"Component SHA-256" : @"Activation SHA-256"];
+    NSString *previous = nil;
     for (NSView *v in panel.contentView.subviews) {
         assert(NSContainsRect(panel.contentView.bounds, v.frame));
         if ([v isKindOfClass:NSButton.class]) buttons++;
         if ([v isKindOfClass:NSImageView.class] && ((NSImageView *)v).image.valid) marks++;
+        if ([v isKindOfClass:NSSecureTextField.class]) fields++;
+        if ([v isKindOfClass:NSScrollView.class]) {
+            NSTextField *path = (NSTextField *)((NSScrollView *)v).documentView;
+            assert(path.selectable && [path.stringValue isEqual:@(request[2])]);
+            vault = YES;
+        }
         if (![v isKindOfClass:NSTextField.class]) continue;
         NSTextField *f = (NSTextField *)v;
-        if (!f.selectable || f.stringValue.length != 64) continue;
-        assert(([@[owner, release, component] containsObject:f.stringValue]));
-        assert(f.font.pointSize >= 12 && f.intrinsicContentSize.width <= NSWidth(f.bounds));
-        pins++;
+        if ([f.stringValue isEqual:@"Unlock your owner key"]) unlock = YES;
+        if ([f.stringValue isEqual:@"Passphrase"]) pass = YES;
+        if (f.selectable && [f.stringValue isEqual:@(request[2])]) vault = YES;
+        if (f.selectable && f.stringValue.length == 64) {
+            assert(pins < 3 && [previous isEqual:titles[pins]]);
+            assert([f.stringValue isEqual:@(request[3+pins])]);
+            assert(f.font.pointSize >= 12 && f.intrinsicContentSize.width <= NSWidth(f.bounds));
+            pins++;
+        }
+        previous = f.stringValue;
     }
-    assert(buttons == 2 && marks == 1 && pins == (signing ? 3 : 0));
+    assert(buttons == 2 && marks == 1 && pins == (review ? 3 : 0));
+    assert(fields == (review ? 0 : create ? 2 : 1));
+    assert(vault == (review || !signing));
+    if (signing && !review) assert(unlock && pass);
 }
 
 @implementation PanelTestApp
@@ -59,9 +108,18 @@ static void checkLayout(OwnerPanel *panel, BOOL create, BOOL signing) {
     assert(!panel.isVisible && !panel.phrase.stringValue.length && !panel.repeat.stringValue.length);
     assert(++_attempts <= 2);
     self.response = NSModalResponseAbort;
-    NSString *phrase = @"test-only-123456";
-    panel.phrase.stringValue = phrase;
-    panel.repeat.stringValue = self.decision == Retry && _attempts == 1 ? @"different-123456" : phrase;
+    if (self.cancelDuringReview) {
+        assert(button(panel, @"Continue") && !panel.phrase.window);
+    } else {
+        if (button(panel, @"Continue")) {
+            assert(_attempts == 1);
+            advance(self, panel);
+        }
+        BOOL invalid = self.decision == Retry && _attempts == 1;
+        NSString *phrase = @"test-only-123456";
+        panel.phrase.stringValue = invalid && !panel.repeat ? @"too short" : phrase;
+        panel.repeat.stringValue = invalid ? @"different-123456" : phrase;
+    }
     if (self.decision == Abort) return NSModalResponseAbort;
     if (self.decision == Close) {
         [panel performClose:nil];
@@ -125,14 +183,18 @@ int main(int argc, char **argv) {
             char *request[] = {"test", (char *)action.UTF8String, "/Users/demo/.bunker-owner/owner.vault",
                 (char *)owner.UTF8String, (char *)release.UTF8String, (char *)component.UTF8String, "00", NULL};
             OwnerPanel *panel = [[OwnerPanel alloc] initWithRequest:request];
-            checkLayout(panel, create, signing);
+            checkLayout(panel, request, signing);
+            if (signing) {
+                snapshot(panel, folder, [action stringByAppendingString:@"-review.png"]);
+                advance(app, panel);
+                checkLayout(panel, request, NO);
+            }
             snapshot(panel, folder, [action stringByAppendingPathExtension:@"png"]);
-            if (create) {
+            if (create || signing) {
                 [panel showInvalidPhrase];
-                snapshot(panel, folder, @"mismatch.png");
+                snapshot(panel, folder, create ? @"mismatch.png" : @"invalid.png");
             }
             for (Decision choice = Approve; choice <= Abort; ++choice) {
-                if (choice == Retry && !create) continue;
                 app.decision = choice;
                 app.attempts = 0;
                 unsigned char buffer[PhraseLimit + 1] = {0};
@@ -140,15 +202,21 @@ int main(int argc, char **argv) {
                 assert(n == (choice == Approve || choice == Retry ? 16 : 0));
                 assert(app.attempts == (choice == Retry ? 2 : 1));
                 memset_s(buffer, sizeof buffer, 0, sizeof buffer);
+                if (signing && !n) {
+                    app.cancelDuringReview = YES;
+                    app.attempts = 0;
+                    assert(!prompt(request, buffer) && app.attempts == 1);
+                    app.cancelDuringReview = NO;
+                }
             }
             NSString *longName = [@"/" stringByPaddingToLength:990 withString:@"owner/" startingAtIndex:0];
             request[2] = (char *)[longName stringByAppendingString:@"owner.vault"].UTF8String;
             OwnerPanel *longPath = [[OwnerPanel alloc] initWithRequest:request];
-            checkLayout(longPath, create, signing);
+            checkLayout(longPath, request, signing);
             assert(NSHeight(longPath.frame) < 580);
             if (signing) snapshot(longPath, folder, @"long-path.png");
         }
-        puts("PASS four offscreen panels, approval, Cancel, Return, Escape, close, abort, retry and long paths");
+        puts("PASS four offscreen decisions, full fingerprint review, Sign, Cancel, Return, Escape, close, abort, retry and long paths");
     }
     return 0;
 }

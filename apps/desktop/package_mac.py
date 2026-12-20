@@ -225,7 +225,8 @@ def native_payload(stage):
     build_daemon(payload, attestation, payload / "bunkerd")
     pins = (kit_pins(attestation) +
             f"-X main.macHarnessDaemon={digest(payload / 'bunkerd')} "
-            f"-X main.macHarnessOwner={digest(payload / 'bunker-owner')}")
+            f"-X main.macHarnessOwner={digest(payload / 'bunker-owner')} "
+            f"-X main.macStorageAuthorityPin={authority}")
     run("go", "build", "-mod=readonly", "-buildvcs=false", "-trimpath",
         "-tags=builder_vm", f"-ldflags={pins}",
         "-o", payload / "bunker", "./cmd/bunker", cwd=ROOT / "node",

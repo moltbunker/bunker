@@ -27,7 +27,8 @@ from package_mac import KIT_DIR, KIT_FILES, REVIEW_KIT, digest, kit_pins
 from wasm_setup import prepare_input, fixture_vault
 
 GOENV = dict(GOWORK="off", GOFLAGS="-mod=readonly", GOPROXY="off", GOSUMDB="off", GOTOOLCHAIN="local",
-             GOMODCACHE=str(ROOT / ".build/gomod"), GOCACHE=str(ROOT / ".build/go-cache"))
+             GOMODCACHE=os.environ.get("GOMODCACHE", str(ROOT / ".build/gomod")),
+             GOCACHE=os.environ.get("GOCACHE", str(ROOT / ".build/go-cache")))
 
 
 def test_flags(payload):

@@ -1,4 +1,8 @@
 import { contextBridge, ipcRenderer } from "electron";
+import { askChannel, askReply, type AskResult, validAsk } from "./ask-bridge";
+import { kitPurchaseChannel, privateChannel, privateReply, validPrivateRequest, type PrivateResult } from "./private-bridge";
+import { localWalletChannel, validWallet } from "./wallet-bridge";
+import { purchaseArgs, purchaseChannel, purchaseReply, type PurchaseResult } from "./purchase-bridge";
 import { setupArgs, setupReply, wasmSetupChannel, type WasmSetupResult } from "./wasm-setup";
 import {
   type AvailabilityView,
@@ -51,11 +55,20 @@ if (
   let readingReview = false;
   let choosingFile = false;
   let runningFleetRequest = false;
+  let listingFleet = false;
+  let purchasing = false;
+  let reviewing = false;
+  type Click = { action: string; agent: string | null; until: number };
+  let purchaseClick: (Click & { kit: boolean }) | undefined;
+  let privateClick: Click | undefined;
+  let askClick: { agent: string | null; release: string | null; route: string | null; until: number } | undefined;
+  let asking = false;
   let building = false;
-  let setupClick: { action: string; agent: string | null; until: number } | undefined;
+  let setupClick: (Click & { release: string | null }) | undefined;
   let fleetClick: { action: string; agent: string | null; slot: string | null; until: number } | undefined;
   let activation: { kind: DeveloperKind; until: number } | undefined;
   let nodeClick = 0;
+  let nodeAction: string | null = null;
   let showing: ((event: unknown, name: unknown) => void) | undefined;
   if (process.platform === "darwin" && typeof window !== "undefined") {
     // Capture native clicks, including keyboard activation, in the isolated
@@ -64,11 +77,15 @@ if (
       activation = undefined;
       fleetClick = undefined;
       setupClick = undefined;
+      purchaseClick = undefined;
+      privateClick = undefined;
+      askClick = undefined;
       nodeClick = 0;
       if (!event.isTrusted || event.button !== 0 || choosingFile) return;
       const button = event.composedPath().find((node) => node instanceof HTMLButtonElement);
       if (!button || button.disabled) return;
-      if (button.getAttribute("data-bunker-node") === "start") {
+      nodeAction = button.getAttribute("data-bunker-node");
+      if (nodeAction) {
         nodeClick = performance.now() + 500;
         return;
       }
@@ -76,9 +93,31 @@ if (
       const action = button.getAttribute("data-bunker-fleet");
       const setup = button.getAttribute("data-bunker-setup");
       const until = performance.now() + 500;
+      const browser = button.getAttribute("data-bunker-purchase");
+      const kit = button.getAttribute("data-bunker-kit-purchase");
+      const personal = button.getAttribute("data-bunker-private");
+      if (button.getAttribute("data-bunker-ask") === "send") {
+        if (!setup && !action && !kind && !browser && !kit && !personal && !asking && !runningFleetRequest)
+          askClick = { agent: button.getAttribute("data-bunker-agent"), release: button.getAttribute("data-bunker-release"),
+            route: button.getAttribute("data-bunker-route"), until };
+        return;
+      }
+      if (personal) {
+        if (!setup && !action && !kind && !browser && !kit && !runningFleetRequest)
+          privateClick = { action: personal, agent: button.getAttribute("data-bunker-agent"), until };
+        return;
+      }
+      if (browser && kit) return;
+      const purchase = browser || kit;
+      if (purchase) {
+        if (!setup && !action && !kind && (purchase === "cancel" ? purchasing : !runningFleetRequest))
+          purchaseClick = { action: purchase, agent: button.getAttribute("data-bunker-agent"), until, kit: !!kit };
+        return;
+      }
       if (setup) {
         if (!action && !kind && (setup === "cancel-build" ? building : !runningFleetRequest))
-          setupClick = { action: setup, agent: button.getAttribute("data-bunker-agent"), until };
+          setupClick = { action: setup, agent: button.getAttribute("data-bunker-agent"),
+            release: button.getAttribute("data-bunker-release"), until };
         return;
       }
       if (!action && isDeveloperKind(kind)) activation = { kind, until };
@@ -91,7 +130,67 @@ if (
   }
   // The plan editor stays mounted to preserve its draft while Launch is open.
   const subscribers = new Set<() => void>();
+  async function pay(kit: boolean, args: unknown[]): Promise<PurchaseResult> {
+      const click = purchaseClick;
+      purchaseClick = undefined;
+      if (!purchaseArgs(args) || !click || click.kit !== kit || click.action !== args[0] || performance.now() > click.until ||
+          click.agent !== (typeof args[1] === "string" ? args[1] : null)) return { ok: false, error: "denied" };
+      const cancel = args[0] === "cancel";
+      if (cancel ? !purchasing : runningFleetRequest) return { ok: false, error: "busy" };
+      purchasing = runningFleetRequest = true;
+      try {
+        return purchaseReply(await ipcRenderer.invoke(kit ? kitPurchaseChannel : purchaseChannel, ...args));
+      } catch {
+        return { ok: false, error: "unavailable" };
+      } finally {
+        if (!cancel) purchasing = runningFleetRequest = false;
+      }
+  }
   const bridge: DesktopBridge = {
+    localPurchase: (...args) => pay(false, args),
+    localKitPurchase: (...args) => pay(true, args),
+    async askAgent(...args: unknown[]): Promise<AskResult> {
+      const mark = askClick;
+      askClick = undefined;
+      const request = args[0];
+      if (args.length !== 1 || !validAsk(request) || !mark || mark.agent !== request.agent ||
+          mark.release !== request.release || mark.route !== request.route || performance.now() > mark.until)
+        return { ok: false, error: "denied" };
+      if (asking || runningFleetRequest) return { ok: false, error: "busy" };
+      asking = true;
+      try {
+        return askReply(await ipcRenderer.invoke(askChannel, request));
+      } catch {
+        return { ok: false, error: "unavailable" };
+      } finally {
+        asking = false;
+      }
+    },
+    async privateAction(...args: unknown[]): Promise<PrivateResult> {
+      const click = privateClick;
+      privateClick = undefined;
+      const request = args[0];
+      if (args.length !== 1 || !validPrivateRequest(request) || !click || click.action !== request.action ||
+          click.agent !== (request.agent ?? null) || performance.now() > click.until) return { ok: false, error: "denied" };
+      if (runningFleetRequest || building) return { ok: false, error: "busy" };
+      reviewing = runningFleetRequest = true;
+      try {
+        return privateReply(request.action, await ipcRenderer.invoke(privateChannel, request));
+      } catch {
+        return { ok: false, error: "unavailable" };
+      } finally {
+        reviewing = runningFleetRequest = false;
+      }
+    },
+    async localWallet(...args: unknown[]) {
+      if (args.length) return undefined;
+      try {
+        const wallet: unknown = await ipcRenderer.invoke(localWalletChannel);
+        return validWallet(wallet) ? wallet : undefined;
+      } catch {
+        return undefined;
+      }
+    },
     platform: process.platform,
     firstRun: process.argv.includes("--bunker-first-run"),
     appStart: process.argv.includes("--bunker-app-start"),
@@ -100,9 +199,11 @@ if (
       setupClick = undefined;
       if (!setupArgs(args)) return { ok: false, error: "invalid" };
       const cancel = args[0] === "cancel-build";
-      if (cancel ? !building : runningFleetRequest) return { ok: false, error: "busy" };
+      if (cancel ? !building : runningFleetRequest || listingFleet) return { ok: false, error: "busy" };
       if (!click || click.action !== args[0] || performance.now() > click.until ||
-          ((args[0] === "activate" || args[0] === "resume") && click.agent !== args[1]))
+          (args[0] === "site-serve" && (click.agent !== args[1] || click.release !== args[2])) ||
+          ((args[0] === "activate" || args[0] === "resume" ||
+            args[0] === "site-preview" || args[0] === "site-reserve") && click.agent !== args[1]))
         return { ok: false, error: "denied" };
       runningFleetRequest = true;
       building = args[0] === "compile";
@@ -121,21 +222,29 @@ if (
       const click = fleetClick;
       fleetClick = undefined;
       if (!validFleetArgs(args)) return { ok: false, error: "invalid" };
-      if (runningFleetRequest) return { ok: false, error: "busy" };
       const [action, agent, slot] = args;
+      // A foreground signer can take minutes. Keep the read-only roster
+      // fresh without allowing another mutation to start.
+      if (listingFleet || (runningFleetRequest && !(reviewing && action === "list")))
+        return { ok: false, error: "busy" };
       if (
         action !== "list" &&
         (!click || click.action !== action || click.agent !== agent ||
           click.slot !== (slot ? String(slot) : null) ||
           performance.now() > click.until)
       ) return { ok: false, error: "denied" };
-      runningFleetRequest = true;
+      // The background roster poll runs on every screen. Let a trusted
+      // wallet click start while that read finishes, without releasing
+      // the purchase lock when the read returns.
+      if (action === "list") listingFleet = true;
+      else runningFleetRequest = true;
       try {
         return fleetReply(action, await ipcRenderer.invoke(wasmFleetChannel, ...args));
       } catch {
         return { ok: false, error: "unavailable" };
       } finally {
-        runningFleetRequest = false;
+        if (action === "list") listingFleet = false;
+        else runningFleetRequest = false;
       }
     },
     async openDeveloperFile(...args: unknown[]): Promise<DeveloperFile> {
@@ -186,10 +295,22 @@ if (
         ipcRenderer.removeListener(showScreenChannel, notify);
       };
     },
+    async nodeAction(...args: unknown[]): Promise<boolean> {
+      const until = nodeClick;
+      nodeClick = 0;
+      const action = args[0];
+      if (args.length !== 1 || !until || performance.now() > until || action !== nodeAction ||
+          (action !== "drain" && action !== "stop" && action !== "storage") || runningFleetRequest) return false;
+      try {
+        return (await ipcRenderer.invoke(startNodeChannel, action)) === true;
+      } catch {
+        return false;
+      }
+    },
     async startNode(...args: unknown[]): Promise<boolean> {
       const until = nodeClick;
       nodeClick = 0;
-      if (args.length || !until || performance.now() > until) return false;
+      if (args.length || nodeAction !== "start" || !until || performance.now() > until) return false;
       try {
         return (await ipcRenderer.invoke(startNodeChannel)) === true;
       } catch {

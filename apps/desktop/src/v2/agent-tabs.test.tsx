@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { clock } from "../agent-history";
+import type { PrivateCall } from "../private-bridge";
 import { type WasmFleet, validFleet } from "../wasm-bridge";
 import { AgentTab, agentTabs, tabOf } from "./agent-tabs";
 import type { ScreenId } from "./view";
@@ -41,12 +42,13 @@ const sheets: [ScreenId, ScreenId, string][] = [
   ["models", "connect", "AI models"], ["secret", "connect", "Add a secret"], ["helper", "rights", "Let someone update it"],
 ];
 
-function show(screen: ScreenId, over: { fleet?: WasmFleet; fresh?: boolean } = {}) {
+function show(screen: ScreenId, over: { fleet?: WasmFleet; fresh?: boolean; privateAction?: PrivateCall } = {}) {
   seen.buttons.length = 0;
   seen.sheets.length = 0;
   const go = vi.fn<(screen: ScreenId) => void>();
   const html = renderToStaticMarkup(
-    <AgentTab screen={screen} go={go} fleet={over.fleet ?? fleet} fresh={over.fresh ?? true} clones={<p id="real-clones">The real clones</p>} />);
+    <AgentTab screen={screen} go={go} fleet={over.fleet ?? fleet} fresh={over.fresh ?? true}
+      privateAction={over.privateAction} clones={<p id="real-clones">The real clones</p>} />);
   const press = (label: string) => {
     const button = seen.buttons.find((b) => b.label === label);
     expect(button?.onClick, label).toBeTypeOf("function");
@@ -61,7 +63,33 @@ afterEach(() => vi.useRealTimers());
 
 test("the fixtures are agents the daemon could send", () => {
   expect(validFleet(fleet)).toBe(true);
+  const hosting = { nodes: 4, epoch: 2, holders: 4, confirmed: 3 };
+  expect(validFleet({ ...fleet, hosting })).toBe(true);
+  for (const change of [{ epoch: 0 }, { nodes: 7 }, { holders: 5 }, { confirmed: 5 }, { nodes: 0 }, { key: "unexpected" }])
+    expect(validFleet({ ...fleet, hosting: { ...hosting, ...change } })).toBe(false);
   expect(validFleet(resting)).toBe(true);
+});
+
+test("the site name stays visible when local access is unavailable", () => {
+  const siteUrl = `https://dawn-bird-${"a".repeat(52)}.moltbunker.dev/`;
+  const site = { ...fleet, routes: ["site"], siteUrl };
+  expect(validFleet(site)).toBe(true);
+  for (const change of [
+    { routes: ["index"] }, { extra: 1 }, { siteUrl: `${siteUrl}path` },
+    { siteUrl: siteUrl.replace("https", "http") }, { siteUrl: siteUrl.replace(".dev/", ".dev.example/") },
+  ]) expect(validFleet({ ...site, ...change })).toBe(false);
+  const render = (fresh: boolean) => renderToStaticMarkup(
+    <AgentTab screen="web" fleet={site} fresh={fresh} clones={null}
+      go={vi.fn()} openSite={vi.fn()} />);
+  const allowed = render(true);
+  expect(allowed).toContain(siteUrl);
+  expect(allowed).toContain("Access not checked");
+  expect(allowed).toContain("Copy address");
+  expect(allowed).toContain(`data-bunker-release="${fleet.release}"`);
+  expect(allowed).not.toMatch(/href=|id="site-serve"[^>]*disabled/);
+  const stale = render(false);
+  expect(stale).toContain(siteUrl);
+  expect(stale).toMatch(/id="site-serve"[^>]*disabled/);
 });
 
 test("the nine tabs come in the drawn order and every screen knows its tab", () => {
@@ -194,6 +222,45 @@ test("storage is empty, and the unlock sheet keeps the drawn words", () => {
     "Only on MoltBunker’s trusted nodes", "Only this agent’s data", "You can take the key back, but not what was already read",
     "Keep it sealed", "Sign and allow",
   ]) expect(sheet).toContain(words);
+});
+
+test("the private bridge enables reviews on the existing routes without signing on navigation", () => {
+  const privateAction = vi.fn<PrivateCall>();
+  const storage = show("storage", { privateAction });
+  expect(storage.html).toContain(`data-bunker-private="list" data-bunker-agent="${fleet.agent}"`);
+  expect(storage.html).toContain('data-bunker-private="discover">');
+  expect(storage.html).not.toContain("Nothing stored yet");
+  storage.press("Let the agent open it");
+  expect(storage.go).toHaveBeenCalledExactlyOnceWith("unlock");
+  const allow = show("unlock", { privateAction });
+  expect(allow.html).toContain("Let prover open its own data?");
+  expect(allow.html).toContain(`data-bunker-private="allow" data-bunker-agent="${fleet.agent}"`);
+  allow.press("Keep it sealed");
+  expect(allow.go).toHaveBeenCalledExactlyOnceWith("storage");
+  const connect = show("connect", { privateAction });
+  expect(connect.html).toContain(`data-bunker-private="secret-list" data-bunker-agent="${fleet.agent}"`);
+  connect.press("Add a secret");
+  expect(connect.go).toHaveBeenCalledExactlyOnceWith("secret");
+  const secret = show("secret", { privateAction });
+  expect(secret.html).toContain(`data-bunker-private="secret-set" data-bunker-agent="${fleet.agent}" disabled`);
+  expect(secret.html).toContain("Secret name");
+  expect(secret.html).not.toMatch(/type="(?:password|file)"/);
+  secret.press("Cancel");
+  expect(secret.go).toHaveBeenCalledExactlyOnceWith("connect");
+  expect(count(show("models", { privateAction }).html, 'role="dialog"')).toBe(1);
+  expect(privateAction).not.toHaveBeenCalled();
+});
+
+test("stale, expired and prepared agents cannot sign hosting key changes", () => {
+  const privateAction = vi.fn<PrivateCall>();
+  for (const over of [{ fresh: false }, { fleet: { ...fleet, expires: noon / 1000 } },
+    { fleet: { ...fleet, state: "prepared" as const } }]) {
+    const { html } = show("unlock", { ...over, privateAction });
+    expect(html).toContain(`data-bunker-private="allow" data-bunker-agent="${fleet.agent}" disabled`);
+  }
+  expect(show("connect", { fresh: false, privateAction }).html)
+    .toContain(`data-bunker-private="secret-list" data-bunker-agent="${fleet.agent}" disabled`);
+  expect(privateAction).not.toHaveBeenCalled();
 });
 
 test("permissions say only what an agent does today", () => {

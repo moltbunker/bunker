@@ -18,9 +18,25 @@ app.getAppPath = () => archive;
 Notification.prototype.show = () => {};
 let error, prompts = 0;
 let checkPrompts = 0, checkResults = 0;
+let folders = 0, storageReviews = 0;
 const item = (id) => Menu.getApplicationMenu()?.getMenuItemById(id);
 dialog.showErrorBox = (title) => { error = title; };
+dialog.showOpenDialog = async (options) => {
+  assert.equal(options.title, "Choose the private storage configuration folder");
+  assert(options.properties.includes("openDirectory") && options.properties.includes("dontAddToRecent"));
+  assert.equal(item("node-start-storage").enabled, false);
+  folders++;
+  return { canceled: folders === 1, filePaths: folders === 1 ? [] : [join(work, "example-group")] };
+};
 dialog.showMessageBox = async (options) => {
+  if (options.message === "Start with private storage?") {
+    assert.equal(options.defaultId, 0);
+    assert.equal(options.cancelId, 0);
+    assert(options.detail.includes(join(work, "example-group")));
+    assert(options.detail.includes("approved connectors"));
+    storageReviews++;
+    return { response: 0 };
+  }
   if (options.buttons[1] === "Run check") {
     assert.equal(options.defaultId, 0);
     assert.equal(options.cancelId, 0);
@@ -76,8 +92,6 @@ async function start(window) {
   const js = (expression) => page.executeJavaScript(expression);
   assert.equal(page.getURL(), "bunker-app://desktop/index.html");
   await until(() => item("node-start")?.enabled, "Start unavailable");
-  await until(() => js('document.querySelector("h2")?.textContent === "Start your local node"'),
-    "No first-run instructions");
   assert(await js('typeof window.bunker.start === "undefined"'));
   // A Mac with no daemon profile opens on Welcome once the splash has gone.
   await until(() => js('!!document.querySelector("[data-screen=welcome]") && !document.querySelector(".splash")'),
@@ -90,7 +104,7 @@ async function start(window) {
     b?.click();
     return !!b;
   })()`);
-  await until(() => choose("welcome", "Create my key"), "No way on from Welcome");
+  await until(() => choose("welcome", "Explore wallet"), "No way on from Welcome");
   await until(() => choose("quick", "Look around first"), "No way on from the quick wallet");
   await until(() => js('!document.querySelector(".v2.screen.full")'), "Welcome stayed over the window");
   // The Start daemon button asks the same question, and only after a real click.
@@ -99,6 +113,12 @@ async function start(window) {
   await js(`${button}.click(); true`);
   await sleep(700);
   assert.equal(prompts, 0, "A scripted click reached the start question");
+  for (const n of [1, 2]) {
+    item("node-start-storage").click();
+    await until(() => folders === n && item("node-start-storage").enabled, "Folder review did not finish");
+    assert.equal(storageReviews, n - 1);
+    assert(!existsSync(profile), "Cancellation created a node");
+  }
   window.show();
   app.focus({ steal: true });
   await until(() => window.isFocused(), "The window never came to the front");

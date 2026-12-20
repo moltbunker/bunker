@@ -7,7 +7,7 @@ import { once } from "node:events";
 import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { pipe, wait } from "../browser/chrome.mjs";
+import { pipe, wait } from "./window-pipe.mjs";
 
 const [bundle, profile, agent, words, follows = "", update = ""] = process.argv.slice(2);
 const work = dirname(dirname(profile));

@@ -5,7 +5,7 @@ import {once} from "node:events";
 import {mkdtempSync,realpathSync,writeFileSync} from "node:fs";
 import {join,relative} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
-import {pipe,wait} from "../browser/chrome.mjs";
+import { pipe, wait } from "./window-pipe.mjs";
 
 const [app,profile,generation]=process.argv.slice(2);
 const base=realpathSync(new URL("../../.build/mac-app/",import.meta.url));

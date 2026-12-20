@@ -2,3 +2,20 @@
 .v2.screen .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 /* The place of the code to scan while there is no address to draw. */
 .v2.screen .qr.none { background: var(--quiet) }
+.v2.screen .wallet-status { margin-top: 16px }
+.v2.screen .wallet-status .st { white-space: normal }
+.v2.screen .wallet-inspect { margin-top: 16px }
+.v2.screen .wallet-inspect .row { flex-wrap: wrap }
+.v2.screen .wallet-inspect .seg { margin-top: 14px }
+.v2.screen .wallet-fields { overflow-wrap: anywhere }
+.v2.screen .wallet-fields small { display: block; margin-top: 4px }
+.v2.screen[data-screen="wallet"] .head > div:first-child,
+.v2.screen[data-screen="wallet"] .half section { min-width: 0; overflow-wrap: anywhere }
+.v2.screen[data-screen="wallet"] .head .row { flex-wrap: wrap; justify-content: flex-end }
+.v2.screen[data-screen="wallet"] .purse { grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; overflow-wrap: anywhere }
+.v2.screen[data-screen="wallet"] td:last-child { text-align: right }
+.v2.screen[data-screen="wallet"] .owner { max-height: calc(100vh - 40px); overflow-y: auto }
+.v2.screen[data-screen="wallet"] textarea.input { resize: vertical }
+@media (max-width: 1050px) {
+  .v2.screen[data-screen="wallet"] .half { grid-template-columns: 1fr; gap: 30px }
+}

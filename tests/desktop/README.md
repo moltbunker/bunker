@@ -2,9 +2,56 @@
 
 Use `make mac-desktop-check` for the full local Mac sequence. Finish other Cargo builds and tests first. A concurrent build with different features can replace the debug executable after the fixture pinned it. A mismatch prevents startup. Rerun the sequence with the intended worker build and leave digest verification enabled.
 
+## Browser wallet and sponsored checkout
+
+On a Mac with Google Chrome installed, run the focused [browser pairing](../../docs/wallet.md#pair-a-browser-wallet-in-the-mac-app) checks from the repository root.
+
+```sh
+BUNKER_BROWSER_TEST=1 node_modules/.bin/vitest run \
+  apps/desktop/src/browser-wallet.test.ts apps/desktop/src/control/purchase.test.ts \
+  apps/desktop/src/preload.test.ts apps/desktop/src/v2/wallet-purchase.test.tsx
+```
+
+Chrome uses an empty temporary profile and an injected test provider. Cases include a changed chain or account, rejection and cancellation from either side. No extension, wallet or RPC endpoint is needed.
+
+For a disposable [four-host lab](../docker/README.md), `node tests/desktop/paid/build.mjs` builds an isolated Electron test client in `.build/desktop-test`. It includes the Wallet screen, preload and purchase handler. The client needs a separate fixture driver on standard input and output, a deployed local test token and escrow, and a Linux integration binary built with `TestDesktopTransport`. The driver supplies a fresh provider, the reviewed build and a test signer. Only the Linux transport opens the test daemon's private socket. The production app never loads this transport.
+
 ## Native owner panels
 
-Use `python3 -B tests/desktop/owner_panel.py "$APP"` for the [local Mac package](../../apps/desktop/README.md#local-apple-silicon-app). Add an existing, empty preview directory as the last argument to save PNGs with synthetic paths and digests. The driver requires AppKit but never presents a window. It tests the native panel and prompt code in a separate test executable, including keyboard cancellation, mismatched entries, long paths and full fingerprints. It uses the packaged Rust authority to create and unlock a disposable vault, then compares the public identities. This check does not exercise foreground focus or a real user's input.
+Use `python3 -B tests/desktop/owner_panel.py "$APP"` for the [local Mac package](../../apps/desktop/README.md#local-apple-silicon-app). Add an existing, empty preview directory as the last argument to save PNGs with synthetic paths and digests. The driver requires AppKit but never presents a window. It tests the native panels and prompt code in a separate test executable. Both signing flows must show the exact vault path, public key and fingerprints before **Continue** opens the passphrase field. Only **Sign** approves. The test covers cancellation at either step, invalid input, retries and long paths. It uses the packaged Rust authority to create and reopen a disposable vault, then compares the public identities. Foreground focus and physical keyboard input remain outside this check.
+
+## Recovery, local signatures and private storage
+
+Use the signed Apple silicon build as `APP`, an offline Go module cache and a Python installation with TLS 1.3. These checks use private temporary directories, synthetic credentials, disposable owner profiles and local sockets.
+
+```sh
+python3 -B tests/desktop/review_terminal.py "$APP"
+python3 -B tests/desktop/private_storage.py "$APP"
+```
+
+The first runs the desktop broker with a pseudo-terminal in place of Terminal.app. It checks recovery on a second profile, stale sessions, pairing and local payment approval and denial. It sends no transaction. The second runs three voters, two owner devices and a pinned connector on loopback. It checks the real reports against the desktop validators, including writer recovery, export, secret use, grant expiry and revocation. Both WASM operations require a Mac with available worker capacity.
+
+Run `python3 -B tests/desktop/private_storage.py --window "$APP"` to include the [Settings window](private_window.cjs) in the three-voter test. The Electron test host loads the packaged main process, preload and renderer. It selects a disposable vault, answers the review prompts in a pseudo-terminal and checks discovery, file metadata, secret names, the owner key and the wallet address. Keep the test window in front during the run. The signer displays recovery words on its private terminal screen and clears that screen on exit. The window test rejects private values in the page or its input fields.
+
+## Website package
+
+Run `python3 -B tests/desktop/site.py "$APP"` in a graphical Mac session with the pinned Electron test host and the offline Go caches. The test drives the packaged folder picker with disposable selections, checks a changed package is refused, follows links in the script-disabled preview and verifies deployment through separate release and activation approvals. It checks the assigned URL in each approval and captures the copy action without writing the system clipboard. It compares the address with the CLI and checks the deployed image and the three serving clones. The test host supplies dialog choices and the native test helper drives a throwaway owner.
+
+With Google Chrome installed, run `python3 -B tests/desktop/site_browser.py "$APP"`. The CLI check uses the local test signer, packaged tools and a separate temporary Chrome profile for each visit. It tests CSS, JavaScript and a multi-chunk image both before signing and after removing access to the build directory. See the [website fleet](../docker/README.md#test-a-website-package) for provider loss and recovery.
+
+## Mac screen tour
+
+Run the [tour](screens_tour.py) in a graphical session with the local Apple silicon package, the pinned Electron test host in `apps/desktop/.vite/electron-test/` and a reviewed Shift build containing `agent.wasm` and `receipt.json`. Set `GOMODCACHE` and `GOCACHE` if the offline Go caches are outside `.build/`.
+
+```sh
+python3 -B tests/desktop/screens_tour.py "$APP" --build "$SHIFT_BUILD" --with-fleet
+```
+
+The full run requires all 44 screens. The CLI deploys a private copy of the reviewed Shift component after checking both file digests. The [renderer driver](screens_tour.mjs) opens the packaged app on disposable profiles and checks headings and controls. The Electron test host checks reservation, signing, menu rows and recovery navigation. It cancels the storage discovery dialog and switches between Storage and Secrets using the deployment’s public IDs. For Talk, it cancels once, reviews the exact public message `xyz`, sends it to the Shift agent and checks for `abc` from the serving provider.
+
+The offscreen AppKit test supplies the owner panel. The [fleet test](wasm_fleet.py) uses a test-only signer driver to deploy an agent and capture the moment it goes live. Test windows may appear. No real vault is needed. Use the [source build checks](#build-sign-and-serve-a-wasm-agent) to exercise the offline compiler.
+
+Find the report and captures under `.build/mac-app/tour-*/`. The report distinguishes the offscreen panel from opened screens. Omit `--with-fleet` to skip the signed fleet run. A partial tour reports missing screens and its coverage count. Use `--host-only` in place of `--with-fleet` to check just the six Electron test host screens with a fresh Shift deployment.
 
 ## Headless handoff between clients
 

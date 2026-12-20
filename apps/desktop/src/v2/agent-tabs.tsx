@@ -1,7 +1,10 @@
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import { clock } from "../agent-history";
+import type { DesktopBridge } from "../bridge";
 import type { WasmFleet } from "../wasm-bridge";
-import { Btn, Done, Ic, Line, NotYet, Seg, Sheet, St, Table, Toggle, Warn, soonTitle, unknown } from "./kit";
+import { AgentTalk } from "./agent-talk";
+import { Btn, CopyBtn, Done, Ic, Line, NotYet, Seg, Sheet, St, Table, Toggle, Warn, soonTitle, unknown } from "./kit";
+import { SecretsPanel, StoragePanel } from "./private-storage";
 import type { ScreenId } from "./view";
 
 // The tabs of one agent's page and the sheets that open over them. The page
@@ -81,14 +84,24 @@ function Talk({ name }: { name: string }) {
   );
 }
 
-function Web({ go }: Nav) {
+function Web({ go, local, fleet }: Nav & { local?: ReactNode; fleet?: WasmFleet }) {
+  const url = fleet?.siteUrl;
   return (
-    <Body note="Web addresses and names aren’t switched on yet. Nothing on this tab is live.">
+    <Body {...(!url && { note: "Web addresses are available for website packages. This agent has no assigned web address." })}>
       <div className="cols">
         <section>
-          <Toggle title="Open on the web" text="Anyone with the address can visit." on={false} soon />
+          {url ? (
+            <Line title="Website address" text="Assigning a name does not publish this website.">
+              <St kind="wait" label="Access not checked" />
+            </Line>
+          ) : <Toggle title="Open on the web" text="Anyone with the address can visit." on={false} soon />}
+          {local}
           <h2 style={{ margin: "18px 0 2px" }}>Its names</h2>
-          <p className="soft" style={{ padding: "10px 0" }}>None yet.</p>
+          {url ? (
+            <Line title={<code className="public-pin" id="site-address">{url}</code>} text="The name stays the same when clones move.">
+              <span id="site-copy"><CopyBtn text={url} label="Copy address" /></span>
+            </Line>
+          ) : <p className="soft" style={{ padding: "10px 0" }}>None yet.</p>}
           <div style={{ marginTop: 8 }}><Btn label="Choose a name" icon="plus" onClick={() => go("name")} /></div>
         </section>
         <aside>
@@ -130,9 +143,10 @@ function Storage({ go }: Nav) {
   );
 }
 
-function Connect({ go }: Nav) {
+function Connect({ go, secrets }: Nav & { secrets?: ReactNode }) {
   return (
-    <Body note="AI models, secrets and outside sites aren’t switched on yet. Nothing on this tab is live.">
+    <Body note={secrets ? "AI models and outside sites aren’t switched on yet." :
+      "AI models, secrets and outside sites aren’t switched on yet. Nothing on this tab is live."}>
       <div className="half">
         <section>
           <div className="between"><h2>AI models</h2><Btn label="Change" icon="sliders-horizontal" onClick={() => go("models")} /></div>
@@ -141,8 +155,10 @@ function Connect({ go }: Nav) {
           <Line title="It can use" text="None" />
         </section>
         <section>
-          <div className="between"><h2>Secrets</h2><Btn label="Add a secret" icon="plus" onClick={() => go("secret")} /></div>
-          <p className="soft" style={{ padding: "10px 0" }}>None yet.</p>
+          {secrets ?? <>
+            <div className="between"><h2>Secrets</h2><Btn label="Add a secret" icon="plus" onClick={() => go("secret")} /></div>
+            <p className="soft" style={{ padding: "10px 0" }}>None yet.</p>
+          </>}
           <h2 style={{ marginTop: 22 }}>Sites it can reach</h2>
           <p className="soft" style={{ padding: "10px 0" }}>None yet.</p>
         </section>
@@ -376,8 +392,12 @@ function TabSheet({ screen, ...props }: SheetProps & { screen: ScreenId }) {
   }
 }
 
-export function AgentTab({ screen, go, fleet, fresh, clones }: {
+export function AgentTab({ screen, go, fleet, fresh, clones, privateAction, askAgent, openSite, busy }: {
   screen: ScreenId; go: (screen: ScreenId) => void; fleet: WasmFleet; fresh: boolean; clones: ReactNode;
+  privateAction?: DesktopBridge["privateAction"] | undefined;
+  askAgent?: DesktopBridge["askAgent"];
+  openSite?: (() => void) | undefined;
+  busy?: boolean;
 }) {
   const tab = tabOf(screen);
   // The caller may hand over a new `go` each time the agent list refreshes.
@@ -386,6 +406,41 @@ export function AgentTab({ screen, go, fleet, fresh, clones }: {
   const latest = useRef(go);
   useEffect(() => { latest.current = go; });
   const close = useCallback(() => latest.current(tab), [tab]);
+  if ((openSite || fleet.siteUrl) && tab === "web") {
+    const ready = fresh && fleet.active && fleet.running && (fleet.state === "serving" || fleet.state === "degraded") &&
+      fleet.slots.some(s => s.state === "serving");
+    return <>
+      <Web go={go} fleet={fleet} local={
+        <div className="row" style={{ marginBlock: 10, flexWrap: "wrap" }}>
+          {openSite && <button type="button" className="btn" id="site-serve" data-bunker-setup="site-serve"
+            data-bunker-agent={fleet.agent} data-bunker-release={fleet.release}
+            disabled={busy || !ready} onClick={openSite}><Ic name="globe" />Open it on this Mac</button>}
+          {!ready && <span className="soft">Needs a live clone.</span>}
+        </div>
+      } />
+      <TabSheet screen={screen} fleet={fleet} close={close} />
+    </>;
+  }
+  if (askAgent && tab === "talk") {
+    return <Body><AgentTalk key={`${fleet.agent}/${fleet.release}`} ask={askAgent} fleet={fleet} fresh={fresh} /></Body>;
+  }
+  if (privateAction && tab === "storage") {
+    return (
+      <Body>
+        <StoragePanel fleet={fleet} fresh={fresh} privateAction={privateAction}
+          sheet={screen === "unlock" ? "allow" : undefined} open={() => go("unlock")} close={close} />
+      </Body>
+    );
+  }
+  if (privateAction && tab === "connect") {
+    return (
+      <>
+        <Connect go={go} secrets={<SecretsPanel fleet={fleet} fresh={fresh} privateAction={privateAction}
+          sheet={screen === "secret" ? "secret-set" : undefined} open={() => go("secret")} close={close} />} />
+        {screen === "models" && <Models fleet={fleet} close={close} />}
+      </>
+    );
+  }
   return (
     <>
       <TabBody tab={tab} go={go} fleet={fleet} fresh={fresh} clones={clones} />

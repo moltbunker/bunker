@@ -1,5 +1,7 @@
 import { type ReactNode, useCallback, useState } from "react";
 import type { Daemon } from "../home";
+import { allowAction } from "../lifecycle";
+import { StoredAgents } from "./stored-agents";
 import { Btn, Head, Ic, Line, NotYet, Screen, Sheet, soonTitle, Toggle, Warn } from "./kit";
 import type { PageProps, View } from "./view";
 
@@ -16,7 +18,7 @@ const daemonWords: Record<Daemon, readonly [string, string]> = {
 // The Mac shows its own question before the node starts, and it only takes
 // the request after a real click on a button that carries this mark. The
 // kit button has no place for the mark, so this one is drawn by hand.
-function StartDaemon({ start }: { start: () => Promise<boolean> }) {
+export function StartDaemon({ start }: { start: () => Promise<boolean> }) {
   const [asked, setAsked] = useState(false);
   return (
     <button type="button" className="btn go" data-bunker-node="start" disabled={asked}
@@ -26,10 +28,30 @@ function StartDaemon({ start }: { start: () => Promise<boolean> }) {
   );
 }
 
+function NodeButton({ view, action, label }: { view: View; action: "storage" | "drain" | "stop"; label: string }) {
+  const [pending, setPending] = useState(false);
+  const { bridge, connection } = view;
+  const allowed = action === "storage" ? connection.state === "local-offline" || connection.state === "local-failed"
+    : connection.state === "online" && allowAction(connection.status, action);
+  return <button type="button" className="btn" data-bunker-node={action} disabled={pending || !allowed}
+    onClick={async () => {
+      if (!bridge?.nodeAction || pending || !allowed) return;
+      setPending(true);
+      try { await bridge.nodeAction(action); } finally { setPending(false); }
+    }}>{label}</button>;
+}
+
 export function DaemonLine({ view }: { view: View }) {
   const { daemon, bridge, connection } = view;
   const [title, text] = daemonWords[daemon];
   if (daemon !== "off") {
+    if (bridge?.nodeAction && connection.state === "online") {
+      const draining = connection.status.state === "draining";
+      return <Line title={draining ? "Finishing work" : title}
+        text={draining ? "Stop the daemon once its jobs and reserved slots are clear." : text}>
+        <NodeButton view={view} action={draining ? "stop" : "drain"} label={draining ? "Stop daemon" : "Stop taking work"} />
+      </Line>;
+    }
     return <Line title={title} text={text}><span className="row"><Btn label="Finish work and stop" icon="power" soon /></span></Line>;
   }
   // As on Home: a start is offered only while the local node is offline or failed to start.
@@ -67,18 +89,24 @@ function WebhookSheet({ close }: { close: () => void }) {
 export function SettingsPage({ screen, go, view, version, more }: PageProps & { version: string; more?: ReactNode }) {
   const close = useCallback(() => go("settings"), [go]);
   const sheet = screen === "webhook";
+  const call = view.bridge?.privateAction;
+  const node = view.connection.state === "online" ? view.connection.status : undefined;
   return (
     <Screen id={sheet ? "webhook" : "settings"}>
       <Head title="Settings" text="Your keys, your Mac, your rules." />
       <div className="body">
         <NotYet>
-          Start at login, stopping the daemon from here, update checks, alerts and browser pairing aren’t switched on yet. Nothing on this page turns them on.
+          Start at login, update checks, web alerts and browser access to this Mac aren’t switched on yet.
         </NotYet>
         <div className="half" style={{ marginTop: 24 }}>
           <div>
             <section className="sec"><h2>Daemon</h2>
               <Toggle title="Start at login" text="Your agents come back when your Mac does" on={false} soon />
               <DaemonLine view={view} />
+              {view.bridge?.nodeAction && view.daemon === "off" && <Line title="Private storage"
+                text="Choose your trusted configuration for this start only.">
+                <NodeButton view={view} action="storage" label="Start with storage" />
+              </Line>}
             </section>
             <section className="sec"><h2>Version</h2>
               <Line title={`MoltBunker ${version}`.trim()} text="Installed on this Mac">
@@ -95,10 +123,14 @@ export function SettingsPage({ screen, go, view, version, more }: PageProps & { 
           <div>
             <section className="sec"><h2>Keys</h2>
               <Line title="Owner key" text="Signs your agents. Never leaves this Mac" />
-              <Line title="Recovery kit" text={<>Made and checked in a terminal with <code>bunker kit make</code></>}>
+              <Line title="Recovery kit" text={call ? "Back up your keys in the signer’s terminal." : <>Made and checked in a terminal with <code>bunker kit make</code></>}>
                 <Btn label="Make a new one" icon="shield-check" onClick={() => go("kit")} />
               </Line>
-              <Line title="Wallet" text="No wallet yet"><Btn label="Open" icon="wallet" onClick={() => go("wallet")} /></Line>
+              {call && <div className="row">
+                <Btn label="Check kit" onClick={() => go("kitcheck")} />
+                <Btn label="Restore keys" onClick={() => go("restore")} />
+              </div>}
+              <Line title="Wallet" text={call ? "Recovery wallet and browser payments" : "No wallet yet"}><Btn label="Open" icon="wallet" onClick={() => go("wallet")} /></Line>
             </section>
             <section className="sec"><h2>Browsers that can look in</h2>
               <p className="soft">None yet</p>
@@ -106,9 +138,10 @@ export function SettingsPage({ screen, go, view, version, more }: PageProps & { 
             </section>
           </div>
         </div>
+        {call && <StoredAgents key={node ? `${node.profile}/${node.generation}` : "offline"} call={call} ready={node?.state === "ready"} />}
         {/* The pages the app had before these screens. The drawing has no
             place for them, so they sit under it. */}
-        {more && <section className="sec" style={{ marginTop: 28 }}><h2>More</h2>{more}</section>}
+        {more && <section className="sec" style={{ marginTop: 16 }}><h2>More</h2>{more}</section>}
       </div>
       {sheet && <WebhookSheet close={close} />}
     </Screen>

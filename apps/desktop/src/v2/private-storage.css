@@ -1,0 +1,24 @@
+.v2.screen .private-storage,
+.v2.screen .private-review {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.v2.screen .private-storage.cols { grid-template-columns: minmax(0, 1fr) 300px; gap: 40px }
+.v2.screen .private-storage .row { gap: 8px }
+.v2.screen .private-storage :is(.between, .row),
+.v2.screen .modal:has(.private-review) > .row { flex-wrap: wrap }
+.v2.screen .private-storage summary { cursor: pointer; color: var(--soft) }
+.v2.screen .private-storage summary:hover { color: var(--ink) }
+.v2.screen .private-storage summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
+.v2.screen .private-storage summary + *,
+.v2.screen .private-storage details p + * { margin-top: 8px }
+.v2.screen .private-storage td:last-child .btn { display: flex; margin-top: 6px }
+.v2.screen .private-storage td:nth-child(3) { white-space: nowrap }
+.v2.screen .private-storage .private-grant { border-top: 1px solid var(--line); padding-top: 12px }
+.v2.screen .private-storage .private-grant b { color: var(--ink); margin-right: 8px }
+.v2.screen .private-storage [role="alert"] { color: var(--stop) }
+.v2.screen .modal:has(.private-review) { max-height: calc(100vh - 40px); overflow-y: auto }
+.v2.screen .private-review .field small { display: block; margin-top: 4px; font-size: 12px }
+@media (max-width: 1090px) {
+  .v2.screen .private-storage.cols, .v2.screen .half:has(.private-storage) { grid-template-columns: 1fr; gap: 28px }
+}

@@ -55,12 +55,30 @@ test("the desktop requests a fixed trial then submits both returned limits", asy
   expect(fromBinary(PrepareAgentRequestSchema, calls[1]?.[2] ?? new Uint8Array())).toMatchObject({ seconds: 900, memoryBytes });
 });
 
+test("the native client binds the website to both identities", async () => {
+  const siteUrl = "https://soft-bird-2ga2n7rqhbyc5xstnziekicvlg4jslwyh5ynoqqydurvgizuceta.moltbunker.dev/";
+  const record = (change = {}) => Buffer.from(toBinary(PreparedAgentSchema, create(PreparedAgentSchema, {
+    requestId, releasePayload: Buffer.from("unsigned"),
+    agent: { ...agent, routes: ["site"], siteUrl, ...change },
+  })));
+  vi.mocked(unary).mockResolvedValueOnce(proposal()).mockResolvedValueOnce(record());
+  const { fleet } = await prepareAgent(target.dir, signal, { ...build, input: "manifest" });
+  expect(fleet.siteUrl).toBe(siteUrl);
+  for (const change of [
+    { routes: ["not-a-site"] }, { id: agent.component }, { owner: agent.component },
+    { siteUrl: "https://example.test/" }, { siteUrl: siteUrl.replace("soft", "pink") }, { siteUrl: siteUrl.replace("uceta", "ucetq") },
+  ]) expect(() => decodePrepared(record(change), requestId)).toThrow("incompatible");
+});
+
 test("no fallback after unsupported, changed, stale or oversized proposals", async () => {
   const decode = (raw: Buffer) => decodeTerms(raw, requestId, 1n, target.profile);
   for (const change of [
     { generation: 2n }, { requestId: "other" }, { profile: "other" }, { seconds: 901 },
     { memoryBytes: 1n << 30n }, { scope: "legacy" }, { tier: "standard" }, { release: agent.release },
+    { localEvm: true }, { sponsored: true }, { pricePerSlotWei: "1" }, { releasePayload: agent.release },
+    { localEvm: true, pricePerSlotWei: "01" }, { localEvm: true, pricePerSlotWei: String(1n << 256n) },
   ]) expect(() => decode(proposal(change))).toThrow("incompatible");
+  expect(decode(proposal({ localEvm: true, sponsored: true, pricePerSlotWei: "1" })).sponsored).toBe(true);
   expect(() => decode(Buffer.concat([proposal(), Buffer.from([0x50, 1])]))).toThrow("incompatible");
   const wire = Buffer.alloc(5);
   wire.writeUInt32BE(513, 1);

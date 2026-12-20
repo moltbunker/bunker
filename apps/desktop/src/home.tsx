@@ -54,7 +54,7 @@ function Headline({ text }: { text: string }) {
     <span aria-hidden="true">
       {[...text].map((char, index) => index < settled
         ? char
-        : <i key={index} className="raw" data-c={cipher(char)}>{char}</i>)}
+        : <i key={text.slice(0, index + 1)} className="raw" data-c={cipher(char)}>{char}</i>)}
     </span>
   );
 }
@@ -103,10 +103,8 @@ export function Home({
   settings: () => void;
 }) {
   const [only, setOnly] = useState<(typeof filters)[number]>("Everything");
-  const [now, setNow] = useState(Date.now);
   const [asked, setAsked] = useState(false);
-  const items = useMemo(() => story(watch.events).reverse(), [watch.events]);
-  useEffect(() => setNow(Date.now()), [items]);
+  const { items, now } = useMemo(() => ({ items: story(watch.events).reverse(), now: Date.now() }), [watch.events]);
   useEffect(() => {
     if (daemon !== "off") setAsked(false);
   }, [daemon]);
@@ -193,11 +191,11 @@ export function Home({
       <section className="feed" aria-label="Earlier">
         <header>
           <h2>{groups[0]?.name ?? "Today"}</h2>
-          <div className="seg" role="group" aria-label="Show">
+          <fieldset className="seg" aria-label="Show">
             {filters.map((name) => (
               <button type="button" key={name} aria-pressed={only === name} onClick={() => setOnly(name)}>{name}</button>
             ))}
-          </div>
+          </fieldset>
         </header>
         {groups.length === 0 && (
           <p className="feed-empty">

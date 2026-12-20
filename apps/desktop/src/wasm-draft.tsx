@@ -77,7 +77,7 @@ export function WasmDraft({
     title.current?.focus();
   }, []);
   const probe = useProbe(input, build.input);
-  const language = agentLanguages[build.language ?? "c"].label;
+  const language = build.website ? "Website" : agentLanguages[build.language ?? "c"].label;
   const status = {
     checking: "Checking input…",
     match: input ? "Matches the build receipt" : "The build used an empty input",
@@ -102,7 +102,7 @@ export function WasmDraft({
                 ["Built as", <span key="built" className="wasm-caption">{language} · Public WASM · This Mac</span>],
                 ["Lifetime", `${trialSeconds / 60} minutes`],
                 ["Clones", "Three, each with a spare, on this Mac"],
-                ["Visibility", "Only computers you invited"],
+                ["Visibility", build.website ? "Clones can read every file" : "Only computers you invited"],
                 ["Payment", "Nothing is charged in this version"],
                 ["Fingerprint", <span key="print" className="code">{compact(build.component)}</span>],
               ]} />
@@ -146,7 +146,8 @@ export function WasmDraft({
                   <label htmlFor="wasm-probe">Public test input</label>
                 </span>
                 <p id="wasm-probe-note" className="soft">
-                  Peers can read this text. Never enter a secret or passphrase here.
+                  {build.website ? "Each clone must return the same website manifest. All files in the package are public."
+                    : "Peers can read this text. Never enter a secret or passphrase here."}
                 </p>
                 <textarea
                   id="wasm-probe"
@@ -154,7 +155,7 @@ export function WasmDraft({
                   rows={2}
                   maxLength={1024}
                   value={input}
-                  readOnly={busy}
+                  readOnly={busy || build.website}
                   spellCheck={false}
                   autoCorrect="off"
                   autoCapitalize="off"

@@ -93,7 +93,10 @@ export function story(events: readonly AgentEvent[]): StoryItem[] {
   const agents = new Map<string, { up: Set<number>; dark: Map<number, number>; rising: boolean }>();
   const of = (id: string) => {
     let state = agents.get(id);
-    if (!state) agents.set(id, state = { up: new Set(), dark: new Map(), rising: true });
+    if (!state) {
+      state = { up: new Set(), dark: new Map(), rising: true };
+      agents.set(id, state);
+    }
     return state;
   };
   events.forEach((event, index) => {

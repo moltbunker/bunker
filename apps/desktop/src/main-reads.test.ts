@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import type { Connection, NodeStatus } from "@bunker/schemas";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { entryURL, origin } from "./assets";
+import { privateChannel } from "./private-bridge";
 import { invalidateReadsChannel, launchChannel, localPaperChannel, previewChannel, startNodeChannel, statusChannel } from "./bridge";
 
 // Exercise the real tray, IPC handlers and frame checks. Substitute only
@@ -41,8 +42,12 @@ const monitor = vi.fn<
 const getLaunch = vi.fn();
 const previewPlan = vi.fn();
 const queryLocalPaper = vi.fn();
+const showMessageBox = vi.fn();
+const terminalReview = vi.fn();
+vi.mock("./terminal-review", () => ({ terminalReview }));
 vi.mock("./control/client", () => ({ monitor, getLaunch, previewPlan, queryLocalPaper, lifecycle: vi.fn() }));
 vi.mock("electron", () => ({
+  dialog: { showMessageBox },
   app,
   powerMonitor,
   BrowserWindow: class extends EventEmitter {
@@ -229,6 +234,32 @@ test("the start question is refused to another document, with arguments, and bes
   sender.mainFrame = { ...frame, origin: "https://other.invalid" };
   expect(() => invoke(startNodeChannel)).toThrow();
   sender.mainFrame = frame;
+});
+
+test("private discovery requires native consent and the original frame and daemon", async () => {
+  const q = { action: "discover", owner: "b".repeat(64) };
+  const report = { device: "a".repeat(64), agents: ["c".repeat(64)] };
+  expect(await invoke(privateChannel, { ...q, vault: "/chosen" })).toEqual({ ok: false, error: "denied" });
+  expect(showMessageBox).not.toHaveBeenCalled();
+  showMessageBox.mockResolvedValueOnce({ response: 0 });
+  expect(await invoke(privateChannel, q)).toEqual({ ok: false, error: "cancelled" });
+  expect(terminalReview).not.toHaveBeenCalled();
+  showMessageBox.mockResolvedValueOnce({ response: 1 });
+  terminalReview.mockResolvedValueOnce(report);
+  const active = invoke(privateChannel, q);
+  expect(await invoke(privateChannel, q)).toEqual({ ok: false, error: "busy" });
+  expect(await active).toEqual({ ok: true, report });
+  expect(terminalReview.mock.calls[0]?.[0]).toEqual({
+    ...q, profile: "/selected", profileID: status.profile, generation: status.generation,
+  });
+  showMessageBox.mockResolvedValueOnce({ response: 1 });
+  terminalReview.mockResolvedValueOnce({ ...report, path: "/unexpected" });
+  expect(await invoke(privateChannel, q)).toEqual({ ok: false, error: "failed" });
+  showMessageBox.mockResolvedValueOnce({ response: 1 });
+  const before = invoke(privateChannel, q);
+  watcher().publish({ state: "online", status: { ...status, generation: "7" } });
+  expect(await before).toMatchObject({ ok: false });
+  expect(terminalReview).toHaveBeenCalledTimes(2);
 });
 
 test.each(["did-start-navigation", "destroyed"])(

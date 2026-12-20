@@ -31,6 +31,7 @@
 .node-console .feed .day { margin: 16px 0 8px }
 .node-console .feed-empty { margin: 14px 0 0; color: var(--soft) }
 .seg { display: inline-flex; padding: 2px; border-radius: var(--r-control); background: var(--quiet) }
+fieldset.seg { margin: 0; border: 0; min-width: 0 }
 .node-console .seg button { height: 26px; padding: 0 12px; border-radius: 5px; background: none; box-shadow: none; color: var(--soft); font-weight: 500 }
 .node-console .seg button[aria-pressed="true"] { background: var(--raise); color: var(--ink); box-shadow: 0 0 0 1px var(--line) }
 .events { margin: 0; padding: 0; list-style: none }

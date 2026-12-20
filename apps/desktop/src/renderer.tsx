@@ -146,7 +146,7 @@ function App() {
         ? <KitPage screen={at("settings")} go={show} view={view} />
         : <SettingsPage screen={at("settings")} go={show} view={view} version={version} more={more} />) : undefined}
       overlay={cover === "splash" ? <Splash open={() => setCover(bridge?.firstRun ? "welcome" : "")} />
-        : cover === "welcome" ? <Welcome go={show} /> : undefined}
+        : cover === "welcome" ? <Welcome go={show} view={view} /> : undefined}
       platform={platform}
       foot={fleet ? foot : undefined}
       home={fleet ? ((go, deploy) => (
@@ -171,7 +171,8 @@ function App() {
         <LocalPaper key={`${snapshot.status.profile}/${snapshot.status.generation}`} connection={snapshot} client={bridge} />}
       developer={bridge?.platform === "darwin" && <Developer client={bridge} />}
       wasm={fleet && ((visible, create) =>
-        <WasmFleetPage invoke={fleet} setup={bridge?.wasmSetup} active={visible} createAgent={create}
+        <WasmFleetPage invoke={fleet} setup={bridge?.wasmSetup} privateAction={bridge?.privateAction} askAgent={bridge?.askAgent}
+          active={visible} createAgent={create}
           focus={focus} openWay={openWay} onWatch={hear} />)}
       agents={bridge && ((create) => <Agents client={bridge} connection={snapshot}
         onCreate={fleet && bridge.wasmSetup ? create : undefined} />)}

@@ -8,7 +8,7 @@ import {
   BuildAgentReplySchema, BuildAgentRequestSchema, BuildReviewSchema, Control,
   InspectBuildRequestSchema, TestBuildReplySchema, TestBuildRequestSchema,
 } from "../generated/bunker/control/v1/control_pb";
-import { type AgentDraft, type AgentLanguage, type WasmBuild, validBuild } from "../wasm-setup";
+import { type AgentDraft, type AgentLanguage, type WasmBuild, siteProbe, validBuild } from "../wasm-setup";
 import { type OperationHeader, sign, withSession } from "./client";
 import { ControlError } from "./endpoint";
 import { unary } from "./grpc";
@@ -29,12 +29,15 @@ export function reviewReceipt(raw: Uint8Array): WasmBuild {
           !/^[0-9a-f]{64}$/.test(value[key]) || /^0+$/.test(value[key]))))
       throw new ControlError("incompatible");
     const language = profiles.get(value.profile);
+    const website = value.profile === "local-site-v1" && value.input_sha256 === digest(siteProbe) &&
+      value.image_sha256 === "328223abee5e1b9a3bb75e533dd56c9ba5298de8cc317437a2cbc834eb0f2844" &&
+      value.kit_sha256 === "ebb5fe23ef4ec654f0e7e740c37929cccba285a9316bf1bf2f0151e6d8bea0f5";
     const review = {
-      ...(language === "c" ? {} : { language }),
+      ...(website ? { website: true as const } : language === "c" ? {} : { language }),
       component: value.component_sha256, receipt: digest(raw), source: value.source_sha256,
       input: value.input_sha256, expected: value.expected_reply_sha256, route: value.route,
     };
-    if (language && value.matched_builds === 2 && validBuild(review)) return review;
+    if ((language || website) && value.matched_builds === 2 && validBuild(review)) return review;
   } catch {
     // Refuse malformed data without disclosing any of the response.
   }

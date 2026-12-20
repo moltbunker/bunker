@@ -140,6 +140,6 @@ export function createWasmHandler(
   return {
     handle: (event: IpcMainInvokeEvent, ...args: unknown[]) => dispatch(event, false, args),
     setup: (event: IpcMainInvokeEvent, ...args: unknown[]) => dispatch(event, true, args),
-    cancel: () => pending?.abort(),
+    cancel: () => { pending?.abort(); preparation.cancelViewer(); },
   };
 }
