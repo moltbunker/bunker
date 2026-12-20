@@ -44,6 +44,10 @@ func Serve(ctx context.Context, query func(context.Context, string, string) (str
 	}
 	defer l.Close()
 	host := net.JoinHostPort(strings.ToLower(rand.Text())+".localhost", strconv.Itoa(l.Addr().(*net.TCPAddr).Port))
+	return serveBrowser(ctx, l, host, query, announce)
+}
+
+func serveBrowser(ctx context.Context, l net.Listener, host string, query func(context.Context, string, string) (string, error), announce func(string) error) error {
 	var key [24]byte
 	rand.Read(key[:])
 	token := base64.RawURLEncoding.EncodeToString(key[:])
