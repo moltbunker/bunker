@@ -19,6 +19,7 @@ import (
 	"bunker.local/node/internal/build"
 	"bunker.local/node/internal/build/vmimage"
 	"bunker.local/node/internal/darwinacl"
+	"bunker.local/node/internal/sitebuild"
 	"bunker.local/node/internal/wasmapp"
 	"golang.org/x/sys/unix"
 )
@@ -95,6 +96,8 @@ func (k Kit) recipeFor(language string) (wasmRecipe, bool) {
 
 func Language(profile string) string {
 	switch profile {
+	case sitebuild.Profile:
+		return "site"
 	case "local-c-v1":
 		return "c"
 	case "local-rust-v1":
@@ -152,7 +155,7 @@ func (k Kit) selectRecipe(tools *wasmTools, ctx context.Context, language string
 // Both review and release must validate the exact canonical byte encoding.
 func (k Kit) ParseReceipt(raw []byte) (wasmapp.Receipt, error) {
 	b, err := k.CheckPins(raw)
-	if err != nil || k.Pins != "" && !k.Available(Language(b.Profile)) {
+	if err != nil || b.Profile != sitebuild.Profile && k.Pins != "" && !k.Available(Language(b.Profile)) {
 		return wasmapp.Receipt{}, errWasmReview
 	}
 	return b, nil
@@ -164,6 +167,12 @@ func (k Kit) CheckPins(raw []byte) (wasmapp.Receipt, error) {
 	b, err := wasmapp.ParseReceipt(raw)
 	if err != nil || Language(b.Profile) == "" {
 		return wasmapp.Receipt{}, errWasmReview
+	}
+	if b.Profile == sitebuild.Profile {
+		if !sitebuild.Pins(b) {
+			return wasmapp.Receipt{}, errWasmReview
+		}
+		return b, nil
 	}
 	kit, image := k.ReviewKit, k.ReviewImage
 	if k.Pins != "" {
@@ -243,6 +252,11 @@ func (k Kit) InspectContents(ctx context.Context, dir string, limit int64) ([]by
 	data, err := ReadPrivateFile(ctx, program, limit)
 	if err != nil || !bytes.HasPrefix(data, []byte("\x00asm\x0d\x00\x01\x00")) || buildHex(sha256.Sum256(data)) != receipt.Component {
 		return nil, nil, 0, errWasmReview
+	}
+	if receipt.Profile == sitebuild.Profile {
+		if _, err := sitebuild.Inspect(ctx, receipt, data); err != nil {
+			return nil, nil, 0, errWasmReview
+		}
 	}
 	after, err := os.Lstat(dir)
 	if err != nil || !os.SameFile(before, after) || !darwinacl.RuntimeDir(dir) {
