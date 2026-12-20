@@ -105,7 +105,7 @@ func deployCommand(p *product) *cobra.Command {
 		Long: "Builds and tests the agent on this computer and shows what it can do. " +
 			"Sign the release to start the clones. Sign activation separately to go live. " +
 			"The expiry stays fixed. The agent stops when it is over, and bunker stop ends it sooner. " +
-			"Today the three clones run on this Mac and cost nothing.\n\n" +
+			"Local clones cost nothing. With --nodes, check the hosting terms before funding a draft.\n\n" +
 			"A link to a public GitHub repository works like a folder. Bunker reads " + projectFile + " and the one source file of one exact commit, " +
 			"runs nothing from the repository and builds offline as always.",
 		Example: "bunker deploy ./prover\tBuild it, test it and run it for 30 days\n" +
@@ -126,7 +126,7 @@ func deployCommand(p *product) *cobra.Command {
 	cmd.Flags().Uint32Var(&days, "days", 30, "How long to reserve runtime, up to 366 days")
 	cmd.Flags().Uint32Var(&minutes, "minutes", 0, "A short trial instead of days")
 	cmd.Flags().StringVar(&name, "name", "", "Another name for the agent (default: the one in "+projectFile+")")
-	cmd.Flags().BoolVar(&here, "here", false, "Use only this computer. Today every agent runs here")
+	cmd.Flags().BoolVar(&here, "here", false, "Use only this computer (default)")
 	cmd.Flags().BoolVar(&nodes, "nodes", false, "Put each clone on its own hosting node. Needs a node started with a list of them")
 	cmd.Flags().BoolVar(&prepareOnly, "prepare-only", false, "Save an unsigned release for review in the app or with bunker resume")
 	cmd.Flags().BoolVar(&planOnly, "plan", false, "Show everything, deploy nothing")
@@ -136,7 +136,6 @@ func deployCommand(p *product) *cobra.Command {
 	_ = cmd.Flags().MarkHidden("vault")
 	_ = cmd.Flags().MarkHidden("input")
 	_ = cmd.Flags().MarkHidden("minutes")
-	_ = cmd.Flags().MarkHidden("nodes")
 	cmd.MarkFlagsMutuallyExclusive("prepare-only", "plan")
 	cmd.MarkFlagsMutuallyExclusive("prepare-only", "follow")
 	cmd.MarkFlagsMutuallyExclusive("days", "minutes")
@@ -169,6 +168,23 @@ func deployCommand(p *product) *cobra.Command {
 			return err
 		}
 		seconds, memory := uint64(terms.Seconds), terms.MemoryBytes
+		price, hours := "", 0
+		if terms.LocalEvm && !nodes {
+			return errors.New("this payment profile requires --nodes")
+		}
+		if nodes {
+			hours = hostingHours(terms)
+			price, err = hostingCost(terms, hours)
+			if err != nil {
+				return err
+			}
+			if terms.LocalEvm {
+				if follow {
+					return errors.New("paid deployments require separate review for each release. Omit --follow")
+				}
+				prepareOnly = true
+			}
+		}
 		if buildID == "" {
 			buildID = rand.Text()
 		}
@@ -233,7 +249,7 @@ func deployCommand(p *product) *cobra.Command {
 		row("It can", "answer public questions, with up to "+size(int(memory))+" of memory")
 		row("It can't", "use the internet, read your files or keep data")
 		if nodes {
-			row("You pay", "nothing. The test nodes are free")
+			row("You pay", price)
 		} else {
 			row("You pay", "nothing. It runs on this Mac")
 		}
@@ -253,7 +269,8 @@ func deployCommand(p *product) *cobra.Command {
 					Clones    int    `json:"clones"`
 					Deployed  bool   `json:"deployed"`
 					Source    string `json:"source,omitempty"`
-				}{name, buildHex(d.component), d.size, terms.Tier, memory, seconds / 60, seconds, 3, false, source})
+					Hosting   string `json:"hosting,omitempty"`
+				}{name, buildHex(d.component), d.size, terms.Tier, memory, seconds / 60, seconds, 3, false, source, price})
 			}
 			fmt.Fprintln(w, "\nNothing was deployed. "+l.soft("Run it again without --plan to deploy."))
 			return nil
@@ -262,6 +279,9 @@ func deployCommand(p *product) *cobra.Command {
 		a, err := launchAgent(ctx, p.control(), d, receipt, vault, prepareOnly, say)
 		if err != nil {
 			return err
+		}
+		if nodes && terms.LocalEvm {
+			fmt.Fprintln(w, hostingHint(terms, fmt.Sprintf("%x", a.Id), fmt.Sprintf("%x", a.Release), hours))
 		}
 		if prepareOnly && !p.json {
 			fmt.Fprintf(w, "Saved unsigned release for %s. Review it in Bunker or run bunker resume %x", a.Name, a.Id)

@@ -21,6 +21,7 @@ var errBrowser = errors.New("local browser reader unavailable")
 
 func browsePublicCommand() *cobra.Command {
 	var o controlOptions
+	var torOffline bool
 	cmd := &cobra.Command{
 		Use:   "browse-public URI",
 		Short: "Open a temporary local browser link to a pinned public reader",
@@ -52,12 +53,19 @@ func browsePublicCommand() *cobra.Command {
 				}
 			}
 			return servePublicReader(cmd, dir, &pb.PublicReaderRequest{
-				Uri: d.uri, Generation: generation, Public: true, Activation: d.activation[:],
+				Uri: d.uri, Generation: generation, Public: true, Activation: d.activation[:], TorOffline: torOffline,
 			})
 		},
 	}
 	cmd.SetFlagErrorFunc(func(*cobra.Command, error) error { return errArguments })
 	o.bindDestination(cmd)
+	cmd.Flags().BoolFunc("tor-offline", "Test a disposable onion origin on loopback with Tor networking disabled", func(value string) error {
+		if value != "true" || torOffline {
+			return errArguments
+		}
+		torOffline = true
+		return nil
+	})
 	bindUniqueString(cmd, "profile", "Absolute path to the enrolled reader profile (required)", &o.dir)
 	return cmd
 }
@@ -102,10 +110,12 @@ func servePublicReader(cmd *cobra.Command, dir string, q *pb.PublicReaderRequest
 		return errBrowser
 	}
 	err = json.NewEncoder(cmd.OutOrStdout()).Encode(struct {
-		URL        string    `json:"url"`
-		Expires    time.Time `json:"expires_at"`
-		Generation uint64    `json:"generation,string"`
-	}{ready.Url, time.UnixMilli(ready.ExpiresMs).UTC(), ready.Generation})
+		URL          string    `json:"url"`
+		Expires      time.Time `json:"expires_at"`
+		Generation   uint64    `json:"generation,string"`
+		TorOffline   bool      `json:"tor_offline,omitempty"`
+		LoopbackPort uint32    `json:"loopback_port,omitempty"`
+	}{ready.Url, time.UnixMilli(ready.ExpiresMs).UTC(), ready.Generation, q.TorOffline, ready.LoopbackPort})
 	if err != nil {
 		return err
 	}

@@ -19,7 +19,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// A Linux host can run the local checks, but cannot create or act as an owner.
+// The provider daemon has no owner signer. The Linux owner CLI invokes
+// its separate terminal signer and submits the reviewed approvals.
 // Always start a disposable daemon. Never use a pre-existing host profile.
 func TestLinuxHostWithoutOwner(t *testing.T) {
 	daemon, cli := os.Getenv("BUNKER_TEST_DAEMON"), os.Getenv("BUNKER_TEST_CLI")

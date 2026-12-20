@@ -22,6 +22,7 @@ import (
 	"bunker.local/node/internal/rpc"
 	pb "bunker.local/node/internal/rpc/controlv1"
 	"bunker.local/node/internal/runtime"
+	"bunker.local/node/internal/sitebuild"
 	"bunker.local/node/internal/wasmapp"
 	"github.com/spf13/cobra"
 )
@@ -33,6 +34,15 @@ func init() {
 			return []*cobra.Command{deployAgentCommand(control, show)}
 		}
 		platformProduct, platformChecks = macProduct, macChecks
+		deploySite = func(p *product) *cobra.Command {
+			return macDeployBuild(p.control, func(cmd *cobra.Command, agents []*pb.Agent) error {
+				if p.json {
+					return p.emit(cmd, viewAgents(agents, time.Now())[0])
+				}
+				writeDetail(cmd.OutOrStdout(), p.look(cmd.OutOrStdout()), agents[0], time.Now())
+				return nil
+			}, true)
+		}
 		startHint = "Start it with: bunker daemon start"
 		errNodeOffline = errors.New("the Bunker node isn't running. Start it with: bunker daemon start")
 		errNoAgents = errors.New("this Bunker node doesn't run agents. Stop it, then start it again with: bunker daemon start")
@@ -269,6 +279,11 @@ func (c agentControl) approveOwner(ctx context.Context, a *pb.Agent, decision []
 }
 
 func deployAgentCommand(control func() agentControl, show func(*cobra.Command, []*pb.Agent) error) *cobra.Command {
+	return macDeployBuild(control, show, false)
+}
+
+func macDeployBuild(control func() agentControl, show func(*cobra.Command, []*pb.Agent) error, website bool) *cobra.Command {
+	var pin, recordPin string
 	var name, vault, input, tier string
 	var minutes uint32
 	cmd := &cobra.Command{Use: "deploy BUILD_DIR", Short: "Sign a tested build and run it as three clones on this Mac", Args: cobra.ExactArgs(1),
@@ -278,7 +293,13 @@ func deployAgentCommand(control func() agentControl, show func(*cobra.Command, [
 			"  bunker agents deploy ./prover-build --name prover --tier standard"}
 	cmd.Flags().StringVar(&name, "name", "", "Name for the agent: lowercase letters, digits and dashes (default: the folder's name)")
 	cmd.Flags().StringVar(&vault, "vault", "", "Your encrypted owner vault (default: ~/.bunker-owner/owner.vault, created on first use)")
-	cmd.Flags().StringVar(&input, "input", "", "The public test input that the build was tested with")
+	if website {
+		input = sitebuild.Probe
+		bindUniqueString(cmd, "sha256", "Expected SHA-256 of agent.wasm", &pin)
+		bindUniqueString(cmd, "receipt-sha256", "Expected SHA-256 of receipt.json", &recordPin)
+	} else {
+		cmd.Flags().StringVar(&input, "input", "", "The public test input that the build was tested with")
+	}
 	cmd.Flags().Uint32Var(&minutes, "minutes", 60, "How long the agent may run, up to 60")
 	cmd.Flags().StringVar(&tier, "tier", "minimal", "Most memory the agent may use: minimal (512 MB), standard (1 GB) or performance (4 GB)")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
@@ -318,6 +339,9 @@ func deployAgentCommand(control func() agentControl, show func(*cobra.Command, [
 		d, receipt, err := c.reviewBuild(ctx, build, input)
 		if err != nil {
 			return err
+		}
+		if website && (!sitebuild.Pins(receipt) || pin != "" && pin != receipt.Component || recordPin != "" && recordPin != buildHex(d.receipt)) {
+			return errSitePackage
 		}
 		d.name, d.seconds, d.memory, d.request = name, terms.Seconds, terms.MemoryBytes, rand.Text()
 		a, err := launchAgent(ctx, c, d, receipt, vault, false, say)

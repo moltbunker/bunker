@@ -159,9 +159,7 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(conte
 					break
 				}
 				active = rpc.ID
-				var child context.Context
-				child, stop = context.WithCancel(ctx)
-				go func() { completed <- dispatch(child, req) }()
+				stop = startCall(ctx, req, dispatch, completed)
 				continue
 			}
 		}
@@ -169,4 +167,14 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(conte
 			return errProtocol
 		}
 	}
+}
+
+// Serve owns the cancel function until it receives the result or closes.
+func startCall(ctx context.Context, req Request, dispatch func(context.Context, Request) Result, done chan<- Result) context.CancelFunc {
+	child, cancel := context.WithCancel(ctx)
+	go func() {
+		defer cancel()
+		done <- dispatch(child, req)
+	}()
+	return cancel
 }
