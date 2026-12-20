@@ -23,6 +23,9 @@ var (
 	bindingName = regexp.MustCompile("^[a-z][a-z0-9-]{0,62}$")
 )
 
+// ValidBinding reports whether a name can identify a tool in a WASM grant.
+func ValidBinding(name string) bool { return bindingName.MatchString(name) }
+
 type view struct {
 	anchor     Anchor
 	envelope   Digest

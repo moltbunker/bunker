@@ -77,12 +77,22 @@ export async function withDaemon<T>(
   signal: AbortSignal,
   launch: (path: string) => Promise<T>,
 ): Promise<T> {
+  return withLocalTool(resources, "bunkerd", digest, signal, launch);
+}
+
+export async function withLocalTool<T>(
+  resources: string,
+  name: "bunker" | "bunkerd",
+  digest: string,
+  signal: AbortSignal,
+  launch: (path: string) => Promise<T>,
+): Promise<T> {
   signal.throwIfAborted();
   if (!validPin(digest)) deny();
   const uid = ownedDirectory(resources);
   const bin = join(resources, "bin");
   ownedDirectory(bin);
-  const path = join(bin, "bunkerd");
+  const path = join(bin, name);
   const original = lstatSync(path, { bigint: true });
   checkBinary(original, uid);
   const fd = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -119,6 +129,7 @@ export async function startLocalNode(
   digest: string,
   signal: AbortSignal,
   workerDigest?: string,
+  storage?: string,
 ): Promise<void> {
   if (managedProfile(dirname(profile)) !== profile) deny();
   const args = ["run", "--profile", profile, "--desktop-lifecycle", "--desktop-review", "--agents"];
@@ -128,6 +139,14 @@ export async function startLocalNode(
   }
   return withDaemon(resources, digest, signal, async (path) => {
     if (managedProfile(dirname(profile)) !== profile) deny();
+    if (storage !== undefined) {
+      ownedDirectory(storage);
+      const source = `${storage.toLowerCase()}/`;
+      const target = `${profile.toLowerCase()}/`;
+      if (source.startsWith(target) || target.startsWith(source) ||
+          (lstatSync(storage).mode & 0o7777) !== 0o700) deny();
+      args.push("--storage-config", storage);
+    }
     const child = spawn(path, args, {
       cwd: "/",
       detached: true,

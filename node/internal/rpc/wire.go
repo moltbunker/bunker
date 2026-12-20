@@ -92,6 +92,9 @@ func validControlProof(h *controlv1.Header) bool {
 	return h != nil && (len(h.Nonce) == 0 && len(h.Proof) == 0 || len(h.Nonce) == 32 && len(h.Proof) == sha256.Size)
 }
 
+// ValidRequestID reports whether the value can identify a control request.
+func ValidRequestID(id string) bool { return len(id) <= 128 && identifier.MatchString(id) }
+
 // CheckRequest checks a decoded value only. Use DecodeControl for bytes or
 // ControlServerOptions for gRPC. The server still authenticates the session
 // and checks profile, caller and action permissions independently.
@@ -103,13 +106,19 @@ func CheckRequest(req ControlRequest) error {
 	if h.GetMajor() != Major {
 		return ErrVersion
 	}
-	if len(h.Profile) > 64 || len(h.RequestId) > 128 || !identifier.MatchString(h.Profile) || !identifier.MatchString(h.RequestId) {
+	if len(h.Profile) > 64 || !identifier.MatchString(h.Profile) || !ValidRequestID(h.RequestId) {
 		return errors.New("invalid request header")
 	}
 	if proto.Size(req) > controlLimit(req) {
 		return ErrSize
 	}
 	switch q := req.(type) {
+	case *controlv1.PrivateStorageRequest:
+		return checkPrivateStorageRequest(q)
+	case *controlv1.LocalPaymentRequest:
+		return checkLocalPaymentRequest(q)
+	case *controlv1.WalletQuery, *controlv1.WalletQuoteRequest, *controlv1.WalletAction, *controlv1.WalletRefundRequest:
+		return checkWalletRequest(q)
 	case *controlv1.BuildGitHubRequest, *controlv1.CheckFollowsRequest:
 		return CheckGitHubRequest(q)
 	case *controlv1.BuildProjectRequest:

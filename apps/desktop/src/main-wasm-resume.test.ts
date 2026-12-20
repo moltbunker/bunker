@@ -67,7 +67,7 @@ test("the handoff reviews only the stored release, then gets a fresh proof and s
   select(ready, 2n);
   await expect(preparation.perform(op, ["activate", original.agent])).resolves.toEqual({ ok: true, fleet: active });
   expect(openOwner).toHaveBeenCalledTimes(2);
-  expect(openOwner).toHaveBeenLastCalledWith(op.profile, op.signal, "/private/tmp/synthetic/owner.vault", false);
+  expect(openOwner).toHaveBeenLastCalledWith(op.profile, op.signal, "/private/tmp/synthetic/owner.vault", false, undefined);
   expect(proveAgent).toHaveBeenCalledWith(op.profile, op.signal, ready);
   expect(approveAgent).toHaveBeenLastCalledWith(op.profile, op.signal, ready, activation);
   select(active, 3n);

@@ -275,3 +275,25 @@ test("failed launch propagates without retry", async () => {
   await expect(launch()).rejects.toThrow("spawn failed");
   expect(spawn).toHaveBeenCalledOnce();
 });
+
+test("managed storage startup accepts only a separate private configuration directory", async () => {
+  const storage = join(data, "storage group");
+  mkdirSync(storage, 0o700);
+  mkdirSync(profile, 0o700);
+  const alias = join(resources, "alias");
+  symlinkSync(storage, alias);
+  const run = (path: string) => startLocalNode(resources, profile, digest, new AbortController().signal, undefined, path);
+  for (const path of [profile, data, alias, ".", join(storage, "missing")]) await expect(run(path)).rejects.toThrow();
+  chmodSync(storage, 0o750);
+  await expect(run(storage)).rejects.toThrow();
+  expect(spawn).not.toHaveBeenCalled();
+  chmodSync(storage, 0o700);
+  const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
+  spawn.mockImplementationOnce(() => {
+    queueMicrotask(() => child.emit("spawn"));
+    return child;
+  });
+  await run(storage);
+  expect(spawn.mock.calls[0]?.[1]).toEqual(["run", "--profile", profile, "--desktop-lifecycle",
+    "--desktop-review", "--agents", "--storage-config", storage]);
+});

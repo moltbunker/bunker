@@ -131,12 +131,19 @@ func (c agentControl) explain(err error) error {
 	return controlError(err)
 }
 
-// read repeats a call that changes nothing when the node was too busy to take
-// it. A call that changes something is never repeated.
+// Only reads and stateless queries may retry. A ready clone can still be
+// occupied by a health probe when the owner reconnects.
 func (c agentControl) read(ctx context.Context, do func(context.Context, *api.Client) error) error {
+	return retryAgentRead(ctx, func() error { return c.call(ctx, do) })
+}
+
+func retryAgentRead(ctx context.Context, read func() error) error {
 	for try := 0; ; try++ {
-		err := c.call(ctx, do)
-		if !errors.Is(err, errNodeBusy) || try == 4 {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		err := read()
+		if try == 4 || !(errors.Is(err, errNodeBusy) || errors.Is(err, errAgentBusy)) {
 			return err
 		}
 		select {
@@ -254,6 +261,7 @@ type cloneJSON struct {
 }
 
 type agentJSON struct {
+	SiteURL    string      `json:"site_url,omitempty"`
 	ID         string      `json:"id"`
 	Name       string      `json:"name"`
 	State      string      `json:"state"`
@@ -279,6 +287,7 @@ func describeAgents(agents []*pb.Agent) []agentJSON {
 	out := make([]agentJSON, 0, len(agents))
 	for _, a := range agents {
 		v := agentJSON{ID: hex.EncodeToString(a.Id), Name: a.Name, State: agentStateName(a.State), Owner: hex.EncodeToString(a.Owner),
+			SiteURL:   a.SiteUrl,
 			Component: hex.EncodeToString(a.Component), Release: hex.EncodeToString(a.Release), Activation: hex.EncodeToString(a.Activation),
 			Routes: a.Routes, Created: a.CreatedUnix, Expires: a.ExpiresUnix, Source: a.Source,
 			Follow: a.Follow, Update: a.Update, UpdateBuilt: a.UpdateBuilt}
@@ -293,7 +302,7 @@ func describeAgents(agents []*pb.Agent) []agentJSON {
 
 func printAgents(w io.Writer, agents []*pb.Agent, now time.Time) error {
 	if len(agents) == 0 {
-		_, err := fmt.Fprintln(w, "No agents yet. Deploy one with: bunker agents deploy BUILD_DIR --name NAME")
+		_, err := fmt.Fprintln(w, "No agents yet. See bunker agents --help for deployment options.")
 		return err
 	}
 	t := tabwriter.NewWriter(w, 0, 4, 3, ' ', 0)
@@ -383,7 +392,10 @@ func agentsCommand() *cobra.Command {
 			}
 			return err
 		}}
-	root.AddCommand(list, watch)
+	root.AddCommand(list, watch, preparePublicCommand(control))
+	for _, step := range []string{"enroll", "prove", "activate"} {
+		root.AddCommand(publicDecisionCommand(control, step))
+	}
 	for _, spec := range []struct {
 		use, short, example string
 		change              pb.ChangeAgentRequest_Change
@@ -459,7 +471,7 @@ func agentsCommand() *cobra.Command {
 	return root
 }
 
-// Deploying needs the local signer, so only builds that have it add this.
+// The interactive deployment commands need the bundled local signer.
 var platformAgentCommands func(control func() agentControl, show func(*cobra.Command, []*pb.Agent) error) []*cobra.Command
 
 // watch renews its short-lived grant until the caller is done. A new daemon

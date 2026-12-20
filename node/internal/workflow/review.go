@@ -86,6 +86,12 @@ func (s *Service) reviewCurrent(ctx context.Context) (Review, error) {
 		if s.policy.CheckRecords(ctx, op.request, [][]byte{op.binding.grant}) != nil {
 			return ErrDenied
 		}
+		if entry.Phase == Cancelled {
+			if op.call.NotBefore == 0 {
+				return ErrDenied
+			}
+			return nil
+		}
 		if entry.Phase == Pending {
 			if op.call.Binding != Email || entry.Approval != nil {
 				return ErrDenied

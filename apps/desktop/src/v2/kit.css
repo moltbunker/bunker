@@ -132,6 +132,9 @@
 .v2.screen .head h1 { font-size: 31px; line-height: 38px; letter-spacing: -.015em; font-weight: 650 }
 .v2.screen .head p { color: var(--soft); font-size: 14px; line-height: 21px; max-width: 66ch; margin-top: 6px }
 .v2.screen .body { flex: 1; min-height: 0; overflow: auto; padding: 28px }
+.v2.screen:is([data-screen="settings"], [data-screen="webhook"]) { height: 100dvh }
+.v2.screen:is([data-screen="settings"], [data-screen="webhook"]) .half .sec + .sec { margin-top: 20px }
+.v2.screen:is([data-screen="settings"], [data-screen="webhook"]) .half .line { padding: 8px 0 }
 .v2.screen .foot { display: flex; align-items: center; gap: 10px; padding: 14px 28px 22px }
 .v2.screen .cols { display: grid; grid-template-columns: 1fr 320px; gap: 56px }
 .v2.screen .half { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px }

@@ -1,4 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { localWalletChannel } from "./wallet-bridge";
+import { privateChannel } from "./private-bridge";
+import { purchaseChannel } from "./purchase-bridge";
 import { sourceWords, wasmFleetChannel } from "./wasm-bridge";
 import { wasmSetupChannel } from "./wasm-setup";
 import {
@@ -61,17 +64,23 @@ test("preload passes one bounded text argument on the fixed preview channel", as
   expect(Object.isFrozen(bridge)).toBe(true);
   expect(Object.keys(bridge).sort()).toEqual([
     "appStart",
+    "askAgent",
     "firstRun",
     "getAvailability",
     "getLaunch",
     "getNodeReview",
     "getProviderStatus",
     "getStatus",
+    "localKitPurchase",
+    "localPurchase",
+    "localWallet",
+    "nodeAction",
     "onReadInvalidated",
     "onShowScreen",
     "openDeveloperFile",
     "platform",
     "previewPlan",
+    "privateAction",
     "queryLocalPaper",
     "startNode",
     "wasmFleet",
@@ -90,6 +99,91 @@ test("preload passes one bounded text argument on the fixed preview channel", as
   expect(await bridge.previewPlan(yaml)).toEqual({ ok: false, error: "busy" });
   expect(await pending).toEqual({ ok: false, error: "unavailable" });
   expect(invoke).toHaveBeenCalledExactlyOnceWith(previewChannel, yaml);
+});
+
+test("purchases consume a single matching native click and accept no payer or approval fields", async () => {
+  class Button {
+    constructor(readonly action: string, readonly agent?: string) {}
+    getAttribute(key: string) {
+      if (key === "data-bunker-purchase") return this.action;
+      if (key === "data-bunker-agent") return this.agent ?? null;
+      return null;
+    }
+  }
+  const addEventListener = vi.fn();
+  vi.stubGlobal("window", { addEventListener });
+  vi.stubGlobal("HTMLButtonElement", Button);
+  await load();
+  const client: DesktopBridge = expose.mock.calls[0]?.[1];
+  const purchase = client.localPurchase;
+  if (!purchase) throw new Error("Missing purchase bridge");
+  const click = (action: string, agent?: string, isTrusted = true) =>
+    addEventListener.mock.calls[0]?.[1]({ button: 0, isTrusted, composedPath: () => [new Button(action, agent)] });
+  const denied = { ok: false, error: "denied" };
+  const draft = { name: "shift", input: "xyz", hours: 720 };
+  for (const data of [{ payer: "payer" }, { signature: "proof" }, { hours: 0 }, { input: "⛄".repeat(342) }]) {
+    click("deploy");
+    expect(await purchase("deploy", { ...draft, ...data })).toEqual(denied);
+  }
+  click("refund", "shift", false);
+  expect(await purchase("refund", "shift")).toEqual(denied);
+  click("refund", "shift");
+  expect(await purchase("refund", "other")).toEqual(denied);
+  expect(await purchase("refund", "shift")).toEqual(denied);
+  click("pair");
+  expect(await purchase("deploy", draft)).toEqual(denied);
+  expect(invoke).not.toHaveBeenCalled();
+  invoke.mockResolvedValueOnce({ ok: true });
+  click("deploy");
+  expect(await purchase("deploy", draft)).toEqual({ ok: true });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith(purchaseChannel, "deploy", draft);
+  expect(await purchase("deploy", draft)).toEqual(denied);
+
+  let finishList!: (value: unknown) => void;
+  let finishPurchase!: (value: unknown) => void;
+  invoke.mockReturnValueOnce(new Promise(done => { finishList = done; }));
+  const listing = client.wasmFleet?.("list");
+  invoke.mockReturnValueOnce(new Promise(done => { finishPurchase = done; }));
+  click("pair");
+  const pending = purchase("pair");
+  expect(invoke).toHaveBeenLastCalledWith(purchaseChannel, "pair");
+  finishList({ ok: true, fleets: [], events: [] });
+  await listing;
+  expect(await client.wasmFleet?.("list")).toEqual({ ok: false, error: "busy" });
+  click("refund", "shift");
+  expect(await purchase("refund", "shift")).toEqual(denied);
+  click("cancel");
+  invoke.mockResolvedValueOnce({ ok: true });
+  expect(await purchase("cancel")).toEqual({ ok: true });
+  finishPurchase({ ok: false, error: "cancelled" });
+  expect(await pending).toEqual({ ok: false, error: "cancelled" });
+});
+
+test("the local wallet accepts no actions or addresses from the renderer", async () => {
+  await load();
+  const bridge: DesktopBridge = expose.mock.calls[0]?.[1];
+  const read = bridge.localWallet;
+  if (!read) throw new Error("wallet read missing");
+  expect(await Reflect.apply(read, bridge, ["fund"])).toBeUndefined();
+  expect(invoke).not.toHaveBeenCalled();
+  const account = { payer: `0x${"1".repeat(40)}`, balance: "1", orders: [], generation: "5" };
+  invoke.mockResolvedValueOnce(account);
+  expect(await read()).toEqual(account);
+  expect(invoke).toHaveBeenCalledExactlyOnceWith(localWalletChannel);
+  const sponsor = `0x${"2".repeat(40)}`;
+  for (const paired of [true, false]) {
+    const sponsored = { ...account, sponsor, paired };
+    invoke.mockResolvedValueOnce(sponsored);
+    expect(await read()).toEqual(sponsored);
+  }
+  for (const change of [
+    { detail: "unexpected" }, { paired: false }, { sponsor }, { sponsor: account.payer, paired: true },
+    { sponsor, paired: "true" }, { sponsor, paired: true, decision: "request" },
+    { sponsor, paired: true, digest: "request" }, { sponsor, paired: false, permitDigest: "request" },
+  ]) {
+    invoke.mockResolvedValueOnce({ ...account, ...change });
+    expect(await read()).toBeUndefined();
+  }
 });
 
 test("agent review has no selector, write surface or arbitrary diagnostics", async () => {
@@ -158,9 +252,10 @@ test("developer picker requires one matching trusted click and returns only boun
 
 async function setupBridge() {
   class Button {
-    constructor(readonly action: string) {}
+    constructor(readonly action: string, readonly pin?: string, readonly release?: string) {}
     getAttribute(key: string) {
-      return key === "data-bunker-setup" ? this.action : null;
+      return key === "data-bunker-setup" ? this.action : key === "data-bunker-agent" ? this.pin ?? null :
+        key === "data-bunker-release" ? this.release ?? null : null;
     }
   }
   const addEventListener = vi.fn();
@@ -170,10 +265,37 @@ async function setupBridge() {
   const client: DesktopBridge = expose.mock.calls[0]?.[1];
   const setup = client.wasmSetup;
   if (!setup) throw new Error("Missing setup bridge");
-  const click = (action: string, isTrusted = true) =>
-    addEventListener.mock.calls[0]?.[1]({ button: 0, isTrusted, composedPath: () => [new Button(action)] });
+  const click = (action: string, isTrusted = true, pin?: string, release?: string) =>
+    addEventListener.mock.calls[0]?.[1]({ button: 0, isTrusted, composedPath: () => [new Button(action, pin, release)] });
   return { client, setup, click };
 }
+
+test("website requests require one matching click and never accept a renderer path or URL", async () => {
+  const { setup, click } = await setupBridge();
+  const id = "a".repeat(64), pin = "b".repeat(64);
+  for (const [action, ...args] of [
+    ["site-pack", "/private/folder"], ["site-preview", "http://127.0.0.1:8080/"], ["site-reserve", id, pin],
+    ["site-serve", id], ["site-serve", id, "/tmp/site"], ["release", "manifest", "extra"],
+  ] as const) {
+    click(action);
+    expect(await (setup as (...xs: string[]) => Promise<unknown>)(action, ...args)).toEqual({ ok: false, error: "invalid" });
+  }
+  click("site-pack", false);
+  expect(await setup("site-pack")).toEqual({ ok: false, error: "denied" });
+  for (const [agent, release] of [[id, id], [pin, pin], [id, undefined]]) {
+    click("site-serve", true, agent, release);
+    expect(await setup("site-serve", id, pin)).toEqual({ ok: false, error: "denied" });
+  }
+  expect(invoke).not.toHaveBeenCalled();
+  const opened = { ok: true, opened: true };
+  invoke.mockResolvedValueOnce(opened).mockResolvedValueOnce({ ...opened, url: "http://127.0.0.1:8080/" });
+  click("site-serve", true, id, pin);
+  expect(await setup("site-serve", id, pin)).toEqual(opened);
+  expect(await setup("site-serve", id, pin)).toEqual({ ok: false, error: "denied" });
+  click("site-preview", true, id);
+  expect(await setup("site-preview", id)).toEqual({ ok: false, error: "denied" });
+  expect(invoke.mock.calls).toEqual([[wasmSetupChannel, "site-serve", id, pin], [wasmSetupChannel, "site-preview", id]]);
+});
 
 test.each(["javascript", "python", "go"] as const)("WASM editor preserves %s through import, compile and review", async (language) => {
   const { setup, click } = await setupBridge();
@@ -341,6 +463,51 @@ test("starting the node needs a fresh real click on its own button and takes no 
   expect(await start()).toBe(true);
   expect(await start()).toBe(false);
   expect(invoke.mock.calls).toEqual([[startNodeChannel], [startNodeChannel]]);
+  click("drain");
+  expect(await client.nodeAction?.("stop")).toBe(false);
+  expect(await client.nodeAction?.("drain")).toBe(false);
+  click("storage");
+  invoke.mockResolvedValueOnce(true);
+  expect(await client.nodeAction?.("storage")).toBe(true);
+  expect(invoke).toHaveBeenLastCalledWith(startNodeChannel, "storage");
+  expect(await client.nodeAction?.("storage")).toBe(false);
+});
+
+test("private operations require a fresh matching button and drop unrecognized signer data", async () => {
+  const agent = "1".repeat(64);
+  const owner = "2".repeat(64);
+  class Button {
+    constructor(readonly action: string, readonly id: string | null) {}
+    getAttribute(key: string) {
+      return key === "data-bunker-private" ? this.action : key === "data-bunker-agent" ? this.id : null;
+    }
+  }
+  const addEventListener = vi.fn();
+  vi.stubGlobal("window", { addEventListener });
+  vi.stubGlobal("HTMLButtonElement", Button);
+  await load();
+  const bridge: DesktopBridge = expose.mock.calls[0]?.[1];
+  const call = bridge.privateAction;
+  if (!call) throw new Error("Missing private bridge");
+  const click = (action: string, id: string | null, isTrusted = true) =>
+    addEventListener.mock.calls[0]?.[1]({ button: 0, isTrusted, composedPath: () => [new Button(action, id)] });
+  const request = { action: "secret-list", owner, agent } as const;
+  for (const mark of [new Button("secret-remove", agent), new Button("secret-list", null), new Button("secret-list", owner)]) {
+    click(mark.action, mark.id);
+    expect(await call(request)).toEqual({ ok: false, error: "denied" });
+  }
+  click(request.action, agent, false);
+  expect(await call(request)).toEqual({ ok: false, error: "denied" });
+  expect(invoke).not.toHaveBeenCalled();
+  click(request.action, agent);
+  invoke.mockResolvedValueOnce({ ok: true, report: { secrets: [{ name: "test", active: false, value: "invalid" }] } });
+  expect(await call(request)).toEqual({ ok: false, error: "failed" });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith(privateChannel, request);
+  expect(await call(request)).toEqual({ ok: false, error: "denied" });
+  click("kit-check", null);
+  const result = { ok: true, report: { kit: "check", owner } };
+  invoke.mockResolvedValueOnce(result);
+  expect(await call({ action: "kit-check" })).toEqual(result);
 });
 
 test("The agent list admits only bounded public records that agree with their clones", async () => {

@@ -60,7 +60,8 @@ const (
 // fleetPlace is kept beside a fleet whose clones do not all run on this
 // computer. It is written once.
 type fleetPlace struct {
-	Version int `json:"version"`
+	Version int  `json:"version"`
+	Paid    bool `json:"paid,omitempty"`
 	// On the deploying computer, which runs none of the clones: the node
 	// of each one.
 	Nodes []placedNode `json:"nodes,omitempty"`
@@ -146,6 +147,7 @@ type askMessage struct {
 	Until    int64    `cbor:"7,keyasint"`
 	Reader   [32]byte `cbor:"8,keyasint"`
 	Observer [32]byte `cbor:"9,keyasint"`
+	Paid     bool     `cbor:"10,keyasint,omitempty"`
 }
 
 // offerMessage names the key and the address of each clone asked for, in
@@ -176,9 +178,10 @@ type pieceMessage struct {
 }
 
 type signedMessage struct {
-	Agent   [32]byte `cbor:"1,keyasint"`
-	Release [32]byte `cbor:"2,keyasint"`
-	Signed  []byte   `cbor:"3,keyasint"`
+	Agent   [32]byte  `cbor:"1,keyasint"`
+	Release [32]byte  `cbor:"2,keyasint"`
+	Signed  []byte    `cbor:"3,keyasint"`
+	Term    *paidTerm `cbor:"4,keyasint,omitempty"`
 }
 
 type agentMessage struct {

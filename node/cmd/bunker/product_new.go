@@ -178,7 +178,12 @@ func newCommand(p *product) *cobra.Command {
 			l := p.look(w)
 			fmt.Fprintf(w, "%s\n\n", l.bold("Made "+args[0]+", a small agent in "+strings.Split(label, ",")[0]+"."))
 			fmt.Fprintf(w, "  %s%s\n  %s%s\n\n", pad(file, 14), l.soft("the agent. It answers in capital letters"), pad(projectFile, 14), l.soft("its name and the test it must pass"))
-			fmt.Fprintln(w, l.soft("Next: ")+l.command("bunker deploy "+shellPath(dir, args[0])))
+			next := "bunker deploy " + shellPath(dir, args[0])
+			if runtime.GOOS == "linux" {
+				fmt.Fprintln(w, "Build the project with a trusted isolated builder. Linux checks a finished build against this project.")
+				next += " --build BUILD_DIR --sha256 COMPONENT_SHA256 --receipt-sha256 RECEIPT_SHA256 --plan"
+			}
+			fmt.Fprintln(w, l.soft("Next: ")+l.command(next))
 			return nil
 		}}
 	cmd.Flags().StringVar(&lang, "lang", "", languageNames())

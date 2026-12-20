@@ -29,6 +29,8 @@ func TestWorkflowWire(t *testing.T) {
 		size                 int
 	}{
 		{"submit", "email-send", "pending_approval", MaxWorkflowPacket},
+		{"schedule", "model-complete", "queued", MaxWorkflowPacket},
+		{"cancel", "model-complete", "cancelled", 0},
 		{"approve", "email-send", "queued", MaxWorkflowApproval},
 		{"dispatch", "repository-read", "uncertain", 0},
 		{"status", "model-complete", "completed", 0},
@@ -78,6 +80,8 @@ func TestWorkflowMalformed(t *testing.T) {
 		func(q *v1.WorkflowRequest) { q.Header.Proof = nil },
 		func(q *v1.WorkflowRequest) { q.Packet = nil },
 		func(q *v1.WorkflowRequest) { q.Action = "approve"; q.Packet = nil },
+		func(q *v1.WorkflowRequest) { q.Action = "schedule"; q.Packet = nil },
+		func(q *v1.WorkflowRequest) { q.Action = "cancel" },
 		func(q *v1.WorkflowRequest) { q.Action = "reconcile"; q.Packet = nil },
 	} {
 		q, r := workflowPair()

@@ -58,6 +58,7 @@ type wasmReplica struct {
 	cache                *artifacts.Store
 	runner               *runtime.LocalRunner
 	dir                  string
+	paidDir              string
 	granted              wasmapp.Release
 	pin                  release.Pin
 	approval, seed, data []byte
@@ -143,6 +144,16 @@ func (o *wasmOptions) prepare(life, ctx context.Context, dir string, id *peer.Id
 	w := &wasmReplica{id: id, db: db, dir: dir, capacity: capacity, index: index, granted: r, pin: pin, approval: raw,
 		activation: sha256.Sum256(activation), invited: cfg.Invited, origin: origin, budget: time.Unix(r.Expires, 0).Sub(now),
 		runner: runner, endpoint: cfg.Listen[0]}
+	if o.managed {
+		folder := filepath.Dir(o.approval)
+		placement, err := readPlacement(folder)
+		if err != nil {
+			return nil, errWasmProfile
+		}
+		if placement != nil && placement.Paid {
+			w.paidDir = folder
+		}
+	}
 	if o.seed != "" {
 		w.seed, err = vmimage.ReadPinned(ctx, o.seed, r.Component, int64(r.Size))
 		if err != nil || r.CheckContent(w.seed) != nil {
@@ -213,13 +224,19 @@ func (w *wasmReplica) canary(ctx context.Context, b []byte) error {
 // service, including chunk reads, refuses traffic. A cached restart never
 // needs the original seed or a web backend.
 func (w *wasmReplica) Stage(ctx context.Context, h *p2p.Host) error {
+	return w.stageWithMonitor(ctx, h, func(active context.Context) <-chan struct{} {
+		return monitor.Start(active, w.dir, w.capacity, slog.New(slog.DiscardHandler))
+	})
+}
+
+func (w *wasmReplica) stageWithMonitor(ctx context.Context, h *p2p.Host, watch func(context.Context) <-chan struct{}) error {
 	r := w.granted
 	contact := h.Contact()
 	if !bytes.Equal(contact.PublicKey, w.id.Public()) || !slices.Equal(contact.Addrs, []string{w.endpoint}) {
 		return errWasmProfile
 	}
 	active, stop := context.WithCancel(ctx)
-	done := monitor.Start(active, w.dir, w.capacity, slog.New(slog.DiscardHandler))
+	done := watch(active)
 	defer func() { stop(); <-done }()
 	// One signed hash covers a piece. A piece arrives as transfer chunks
 	// from a single member and counts only when the whole piece matches.
@@ -369,7 +386,15 @@ func (w *wasmReplica) WasmQuery(ctx context.Context, requester []byte, q p2p.Was
 		why = "traffic"
 		return nil, p2p.ErrBusy
 	}
-	call, cancel := context.WithDeadline(ctx, time.Unix(r.Expires, 0))
+	end := r.Expires
+	if w.paidDir != "" {
+		term, err := readPaidTerm(w.paidDir, w.pin.Digest, w.activation, r.Expires)
+		if err != nil || term.Until <= time.Now().Unix() {
+			return nil, p2p.ErrDenied
+		}
+		end = term.Until
+	}
+	call, cancel := context.WithDeadline(ctx, time.Unix(end, 0))
 	defer cancel()
 	memory, limit := r.Limits()
 	reply, err := w.runner.RunWithin(call, w.capacity, memory, limit, w.data, r.Component, q.Route, q.Input)
@@ -385,6 +410,13 @@ func (w *wasmReplica) WasmQuery(ctx context.Context, requester []byte, q p2p.Was
 		if !w.chargeChunk(call) {
 			why = "traffic"
 			return nil, p2p.ErrBusy
+		}
+	}
+	if w.paidDir != "" {
+		term, err := readPaidTerm(w.paidDir, w.pin.Digest, w.activation, r.Expires)
+		if err != nil || term.Until <= time.Now().Unix() || !w.valid(call) {
+			why = "expired"
+			return nil, p2p.ErrDenied
 		}
 	}
 	why = "ok"

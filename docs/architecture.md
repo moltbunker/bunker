@@ -13,6 +13,7 @@ The diagrams show requests, data and control flow. Dotted links mark optional or
 | Run a guest or request a tool | [5. Execution and effects](#execution-and-effects) |
 | Compile and deploy from a coding agent | [Harness integration](#direct-deployment-from-agent-harnesses) · [Language support](#guest-languages) · [Agents on a Mac](#agents-on-a-mac) |
 | Turn source into an approved application | [6. Build and release](#build-and-release) |
+| Pay for a three-slot agent in a local lab | [Local EVM settlement](#local-evm-settlement) · [Wallet walkthrough](wallet.md#pay-for-a-deployment-on-a-local-evm) |
 | Protect state and recover | [7. Private state and recovery](#private-state-and-recovery) |
 | Search a public paper index | [Local browser reader](interfaces.md#local-public-browser-reader) |
 | Locate an implementation | [Component ownership](#component-ownership) |
@@ -96,6 +97,54 @@ flowchart TB
 - **Provider health.** Reserve capacity before work and leave headroom for the controller. Pause new admissions under unsafe conditions, including battery power by default. Check wake, clock freshness and cancellation. Reclaim a slot only after supervision establishes a safe exit.
 - **Lifecycle.** Distinguish reservations from running jobs. An explicit stop drains jobs. After restart inspect durable state and signed leases before resuming work. Preserve user data through upgrades, rollback and uninstall. Never test a newer schema on the user's existing profile.
 - **Evidence.** Reconnect to the same daemon after quitting the desktop to check process independence. That check does not cover physical sleep, logout or power loss.
+
+### Mac private operations
+
+The [desktop](../apps/desktop/README.md#keys-and-stored-agents) accepts a narrowly typed action from the active application frame. File and vault selection stay in the native process. The managed launcher can opt into a private storage configuration for one boot. Draining and stopping each require separate confirmation.
+
+For kit, credential, storage and built-in wallet actions, the main process verifies the packaged CLI digest and opens a foreground Terminal session. A one-use challenge binds it to a private Unix socket. The command file contains neither the operation nor the selected paths. The CLI invokes the independent authority and returns bounded metadata. Payment signatures go directly to the purchase controller. The renderer never receives credential bytes, recovery words or signing material. Changing the active profile, boot or document invalidates an outstanding review.
+
+Public agent queries use the authenticated control connection and a separate native confirmation. The request names the agent, release and route. The reply must match the request and a current clone or its spare.
+
+## Local EVM settlement
+
+The [Linux CLI](linux.md) verifies the bundled daemon and independent signer against build-time pins. The installer checks the four binaries together and switches the active version in one rename. A CLI-managed daemon holds a profile lease. A separately managed provider runs under [systemd delegation](development.md#let-a-linux-node-isolate-agents). The launch probe exercises the worker prerequisites in the service's own control group. The [operator monitor](monitor.md) samples the local daemon without invoking the agent.
+
+An owner daemon started with `--local-evm` can attach a BUNKER order to one signed agent release on three hosting nodes. The [settlement service](../node/internal/settlement) serializes payments and journals each call before submission. The [chain client](../node/internal/chain/base) accepts only a pinned Anvil deployment on loopback, chain ID `31337`. Ordinary profiles and the separate SIM wallet have no connection to that chain.
+
+```mermaid
+sequenceDiagram
+    participant S as Test payer signer
+    participant C as CLI or Electron main
+    participant D as Owner daemon
+    participant E as Anvil escrow
+    C->>D: Request challenge
+    D-->>C: Profile, payer and fresh challenge
+    C->>S: Review pairing decision
+    S-->>C: Personal signature
+    C->>D: Pair the payer
+    C->>D: Prepare one agent operation
+    D->>E: Read order, contract nonces and sponsor gas
+    D-->>C: Exact decision and digests
+    C->>S: Review action, amount and deadline
+    S-->>C: Authorization and permit when charging
+    C->>D: Queue signed decision
+    C->>D: Submit the reviewed action
+    D->>D: Recheck terms and persist sender nonce
+    D->>E: Simulate and relay through sponsor
+    E-->>D: Mined receipt and contract events
+    D-->>C: Verified order state
+```
+
+**Who approves what.** Pairing proves control of a disposable payer. In sponsored mode each operation also requires a typed escrow signature. A reserve or extension includes an exact token permit, consumed with the charge in one transaction. The sponsor pays native gas. In direct mode the unlocked payer submits an approval and then funds the order. The independent release owner still approves the agent and its activation evidence in either mode.
+
+**Desktop consent.** The [Mac Wallet flow](wallet.md#pair-a-browser-wallet-in-the-mac-app) requires an explicitly selected sponsored profile and `--desktop-lifecycle`. Electron main reads balances and orders with its read-only credential. It uses a separate lifecycle credential for purchases. The renderer can request an action by name. Main verifies the selected build, binds the request to a daemon generation and shows the quote in a native dialog. A one-use loopback page asks the browser wallet to sign. The daemon checks the returned signatures before the sponsor submits the operation. The renderer never receives the signatures or the browser link.
+
+**What survives.** The private profile retains the order, transaction identity and any pending call. In-memory pairing and queued decisions end at disconnect or restart. The daemon checks the canonical block, transaction and events before treating a payment as settled. A status read can reconcile a lost reply. The order moves from `missing` to `funded`, then `active` at activation, and finally `refunded` when closed. A funded order can also close before activation.
+
+**Paid placement.** The owner daemon derives a local deadline from the remaining on-chain hours. It sends this bound with the owner's signed activation on authenticated placement channels. Each host, including the spare, saves the deadline before accepting service. Only additional paid hours can extend it, up to the signed expiry. A successful extension acknowledgement covers all assigned hosts. If delivery fails after the transaction, check escrow and leave the owner connected for retries. See [paid deployment recovery](wallet.md#check-status-and-recover).
+
+**Trust boundary.** The local fixture controls Anvil, the clock and the probe schedule. Each [checker](wallet.md#check-a-service-hour) holds its own vote key, verifies provider replies and signs the corresponding slot and hour. The gas relay submits those signatures. The wallet signer independently reconstructs the contract messages. For existing orders, the contract action selects the order by ID, and the daemon checks the matching release and provider context. Verify the decision against the trusted fixture before signing. Keep the RPC port private and use only disposable keys and tokens. This exercise cannot establish live Base finality or independent provider performance.
 
 ## Peer network
 
@@ -387,7 +436,26 @@ The [builder notes](../runtime/builder/README.md) distinguish real VM refusal te
 
 **Release boundary.** Bind the owner decision to exact content, interface, schema, provenance, network, destinations, permissions, resource limits and expiry. Reject a changed digest, a new capability or a higher budget without new authority. Only complete, verified bytes may become active. Check signed ancestry before updates, canary reads and rollback.
 
+## Static websites
+
+The [website packer](sites.md) runs offline on the CLI side. It inserts a canonical file index and the public assets into the passive data segment of a fixed, import-free WASM component. The executable and WIT adapter come from a pinned template. No site code runs during assembly. The daemon checks the reader, receipt and file digests again before creating the normal release. That release signs the component, artifact pieces, receipt, public route, probe and expected manifest digest.
+
+The owner authorizes activation after the three readiness proofs. A local HTTP listener verifies the active release through the authenticated control connection, checks the manifest against its signed digest and requests file ranges from the clones. Each 128 KiB chunk is verified before use. The reader needs neither the build folder nor the source tree.
+
+The [address format](../node/internal/site/name.go) binds the owner and agent identities independently of the current placement. The name stays the same during failover. To read a deployment, use the local listener started by `bunker site serve`.
+
 ## Private state and recovery
+
+The [owner storage service](storage.md) runs independently of agent placement. The local daemon signs each revision and encrypts the name index and content before sending them to three dedicated voters. A current majority is required for catalog reads and writes. The owner can transfer the writer to another enrolled device. [Connector secrets](secrets.md) stay outside that replication path.
+
+The storage leader accepts a chunk only while its upload is still pending.
+Every voter compares the catalog and chunk in one Raft operation. The same
+check fences cleanup after a leadership change, so a delayed request
+cannot recreate a retired chunk or delete a replacement. For a new
+catalog, the voters also check that no write overtook the count of active
+catalogs. [Update all voters together](storage.md) before resuming writes.
+
+The following diagram describes the separate private workflow and its recovery design.
 
 Serving replicas, retained bytes and authorized writers have separate counts. The public paper index is stateless. The private workflow has one trusted writer and a separate encrypted journal. Rented providers never become writers by majority vote.
 

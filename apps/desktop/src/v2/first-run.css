@@ -12,6 +12,7 @@
 
 .v2.screen[data-screen="welcome"] > .dusk { flex: 1; min-height: 0; overflow: auto }
 .v2.screen[data-screen="welcome"] .floor > .note { margin-top: 10px }
+.v2.screen[data-screen="welcome"] .floor .row { flex-wrap: wrap }
 /* The raccoon shrinks with the window so that it never covers the words above it. */
 .v2.screen[data-screen="welcome"] .say .molt { width: clamp(0px, (100dvh - 510px) * 1.4, 350px) }
 
@@ -19,6 +20,14 @@
 .v2.screen .first.recovery .note[data-not-yet] { margin-bottom: 18px }
 .v2.screen .first.recovery .row { flex-wrap: wrap }
 .v2.screen .first.recovery .term { margin-top: 10px; user-select: text }
+.v2.screen .first-cols > div { min-width: 0 }
+.v2.screen .owner-result:not(:empty) { margin-top: 16px; overflow-wrap: anywhere }
+.v2.screen .owner-result .st { white-space: normal }
+.v2.screen .public-pin { display: block; overflow-wrap: anywhere; user-select: text; margin-block: 6px }
+.v2.screen .kit-discover :is(.row, p, details) { margin-top: 12px }
+.v2.screen .kit-discover summary { cursor: pointer }
+.v2.screen .kit-discover ul { max-height: 28vh; overflow-y: auto; padding: 0; list-style: none }
+.v2.screen .kit-discover li { margin-block: 10px }
 
 @media (max-width: 959px) {
   .v2.screen .first.recovery { padding: 60px 40px 32px }

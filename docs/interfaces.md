@@ -8,7 +8,11 @@ These contracts describe the proposed implementation. Method names are illustrat
 
 | Caller → receiver | Channel | Permitted operation | Reject |
 |---|---|---|---|
-| Renderer → preload → Electron main | Named `contextBridge` methods | Read status, preview a public plan, query an explicitly enabled local paper index and request a [user-selected console file](../apps/desktop/README.md#developer-console) by kind only. Lifecycle controls are native menu actions only. The one exception is `startNode()`: after a fresh trusted click on the Start daemon button it asks main to show the native start dialog, with no arguments, and the owner still decides there | Generic IPC, unexpected sender or origin, invalid arguments, secrets in return values |
+| Owner CLI → owner daemon | Authenticated local `PrivateStorage` RPC | [Manage encrypted values and files](storage.md), execute one pinned component or use a scoped [connector grant](secrets.md) | Other roles, mismatched owner or agent certificate, stale writes and non-private paths |
+| Owner daemon → storage group | TLS 1.3 with mutual authentication | Signed catalog and encrypted blocks through `POST /v1/catalog`, local voter health through `GET /v1/health` | Unenrolled clients, stale writer, missing quorum or invalid revision |
+| Renderer → preload → Electron main | Named `contextBridge` methods | Read status, preview a public plan, query an explicitly enabled local paper index and request a [user-selected console file](../apps/desktop/README.md#developer-console) by kind only. Node drain and stop use native controls. After a trusted click, `startNode()` takes no arguments and asks main for a native confirmation | Generic IPC, unexpected sender or origin, invalid arguments, secrets in return values |
+| Wallet → Electron main | [Purchase bridge](../apps/desktop/src/purchase-bridge.ts) | Read the local wallet or request one sponsored [purchase action](#local-evm-payments) after a matching trusted click | Renderer-supplied amounts, signatures, paths or addresses, lost profile or generation, concurrent purchases |
+| Browser wallet → Electron main | [Short-lived loopback listener](../apps/desktop/src/browser-wallet.ts) | Review one decision and return its signatures or cancel | Wrong origin, wrong capability, expired or reused review, unexpected signature length |
 | Main or CLI → Go daemon | Versioned gRPC on a user-private Unix socket | Authenticated operations allowed by the caller's grant | Wrong profile, unpaired process, unsupported major version or excessive frame |
 | Coding harness → local adapter → node | [Harness contract](#agent-harness-contract) through typed CLI or local MCP | Submit approved inputs, observe work and request scoped deployment | Caller-selected executables, raw signing, unapproved paths, different content under a reused operation ID or privilege escalation |
 | Local browser → daemon | [Temporary loopback reader](#local-public-browser-reader) with a per-session capability | Search one public paper index or fetch a document | Other origins, mismatched session, expired schedule or a different release |
@@ -38,6 +42,11 @@ The [control schema](../protocol/protobuf/bunker/control/v1/control.proto) keeps
 | CLI or desktop lifecycle | BuildProject, BuildAgent, InspectBuild, TestBuild | A fixed recipe, exact inputs, new build destination and component digests. A completed project build can be reused after inspection. An incomplete one-shot directory stays spent. |
 | CLI or desktop lifecycle | OpenOwner, ApproveAgentRelease, ApproveAgentActivation | The selected vault and exact pending decision. A separate authority handles secrets. Clients get a public identity or checked agent snapshot. |
 | CLI | PrepareWasmRelease | Exact component, build receipt, public test input, ordered providers, optional spares and release terms. The result is unsigned. |
+| CLI | PrepareAgent, EnrollAgent, ProveAgent, ActivateAgent | [Separate public approvals](external-agent.md) for a pinned build and for activation after the clone proofs. |
+| CLI or desktop | GetWallet | Read the [simulator](wallet.md) snapshot from a dedicated profile. The ordinary node has no simulation account. |
+| CLI, desktop or lifecycle | LocalPayment | The desktop role reads the [test BUNKER](wallet.md#pay-for-a-deployment-on-a-local-evm) balance and order status. The CLI and an explicitly enabled lifecycle role can manage pairing and payments. The lifecycle role requires sponsorship. Activation also requires the signed agent approval. |
+| CLI | QuotePayment, RequestPayment, CancelPayment | Order, profile, expiry, available SIM and [signed offer with total limit](sim-offers.md) when configured. |
+| CLI | SubmitSimulatedPayment, SettleSimulatedPayment, ReorganizeSimulatedPayment, ReconcileSimulatedPayment, RefundSimulatedPayment | Simulated transfer, receipt, checkpoint and refund bounds. The simulator grants no execution authority. |
 | CLI | ReadWasm | One prepare or query in a dedicated reader session. The daemon locks the selected, stopped profile and checks signed approvals and peer replies. |
 | CLI | RecoveryKit | Current daemon generation, authenticated foreground terminal and selected owner file. The authority reads and writes the terminal directly. |
 | CLI | GetDiagnostics, GetReportPage | Bounded host checks and filtered records. Pages belong to one caller, request, snapshot and boot. The CLI writes the chosen export file. |
@@ -55,18 +64,46 @@ The desktop and CLI can reattach to builds and deployments on the same profile. 
 | Public questions and reader sessions | QueryPublic, ServePublicReader | The daemon owns the browser loopback listener. The CLI holds the stream. Cancellation, cutoff or shutdown closes the listener. |
 | Fleet and clone controls | ListAgents, WatchAgents, PrepareAgent, EnrollAgent, ProveAgent, ActivateAgent, ChangeAgent, QueryAgent | Role and current release determine allowed changes. The read-only desktop role can list and watch. Version selection is internal to the scheduler. PlanAgentData is a separate control API for data plans. |
 | Deployment terms and build recovery | GetDeploymentTerms, GetBuildStatus | CLI and authorized desktop lifecycle calls can inspect a build. A prepared release retains the original memory and expiration. |
+| Website addresses | PrepareAgent, ListAgents | The optional `site_url` field identifies a website by its owner and agent IDs. Clients verify the address against both IDs. |
 | CLI and MCP coding tools | RunHarness | The daemon selects the actor's journal, checks the recipe, requests consent and reconciles each signed transition. Roles are derived from the local CLI credential. They share the same operating system account. |
 | CLI record checks | ValidateManifest, VerifyPlan, VerifyRelease, VerifyActivation | These work without internet access and require an authenticated local daemon. Select the running daemon with `--node PROFILE`. |
 | Paper builds | ReviewPaperBuild, ProposePaperBuild, VerifyPaperBuild, MeasureBuilder, ApplyPaperBuild | A proposal is tied to the caller, reviewed input and a temporary daemon-held author key. Restart requires fresh review. Checkpoint and qualification use a separately pinned daemon session on a stopped profile. |
 
+#### Local EVM payments
+
+The [LocalPayment endpoint](../node/internal/api/local_payment.go) uses the authenticated control socket of a running agent profile with `--local-evm`. Select it with `bunker wallet evm … --node PROFILE --json`. The [wallet walkthrough](wallet.md#pair-a-disposable-payer) covers direct and gas-sponsored test profiles.
+
+For the [Mac app](wallet.md#pair-a-browser-wallet-in-the-mac-app), start a sponsored owner with `--desktop-lifecycle` and select its profile explicitly. The renderer reads `localWallet()` and requests `localPurchase(action, ...args)`. Pair, disconnect and cancel take no further arguments. Deploy takes a name, public probe input and total hours. Resume and extend take the unique agent name and target total hours. Refund takes the name alone. Main resolves the release, reads the quote and requests native consent. It returns success or a bounded error code.
+
+On `prepare`, only the lifecycle role receives the structured signing documents over the control socket. Main checks them against the decision before opening the browser. The one-use page calls the injected wallet's `personal_sign` for pairing or `eth_signTypedData_v4` for each payment document. The daemon verifies the returned signatures. A browser acknowledgment alone does not confirm settlement.
+
+| Action | Request and effect |
+|---|---|
+| `balance`, `status` | The first reads the payer balance and allowance. The second requires an agent ID and release digest. Either may reconcile an already mined payment without submitting a transaction. |
+| `challenge`, `pair`, `disconnect` | A fresh challenge replaces the current session. A one-use personal signature pairs the pinned payer for 15 minutes on this boot. Disconnect clears local consent. |
+| `quote` | Price the target total hours across three slots. An extension quote charges only the additional hours. |
+| `prepare` | Supply `--for fund`, `activate`, `extend` or `refund` and the exact agent and release. Only fund and extend require `--hours` and `--max-wei`. Preparing a new decision replaces any queued one. |
+| `authorize` | Verify and queue the signature for that decision. Funding and extension require an additional permit signature. No transaction is submitted by this action. |
+| `fund`, `extend`, `refund` | Submit a matching operation. The sponsored path checks the queued decision, the current order and the exact sender nonce. Activation goes through `ActivateAgent` after the owner approves the clone evidence. |
+
+Agent IDs and release digests are 64 lowercase hex characters. Addresses and EVM hashes start with `0x`. Keep `*_wei` amounts as decimal strings. The response includes `sponsor` and `paired`. Only `challenge` and `prepare` return a signable `decision` and `digest`. A payment with a token charge also returns `permit_digest`. On `prepare`, `--json --typed-data` adds the structured signing objects for an external test wallet.
+
+The [Rust authority](../runtime/crypto/authority/src/wallet.rs) accepts `wallet-sign VAULT DECISION` at an interactive terminal. Only the resulting signatures pass through the CLI's anonymous pipe. The control messages carry the decoded 65-byte signature and, when needed, a separate 65-byte permit. The vault, passphrase and kit words stay with the signer.
+
 #### Resume a build or release
+
+The control socket reports `local_evm`, `price_per_slot_wei` and `sponsored` in deployment terms. Prices use canonical positive decimal strings in BUNKER base units per slot per hour. A preview never reserves funds. The authoritative quote accounts for previously purchased hours and the signed release deadline.
+
+For `scope=existing`, only the CLI may request `include_payload`. The daemon reconstructs the original public release and checks the SHA-256 digest before returning `release_payload`. Clients reject unsolicited bytes, payloads over 8 KiB and mismatched releases. Linux checks the original owner, program, limits, providers and fresh clone evidence before requesting each outstanding signature.
+
+Linux diagnostics include `delegation_known` and `delegated`. A missing measurement leaves readiness unconfirmed. The diagnostic reads the running service's controllers. The explicit `bunkerd sandbox --require-host` startup probe can enable them inside the delegated service.
 
 - Give `bunker wasm build` or `bunker wasm create` an optional `--operation-id`. For `bunker deploy`, use `--build-id`. Exact retries recheck the original output. Changing the request under the same ID fails. A repository retry stays on the commit selected by the first completed build. The build ID covers the build step only.
 - To check a local `deploy` build, run `bunker wasm resume DIRECTORY` with the original project folder. Its nested output has a different path. For `wasm build` and `wasm create`, use the original output folder. A folder lookup finds the latest matching request.
 - To select one build, use `bunker wasm resume --operation-id ID`. For GitHub builds, use the **Build ID** printed by `deploy`. Add `--wait` to follow that build for up to three minutes. A timeout or disconnect leaves an accepted build running. You can repeat the lookup.
 - In the desktop app, reopen the same project or build folder. The daemon checks the component and receipt before returning a completed result. Older build folders without an operation record still require daemon inspection. Checking a build grants no signature.
 - Use `bunker deploy FOLDER --plan` for a preview without signing. Use `bunker deploy FOLDER --prepare-only` to leave an unsigned release. Select **Review release** in the app or run `bunker resume AGENT_ID` with the full ID from `bunker ls --json`. Use `--vault` for a non-default owner file. An approved release must still produce three fresh proofs and receive a separate activation signature.
-- For a normal deployment the initial proposal defaults to 30 days and 512 MiB per clone. The legacy command defaults to one hour. The desktop and coding tools explicitly request a 15-minute trial. Changing clients never extends an existing release.
+- For a normal deployment the initial proposal defaults to 30 days and 512 MiB per clone. The legacy command defaults to one hour. Desktop trials and coding tools request 15 minutes. A [paid Wallet deployment](wallet.md#deploy-and-manage-paid-runtime) requests a signed lifetime of the initial purchase plus 24 hours, capped at 8,784 hours. Changing clients or extending payment leaves that deadline unchanged.
 
 The local history accepts up to 4,096 build requests per profile and reserves up to 64 MiB for their combined replies. Once either bound prevents admission the daemon refuses new builds. It never silently drops a consumed ID. The journal stores input commitments and public results. Private signing material stays with the independent authority.
 
@@ -97,7 +134,7 @@ The [local TypeScript SDK](../sdk/typescript/README.md) runs an operator-selecte
 
 The [CLI](../node/cmd/bunker/browse_public.go) opens an authenticated `ServePublicReader` stream bound to the release URI, activation digest and daemon generation. The daemon checks the enrolled reader and signed schedule cutoff, then starts the [loopback adapter](../node/internal/gateway/local.go). The CLI prints the session link and keeps the stream open. The daemon checks authorization, discovery and the signed lease on each read. Closing the stream stops the listener.
 
-Bind IPv4 loopback on a system-assigned port with a random `.localhost` name per session. The browser receives a separate 24-byte random public-read capability in the initial URL fragment. Clear the fragment from history and keep the capability in page memory. The initial link is sensitive. Other local software with access to the terminal or browser can reuse it during its lifetime.
+The listener binds IPv4 loopback on a system-assigned port with a random `.localhost` name by default. The [offline Tor check](tor.md) uses a disposable onion origin on the same loopback transport. The browser receives a separate 24-byte random public-read capability in the initial URL fragment. Clear the fragment from history and keep the capability in page memory. The initial link is sensitive. Other local software with access to the terminal or browser can reuse it during its lifetime.
 
 Only three bundled static files and two public POST routes are served. Require an exact host, same-origin fetch metadata, matching origin and session header. Deny forwarded requests, cookies, browser credentials, frame embedding and cross-origin reads. Bound input to 4,096 UTF-8 bytes, 16 connections, two simultaneous reads and four requests per second with a burst of 16. The UI resolves at most eight IDs per search. A session closes after 15 minutes or at the earlier schedule cutoff. Management, pairing and signing are absent. The [operator instructions](development.md#search-from-a-browser) cover startup and shutdown.
 

@@ -66,6 +66,7 @@ The [CLI](../node/cmd/bunker/) and [daemon](../node/cmd/bunkerd/) use the follow
 
 | Packages | Responsibility |
 |---|---|
+| `agentstore`, `storageauth`, `replicastore`, `secretstore` | Verify [storage grants](../protocol/agent-data.md), encrypt [agent state](storage.md), replicate ciphertext with Raft and bbolt, and authorize [device-local connector credentials](secrets.md) |
 | `api`, `rpc` | Authenticate local callers, validate request size, fan out bounded status streams and support reconnect |
 | `identity`, `policy` | Verify principals, signatures, grants, revocation and budgets. Request signing through a distinct authority boundary |
 | `workflow` | Verify [signed local calls](../protocol/workflow.md), resolve pinned recipients and coordinate encrypted journal updates through `storage` and `policy` |

@@ -64,9 +64,10 @@ const packet = (max: number) =>
   z.instanceof(Uint8Array).refine((value) => value.byteLength > 0 && value.byteLength <= max);
 export const workflowRequest = z.discriminatedUnion("action", [
   z.strictObject({ ...workflowTarget, action: z.literal("submit"), packet: packet(32768) }),
+  z.strictObject({ ...workflowTarget, action: z.literal("schedule"), packet: packet(32768) }),
   z.strictObject({ ...workflowTarget, action: z.literal("approve"), packet: packet(4096) }),
   z.strictObject({ ...workflowTarget, action: z.literal("reconcile"), packet: packet(32768) }),
-  z.strictObject({ ...workflowTarget, action: z.enum(["dispatch", "status"]) }),
+  z.strictObject({ ...workflowTarget, action: z.enum(["dispatch", "status", "cancel"]) }),
 ]);
 
 const workflowFields = {
@@ -82,7 +83,7 @@ export const workflowStatus = z.discriminatedUnion("phase", [
   }),
   z.strictObject({
     ...workflowFields,
-    phase: z.enum(["queued", "uncertain"]),
+    phase: z.enum(["queued", "uncertain", "cancelled"]),
     reply: z.literal(""),
   }),
   z.strictObject({

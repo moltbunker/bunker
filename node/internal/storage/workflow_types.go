@@ -18,7 +18,8 @@ var (
 // possible to submit the same ID again after restart or policy rotation.
 const workflowSlots = 256
 
-// Indices 1..4 are persisted in migration 22.
+// Indices 1..4 are persisted in migration 22. Terminal slot 4 after a
+// dispatch claim holds a receipt. Without that claim it seals cancellation.
 var workflowPhases = [...]string{"", "pending_approval", "queued", "uncertain", "completed"}
 
 type WorkflowJournal struct {

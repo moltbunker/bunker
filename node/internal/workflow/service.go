@@ -114,11 +114,11 @@ func (s *Service) Do(ctx context.Context, action string, id [32]byte, packet []b
 		return Status{}, err
 	}
 	switch action {
-	case "submit", "approve", "reconcile":
+	case "submit", "schedule", "approve", "reconcile":
 		if len(packet) == 0 || (action == "approve" && len(packet) > 4096) {
 			return Status{}, ErrDenied
 		}
-	case "dispatch", "status":
+	case "dispatch", "status", "cancel":
 		if len(packet) != 0 {
 			return Status{}, ErrDenied
 		}
@@ -132,16 +132,24 @@ func (s *Service) Do(ctx context.Context, action string, id [32]byte, packet []b
 		return Status{}, ErrLimit
 	}
 	packet = bytes.Clone(packet)
-	if action == "submit" {
+	if action == "submit" || action == "schedule" {
 		op, err := s.inspect(ctx, id, packet)
 		if err != nil {
 			return Status{}, err
+		}
+		if (action == "schedule") != (op.call.NotBefore != 0) {
+			return Status{}, ErrDenied
 		}
 		initial := storage.WorkflowEntry{Phase: Queued, Request: packet}
 		if op.call.Binding == Email {
 			initial.Phase = Pending
 		}
-		if err = s.change(ctx, op, policy.Admission, "", initial); err != nil && !errors.Is(err, ErrConflict) {
+		if action == "schedule" {
+			err = s.schedule(ctx, op, initial)
+		} else {
+			err = s.change(ctx, op, policy.Admission, "", initial)
+		}
+		if err != nil && !errors.Is(err, ErrConflict) {
 			return Status{}, err
 		}
 	}
@@ -149,12 +157,29 @@ func (s *Service) Do(ctx context.Context, action string, id [32]byte, packet []b
 	if err != nil {
 		return Status{}, mapError(err)
 	}
-	if action == "submit" && !bytes.Equal(entry.Request, packet) {
+	if (action == "submit" || action == "schedule") && !bytes.Equal(entry.Request, packet) {
 		return Status{}, ErrConflict
 	}
 	op, err := s.inspect(ctx, id, entry.Request)
 	if err != nil {
 		return Status{}, err
+	}
+	if entry.Phase == Cancelled {
+		if op.call.NotBefore == 0 || action == "approve" || action == "reconcile" {
+			return Status{}, ErrDenied
+		}
+		return Status{Binding: op.call.Binding, Phase: Cancelled}, nil
+	}
+	if action == "cancel" {
+		if op.call.NotBefore == 0 || (entry.Phase != Pending && entry.Phase != Queued) {
+			return Status{}, ErrConflict
+		}
+		from := entry.Phase
+		entry.Phase = Cancelled
+		if err := s.change(ctx, op, policy.Admission, from, entry); err != nil {
+			return Status{}, err
+		}
+		return Status{Binding: op.call.Binding, Phase: Cancelled}, nil
 	}
 	if action == "approve" {
 		if op.call.Binding != Email || !s.approved(entry.Request, packet) {
@@ -164,6 +189,9 @@ func (s *Service) Do(ctx context.Context, action string, id [32]byte, packet []b
 			entry.Phase, entry.Approval = Queued, packet
 			if err = s.change(ctx, op, policy.Admission, Pending, entry); err != nil {
 				return Status{}, err
+			}
+			if op.call.NotBefore != 0 {
+				s.notifyTimer()
 			}
 		} else if !bytes.Equal(entry.Approval, packet) {
 			return Status{}, ErrConflict
@@ -197,7 +225,7 @@ func (s *Service) Do(ctx context.Context, action string, id [32]byte, packet []b
 		}
 		return s.complete(ctx, op, entry, wire, packet)
 	}
-	if action != "dispatch" || entry.Phase != Queued {
+	if action != "dispatch" || entry.Phase != Queued || op.call.NotBefore > s.clock.Now().Unix() {
 		return status, nil
 	}
 	return s.send(ctx, op, entry, wire)
@@ -266,7 +294,7 @@ func (s *Service) send(parent context.Context, op operation, entry storage.Workf
 	}
 	uncertain := Status{Binding: q.Binding, Phase: Uncertain}
 	r.Phase = policy.Dispatch
-	if s.policy.CheckRecords(ctx, r, [][]byte{op.binding.grant}) != nil || ctx.Err() != nil {
+	if s.policy.CheckRecords(ctx, r, [][]byte{op.binding.grant}) != nil || ctx.Err() != nil || q.NotBefore > s.clock.Now().Unix() {
 		return uncertain, nil
 	}
 	receipt, err := exchange(conn, wire)

@@ -146,6 +146,8 @@ type endpoint struct {
 // call over a private Unix socket, with the enrolled certificate and grant.
 func (f *fixture) serve(t *testing.T, name, reply string, lose bool) *endpoint {
 	t.Helper()
+	spent := filepath.Join(f.dir, "recipient-"+name)
+	check(t, os.Mkdir(spent, 0700))
 	path := filepath.Join(f.dir, name+".sock")
 	listener, err := net.Listen("unix", path)
 	check(t, err)
@@ -179,7 +181,7 @@ func (f *fixture) serve(t *testing.T, name, reply string, lose bool) *endpoint {
 				if _, err = io.ReadFull(pipe, raw); err != nil {
 					return
 				}
-				call, err := VerifyDelivery(t.Context(), f.enroll, name, raw, wallClock{})
+				call, err := RedeemDelivery(t.Context(), f.enroll, name, raw, wallClock{}, spent)
 				if err != nil || (name == Repository && call.Input != "HEAD") || (name != Repository && call.Input != privateMarker) {
 					t.Error("recipient denied request")
 					return
@@ -272,9 +274,12 @@ func TestWorkflowLocalControl(t *testing.T) {
 	// never put on a process command line or sent to a hosted service.
 	next := f.call(t, 0, 33)
 	awaiting := f.call(t, 1, 34)
+	scheduled := f.call(t, 0, 35)
+	scheduled.Version, scheduled.NotBefore = 2, time.Now().Add(2*time.Minute).Unix()
 	example, err := json.Marshal(map[string]string{"generation": n.generation,
 		"operation": hex.EncodeToString(next.Operation[:]), "request": hex.EncodeToString(f.signed(t, next)),
 		"pending": hex.EncodeToString(awaiting.Operation[:]), "message": hex.EncodeToString(f.signed(t, awaiting)),
+		"timer": hex.EncodeToString(scheduled.Operation[:]), "schedule": hex.EncodeToString(f.signed(t, scheduled)),
 		"mail": hex.EncodeToString(mail.Operation[:]), "receipt": hex.EncodeToString(receipt)})
 	check(t, err)
 	check(t, os.WriteFile(filepath.Join(f.dir, "synthetic.json"), example, 0600))
@@ -289,8 +294,83 @@ func TestWorkflowLocalControl(t *testing.T) {
 	}
 	n.want(t, "reconcile", mail, receipt, Completed, "sent")
 	n.want(t, "status", awaiting, nil, Pending, "")
+	n.want(t, "status", scheduled, nil, Cancelled, "")
 	if email.calls.Load() != 1 || repository.calls.Load() != 1 {
 		t.Fatal("SDK repeated an effect")
 	}
 	n.exit(t, false)
+}
+
+func TestWorkflowScheduledRestart(t *testing.T) {
+	f := newFixture(t)
+	root, err := filepath.Abs("../../..")
+	check(t, err)
+	n := &liveNode{f: f, root: root}
+	n.start(t)
+	due := time.Now().Add(65 * time.Second).Unix()
+	model := f.call(t, 0, 41)
+	model.Version, model.NotBefore = 2, due
+	signed := f.signed(t, model)
+	n.want(t, "submit", model, signed, "denied", "")
+	n.want(t, "schedule", model, signed, Queued, "")
+	n.want(t, "dispatch", model, nil, Queued, "")
+	blocked := model
+	blocked.Operation[0]++
+	n.want(t, "schedule", blocked, f.signed(t, blocked), Queued, "")
+	n.want(t, "cancel", blocked, nil, Cancelled, "")
+	mail := f.call(t, 1, 43)
+	mail.Version, mail.NotBefore = 2, due
+	message := f.signed(t, mail)
+	n.want(t, "schedule", mail, message, Pending, "")
+	n.want(t, "approve", mail, f.approve(t, message), Queued, "")
+	manual := f.call(t, 2, 44)
+	n.want(t, "schedule", manual, f.signed(t, manual), "denied", "")
+	n.want(t, "submit", manual, f.signed(t, manual), Queued, "")
+	n.want(t, "cancel", manual, nil, "denied", "")
+	n.exit(t, true)
+	select {
+	case <-time.After(time.Until(time.Unix(due, 0))):
+	case <-t.Context().Done():
+		t.Fatal("test stopped before the timer deadline")
+	}
+	repo := f.serve(t, Repository, "revision", false)
+	email := f.serve(t, Email, "sent", true)
+	n.start(t)
+	n.want(t, "cancel", blocked, nil, Cancelled, "")
+	n.want(t, "schedule", model, signed, Queued, "")
+	n.want(t, "status", model, nil, Queued, "")
+	var receipt []byte
+	select {
+	case receipt = <-email.receipts:
+	case <-time.After(5 * time.Second):
+		t.Fatal("overdue timer did not resume")
+	}
+	n.want(t, "cancel", mail, nil, "denied", "")
+	n.want(t, "status", mail, nil, Uncertain, "")
+	forged := bytes.Clone(receipt)
+	forged[len(forged)-1] ^= 1
+	n.want(t, "reconcile", mail, forged, "denied", "")
+	ai := f.serve(t, Model, "summary", false)
+	for deadline := time.Now().Add(8 * time.Second); ; time.Sleep(100 * time.Millisecond) {
+		got, err := n.cli(t.Context(), "status", model.Operation, nil)
+		check(t, err)
+		if got.Phase == Completed {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("queued timer did not find the returning connector")
+		}
+	}
+	n.want(t, "cancel", model, nil, "denied", "")
+	n.exit(t, false)
+	n.start(t)
+	n.want(t, "schedule", model, signed, Completed, "summary")
+	n.want(t, "status", blocked, nil, Cancelled, "")
+	n.want(t, "dispatch", mail, nil, Uncertain, "")
+	n.want(t, "reconcile", mail, receipt, Completed, "sent")
+	n.want(t, "status", manual, nil, Queued, "")
+	n.exit(t, false)
+	if ai.calls.Load() != 1 || email.calls.Load() != 1 || repo.calls.Load() != 0 {
+		t.Fatal("incorrect number of scheduled deliveries")
+	}
 }

@@ -1,7 +1,7 @@
 //! The recovery kit: twelve words that bring the owner's keys back on another
 //! computer. The words follow BIP39 (English list, 128 bits and four check
-//! bits, no extra passphrase). Each key comes from the BIP39 seed under its
-//! own label, so no key gives another.
+//! bits, no extra passphrase). Owner and data keys use independent labels.
+//! The local EVM account uses a separate BIP32 derivation path.
 
 use hmac::digest::{FixedOutput, Output};
 use hmac::{Hmac, Mac};
@@ -73,7 +73,7 @@ fn mac(key: &[u8]) -> Result<Hmac<Sha512>> {
 
 // BIP39: PBKDF2-HMAC-SHA512 of the words joined by single spaces, with the
 // salt "mnemonic", 2048 rounds and one 64-byte block.
-fn seed(entropy: &[u8; 16]) -> Result<Zeroizing<[u8; 64]>> {
+pub(super) fn seed(entropy: &[u8; 16]) -> Result<Zeroizing<[u8; 64]>> {
     let mut sentence = Zeroizing::new(Vec::with_capacity(WORDS * 9));
     for (i, index) in indexes(entropy).iter().enumerate() {
         if i > 0 {
@@ -121,6 +121,28 @@ fn key(entropy: &[u8; 16], label: &[u8]) -> Result<Zeroizing<[u8; 32]>> {
 /// The Ed25519 seed of the owner key.
 pub(super) fn owner(entropy: &[u8; 16]) -> Result<Zeroizing<[u8; 32]>> {
     key(entropy, b"owner")
+}
+
+// The storage labels include a network, a fixed-size agent ID and the
+// purpose of each key. None of the storage keys can derive a sibling.
+pub(super) enum StorageKey {
+    Writer,
+    Data,
+    Local,
+}
+
+pub(super) fn storage(
+    entropy: &[u8; 16],
+    agent: &[u8; 32],
+    purpose: StorageKey,
+) -> Result<Zeroizing<[u8; 32]>> {
+    let role: &[u8] = match purpose {
+        StorageKey::Writer => b"writer",
+        StorageKey::Data => b"data",
+        StorageKey::Local => b"local",
+    };
+    let label = [b"bunker/storage/v1\0wasm\0".as_slice(), agent, role].concat();
+    key(entropy, &label)
 }
 
 /// The X25519 secret of one agent's data key in one epoch: HMAC-SHA512

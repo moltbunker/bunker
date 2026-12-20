@@ -67,6 +67,17 @@ func probeNamespaces() {
 	os.Exit(0)
 }
 
+// DelegationReady only reads the running service's control group. A diagnostic
+// request must never enable controllers or change any other service's limits.
+func DelegationReady() bool {
+	fd, err := delegation()
+	if err != nil {
+		return false
+	}
+	defer unix.Close(fd)
+	return controllersEnabled(fd)
+}
+
 // CheckDelegation reports whether this process may give each worker its own
 // limited control group. It holds only inside the node's own service.
 func CheckDelegation() error {

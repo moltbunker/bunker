@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { KitPage } from "./kit-screens";
+import { FindStorage, KitPage } from "./kit-screens";
+import type { DesktopBridge } from "../bridge";
 import type { ScreenId, View } from "./view";
 
 // The page is rendered for real and every button it draws is remembered, so
@@ -22,29 +23,30 @@ function press(label: string) {
   expect(button?.onClick, label).toBeTypeOf("function");
   button?.onClick?.();
 }
-const tag = (html: string, label: string) =>
-  html.split("<button").find((part) => part.split("</button>")[0]?.endsWith(label))?.split(">")[0] ?? "";
 // The words the drawings use as a sample kit.
 const sample = ["raccoon", "midnight", "copper", "tunnel", "signal", "orbit", "lantern", "theorem", "harbor", "ember", "quartz", "willow"];
 
-test.each<[ScreenId, string, string, string[]]>([
-  ["kit", "One kit brings everything back", "bunker kit make", ["Print", "Hide words"]],
-  ["kitcheck", "Let’s check it", "bunker kit check", ["Check my kit", "Add a device"]],
-  ["restore", "Welcome back", "bunker kit restore", ["Bring it all back"]],
-])("%s names its terminal command and never holds a word", (screen, heading, command, soon) => {
-  const html = page(screen);
+test.each<[ScreenId, string, string]>([
+  ["kit", "Back up your keys", "make"],
+  ["kitcheck", "Let’s check it", "check"],
+  ["restore", "Welcome back", "restore"],
+])("%s starts only its native action and never holds a word", (screen, heading, command) => {
+  const privateAction = vi.fn();
+  const bridge = { privateAction } as unknown as DesktopBridge;
+  const html = renderToStaticMarkup(<KitPage screen={screen} go={go} view={{ ...view, bridge }} />);
   expect(html).toContain(`data-screen="${screen}"`);
   expect(html).toContain(`<h1>${heading}</h1>`);
-  expect(html).toContain(`<div class="term"><span>${command}</span></div>`);
+  expect(html).toContain(`data-bunker-private="kit-${command}"`);
+  expect(privateAction).not.toHaveBeenCalled();
   expect(html).toContain("never in this window");
   expect(html).not.toMatch(/<input|<textarea|<ol|contenteditable/);
   for (const word of sample) expect(html, word).not.toContain(word);
-  for (const label of soon) {
-    expect(tag(html, label), label).toContain('disabled=""');
-    expect(tag(html, label), label).toContain('title="Not switched on yet"');
-  }
-  expect(html.match(/data-not-yet/g)).toHaveLength(1);
+  expect(html).not.toContain("data-bunker-private=\"discover\"");
   expect(html.match(/class="btn go big"/g)).toHaveLength(1);
+  const fallback = page(screen);
+  expect(fallback).toContain(`<div class="term"><span>bunker kit ${command}</span></div>`);
+  expect(fallback).not.toContain("data-bunker-private");
+  expect(fallback).toContain("Copy</button>");
 });
 
 test("the buttons that open another screen do", () => {
@@ -58,14 +60,29 @@ test("the buttons that open another screen do", () => {
   expect(go.mock.calls).toEqual([["kitcheck"], ["home"], ["kit"], ["welcome"]]);
 });
 
+test.each(["kit", "kitcheck", "restore"] as const)("%s can start an offline daemon without requesting a signature", screen => {
+  const bridge = { startNode: vi.fn(), privateAction: vi.fn() } as unknown as DesktopBridge;
+  const html = renderToStaticMarkup(<KitPage screen={screen} go={go}
+    view={{ ...view, bridge, connection: { state: "local-offline" } }} />);
+  expect(html).toContain('data-bunker-node="start"');
+  expect(html).not.toContain("data-bunker-private");
+  expect(bridge.startNode).not.toHaveBeenCalled();
+  expect(bridge.privateAction).not.toHaveBeenCalled();
+});
+
 test("restoring says nothing about agents it has not heard from", () => {
   const html = page("restore");
   expect(html).not.toMatch(/stayed alive|are alive|is alive/);
-  expect(html).toContain("An old Mac with the same key should be switched off first.");
+  expect(html).toContain("Your storage group must still have the data.");
+  expect(html).toContain("Add local secrets again");
 });
 
-test("every kit screen offers to copy its command", () => {
-  for (const screen of ["kit", "kitcheck", "restore"] as const) {
-    expect(tag(page(screen), "Copy")).not.toContain("disabled");
-  }
+test("discovery is a separate click for the restored owner and cannot change the writer", () => {
+  const owner = "a".repeat(64);
+  const call = vi.fn();
+  const html = renderToStaticMarkup(<FindStorage owner={owner} call={call} />);
+  expect(html).toContain('data-bunker-private="discover"');
+  expect(html).toContain(`data-bunker-owner="${owner}"`);
+  expect(html).not.toContain('data-bunker-private="recover"');
+  expect(call).not.toHaveBeenCalled();
 });

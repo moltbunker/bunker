@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { fromBinary, toBinary } from "@bufbuild/protobuf";
 import {
   type Agent,
@@ -16,9 +17,12 @@ import {
 } from "../wasm-bridge";
 import { ControlError } from "./endpoint";
 import { trialSeconds } from "../wasm-setup";
+import { maxAskBytes } from "../ask-bridge";
 
 const path = (rpc: { name: string }) => `/${Control.typeName}/${rpc.name}`;
 export const agentMethods = {
+  ask: path(Control.method.queryAgent),
+  payment: path(Control.method.localPayment),
   list: path(Control.method.listAgents),
   openOwner: path(Control.method.openOwner),
   approveRelease: path(Control.method.approveAgentRelease),
@@ -31,6 +35,8 @@ export const agentMethods = {
 
 // The same bounds as the daemon applies to its own replies.
 export const agentReplyLimits = new Map<string, number>([
+  [agentMethods.ask, maxAskBytes + 512],
+  [agentMethods.payment, 6144],
   [agentMethods.list, 512 * 1024],
   [agentMethods.openOwner, 256],
   [agentMethods.approveRelease, 4096],
@@ -66,8 +72,24 @@ export function agentRefusal(status: unknown): AgentFailure | undefined {
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 
+// Verify the daemon's exact name before showing it in a signing prompt.
+// The two word lists and the full unpadded base32 digest match site.Host.
+function siteUrl(agent: Agent) {
+  const first = "blue bold calm cool dawn deep fair fast gold grey high jade pink soft warm wild".split(" ");
+  const second = "arch bird cove dune fern glen hill lake moon pine reef rock star tree wave wood".split(" ");
+  const hash = createHash("sha256").update("bunker/site-name/v1\0").update(agent.owner).update(agent.id).digest();
+  const bits = BigInt(`0x${hex(hash)}`) << 4n;
+  let suffix = "";
+  for (let shift = 255n; shift >= 0n; shift -= 5n) {
+    suffix += "abcdefghijklmnopqrstuvwxyz234567"[Number((bits >> shift) & 31n)];
+  }
+  const tag = hash.readUInt8(0);
+  return `https://${first[tag >> 4]}-${second[tag & 15]}-${suffix}.moltbunker.dev/`;
+}
+
 function fleet(agent: Agent | undefined): WasmFleet {
   if (!agent) throw new ControlError("incompatible");
+  if (agent.siteUrl && agent.siteUrl !== siteUrl(agent)) throw new ControlError("incompatible");
   const state = agentStates.find((name) => Agent_State[agent.state] === name.toUpperCase());
   const running = state !== "prepared" && state !== "stopped" && state !== "expired";
   const value = {
@@ -78,6 +100,7 @@ function fleet(agent: Agent | undefined): WasmFleet {
     component: hex(agent.component),
     agent: hex(agent.id),
     routes: [...agent.routes],
+    ...(agent.siteUrl && { siteUrl: agent.siteUrl }),
     source: agent.source,
     follow: agent.follow,
     update: agent.update,
@@ -85,6 +108,10 @@ function fleet(agent: Agent | undefined): WasmFleet {
     created: Number(agent.createdUnix),
     expires: Number(agent.expiresUnix),
     active: agent.activation.length > 0,
+    hosting: {
+      nodes: agent.dataNodes, epoch: Number(agent.dataEpoch),
+      holders: agent.dataHolders, confirmed: agent.dataTold,
+    },
     running,
     slots: agent.clones.map((clone) => ({
       slot: clone.slot,
@@ -98,6 +125,11 @@ function fleet(agent: Agent | undefined): WasmFleet {
   };
   if (!validFleet(value)) throw new ControlError("incompatible");
   return value;
+}
+
+export function siteReview(fleet: WasmFleet): string[] {
+  if (!fleet.siteUrl) return [];
+  return [`Assigned web address\n${fleet.siteUrl}\nAssigning a name does not publish this website.`];
 }
 
 // Reject anything that doesn't encode back to the exact bytes we received.
@@ -146,19 +178,23 @@ export function decodeAgentReply(raw: Buffer, requestId: string, activation?: st
 
 export type AgentDraftRecord = { fleet: WasmFleet; payload: Buffer };
 
-export function decodeTerms(raw: Buffer, requestId: string, generation: bigint, profile: string, existing?: WasmFleet) {
+export function decodeTerms(raw: Buffer, requestId: string, generation: bigint, profile: string, existing?: WasmFleet, paidSeconds?: number) {
   const terms = exact(raw, () => {
     const value = fromBinary(DeploymentTermsReplySchema, raw, { readUnknownFields: false });
     return { value, bytes: toBinary(DeploymentTermsReplySchema, value) };
   });
-  if (!generation || terms.requestId !== requestId || terms.generation !== generation || terms.profile !== profile)
+  if (!generation || terms.requestId !== requestId || terms.generation !== generation || terms.profile !== profile ||
+      terms.releasePayload.length || (terms.localEvm
+        ? !/^[1-9][0-9]{0,77}$/.test(terms.pricePerSlotWei) || BigInt(terms.pricePerSlotWei) >= 1n << 256n
+        : terms.pricePerSlotWei !== "" || terms.sponsored))
     throw new ControlError("incompatible");
   if (existing) {
     if (terms.scope !== "existing" || terms.tier || hex(terms.agent) !== existing.agent || hex(terms.release) !== existing.release ||
         terms.seconds !== existing.expires - existing.created || terms.seconds < 1 || terms.seconds > 366 * 86400 ||
         terms.memoryBytes === 0n || terms.memoryBytes > 4n << 30n || terms.memoryBytes % 65536n !== 0n)
       throw new ControlError("incompatible");
-  } else if (terms.scope !== "trial" || terms.tier !== "minimal" || terms.seconds !== trialSeconds || terms.agent.length || terms.release.length ||
+  } else if (terms.scope !== (paidSeconds ? "deploy" : "trial") || terms.tier !== "minimal" ||
+      terms.seconds !== (paidSeconds ?? trialSeconds) || terms.agent.length || terms.release.length ||
       terms.memoryBytes !== 512n << 20n) throw new ControlError("incompatible");
   return terms;
 }

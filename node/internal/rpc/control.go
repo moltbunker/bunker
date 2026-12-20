@@ -43,6 +43,18 @@ func (controlCodec) Name() string { return "proto" }
 
 func controlLimit(m proto.Message) int {
 	switch m.(type) {
+	case *controlv1.PrivateStorageRequest:
+		return 8 << 10
+	case *controlv1.PrivateStorageReply:
+		return 256 << 10
+	case *controlv1.LocalPaymentRequest, *controlv1.WalletQuoteRequest:
+		return 1024
+	case *controlv1.LocalPaymentReply:
+		return 6 << 10 // includes up to two bounded EIP-712 documents
+	case *controlv1.WalletQuery, *controlv1.WalletAction, *controlv1.WalletRefundRequest:
+		return 512
+	case *controlv1.WalletSnapshot:
+		return 3072
 	case *controlv1.DiagnosticsRequest, *controlv1.DiagnosticsReply, *controlv1.ReportRequest:
 		return 1024
 	case *controlv1.FollowReport:
@@ -51,7 +63,9 @@ func controlLimit(m proto.Message) int {
 		return 8 << 10
 	case *controlv1.WasmReleaseDraft:
 		return 13 << 10
-	case *controlv1.DeploymentTermsRequest, *controlv1.DeploymentTermsReply,
+	case *controlv1.DeploymentTermsReply:
+		return 10 << 10 // up to 8 KiB for the draft, plus terms and identifiers
+	case *controlv1.DeploymentTermsRequest,
 		*controlv1.VerifiedPlan, *controlv1.VerifiedRelease,
 		*controlv1.VerifiedActivation, *controlv1.VerifiedPaperBuild,
 		*controlv1.BuilderMeasurement:
@@ -182,6 +196,10 @@ func controlRoot(m proto.Message) bool {
 		return false
 	}
 	switch m.(type) {
+	case *controlv1.PrivateStorageRequest, *controlv1.PrivateStorageReply, *controlv1.LocalPaymentRequest, *controlv1.LocalPaymentReply:
+		return true
+	case *controlv1.WalletQuery, *controlv1.WalletQuoteRequest, *controlv1.WalletAction, *controlv1.WalletRefundRequest, *controlv1.WalletSnapshot:
+		return true
 	case *controlv1.ChallengeRequest, *controlv1.StatusRequest, *controlv1.WatchRequest,
 		*controlv1.InvokeRequest, *controlv1.InvokeResponse, *controlv1.CancelInvocationRequest,
 		*controlv1.QueryPublicRequest, *controlv1.QueryPublicResponse,
@@ -261,6 +279,12 @@ func checkControl(m proto.Message) error {
 		return CheckHarnessReply(r)
 	case *controlv1.BuildStatus:
 		return CheckBuildStatus(r)
+	case *controlv1.WalletSnapshot:
+		return CheckWalletSnapshot(r)
+	case *controlv1.PrivateStorageReply:
+		return CheckPrivateStorageReply(r)
+	case *controlv1.LocalPaymentReply:
+		return CheckLocalPaymentReply(r)
 	case *controlv1.PublicReaderReady:
 		return CheckPublicReaderReady(r)
 	case *controlv1.VerifiedPlan, *controlv1.VerifiedRelease,

@@ -20,6 +20,10 @@ type deploymentTermsHost interface {
 	ExistingDeploymentTerms(context.Context, [32]byte, [32]byte) (seconds uint32, memory uint64, err error)
 }
 
+type deploymentDraftHost interface {
+	ExistingDeploymentDraft(context.Context, [32]byte, [32]byte) (seconds uint32, memory uint64, payload []byte, err error)
+}
+
 // Only new deployments receive proposals. A resumed release retains its
 // original signed or prepared payload, including its original expiry.
 func deploymentTerms(q *v1.DeploymentTermsRequest, generation uint64) *v1.DeploymentTermsReply {
@@ -55,23 +59,34 @@ func (c *control) GetDeploymentTerms(ctx context.Context, q *v1.DeploymentTermsR
 	if err != nil {
 		return nil, err
 	}
+	r := deploymentTerms(q, c.auth.generation)
 	if q.Scope == "existing" {
-		reader, ok := host.(deploymentTermsHost)
-		if !ok {
-			return nil, status.Error(codes.Unimplemented, "deployment terms unavailable")
+		r.Tier, r.Agent, r.Release = "", bytes.Clone(q.Agent), bytes.Clone(q.Release)
+		id, release := [32]byte(q.Agent), [32]byte(q.Release)
+		if q.IncludePayload {
+			reader, ok := host.(deploymentDraftHost)
+			if !ok {
+				return nil, status.Error(codes.Unimplemented, "deployment draft unavailable")
+			}
+			r.Seconds, r.MemoryBytes, r.ReleasePayload, err = reader.ExistingDeploymentDraft(ctx, id, release)
+		} else {
+			reader, ok := host.(deploymentTermsHost)
+			if !ok {
+				return nil, status.Error(codes.Unimplemented, "deployment terms unavailable")
+			}
+			r.Seconds, r.MemoryBytes, err = reader.ExistingDeploymentTerms(ctx, id, release)
 		}
-		seconds, memory, err := reader.ExistingDeploymentTerms(ctx, [32]byte(q.Agent), [32]byte(q.Release))
 		if err != nil {
 			return nil, agentError(ctx, err)
 		}
-		r := &v1.DeploymentTermsReply{RequestId: q.Header.RequestId, Profile: q.Header.Profile, Generation: c.auth.generation,
-			Scope: q.Scope, Agent: bytes.Clone(q.Agent), Release: bytes.Clone(q.Release), Seconds: seconds, MemoryBytes: memory}
-		if rpc.CheckDeploymentTermsReply(r) != nil {
-			return nil, unavailable
-		}
-		return r, nil
 	}
-	return deploymentTerms(q, c.auth.generation), nil
+	if c.cfg.LocalPayment != nil {
+		r.LocalEvm, r.PricePerSlotWei, r.Sponsored = true, c.cfg.LocalPricePerSlotWei, c.cfg.LocalPaymentSponsored
+	}
+	if checkDeploymentTermsReply(q, r, c.auth.generation) != nil {
+		return nil, unavailable
+	}
+	return r, nil
 }
 
 func checkDeploymentTermsReply(q *v1.DeploymentTermsRequest, r *v1.DeploymentTermsReply, generation uint64) error {
@@ -79,7 +94,8 @@ func checkDeploymentTermsReply(q *v1.DeploymentTermsRequest, r *v1.DeploymentTer
 		return denied
 	}
 	if r.RequestId != q.Header.RequestId || r.Profile != q.Header.Profile || r.Generation != generation ||
-		r.Scope != q.Scope || !bytes.Equal(r.Agent, q.Agent) || !bytes.Equal(r.Release, q.Release) {
+		r.Scope != q.Scope || !bytes.Equal(r.Agent, q.Agent) || !bytes.Equal(r.Release, q.Release) ||
+		q.IncludePayload != (len(r.ReleasePayload) != 0) {
 		return denied
 	}
 	if q.Scope == "existing" {

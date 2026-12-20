@@ -73,18 +73,19 @@ func delegation() (int, error) {
 // A delegated group hands its controllers to child groups only once that
 // is asked for. The node asks itself, so its service needs no extra step.
 // It can do so only in the subtree it was given.
-func enableControllers(parent int) bool {
+func controllersEnabled(parent int) bool {
 	g := &jobGroup{fd: parent}
-	has := func() bool {
-		on := strings.Fields(g.read("cgroup.subtree_control"))
-		for _, want := range []string{"cpu", "memory", "pids"} {
-			if !slices.Contains(on, want) {
-				return false
-			}
+	on := strings.Fields(g.read("cgroup.subtree_control"))
+	for _, want := range []string{"cpu", "memory", "pids"} {
+		if !slices.Contains(on, want) {
+			return false
 		}
-		return true
 	}
-	if has() {
+	return true
+}
+
+func enableControllers(parent int) bool {
+	if controllersEnabled(parent) {
 		return true
 	}
 	fd, err := unix.Openat(parent, "cgroup.subtree_control", unix.O_WRONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
@@ -93,7 +94,7 @@ func enableControllers(parent int) bool {
 	}
 	const ask = "+cpu +memory +pids"
 	n, err := unix.Write(fd, []byte(ask))
-	return unix.Close(fd) == nil && err == nil && n == len(ask) && has()
+	return unix.Close(fd) == nil && err == nil && n == len(ask) && controllersEnabled(parent)
 }
 
 func (g *jobGroup) read(name string) string {

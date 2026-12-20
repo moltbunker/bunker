@@ -1,5 +1,6 @@
-//! Owner-invoked authority. Only the public key and typed approvals may leave
-//! this process. Neither a plan nor a release approval authorizes execution.
+//! Owner-invoked authority. The owner signing seed and recovery kit never leave
+//! the signer for another process. Storage access returns only agent-scoped
+//! credentials. Neither a plan nor a release approval authorizes execution.
 
 mod activation;
 mod approval;
@@ -12,8 +13,10 @@ mod kit;
 mod private_file;
 mod recovery;
 mod release;
+mod storage;
 mod terminal;
 mod vault;
+mod wallet;
 
 use std::io::{self, Write};
 use std::path::Path;
@@ -79,6 +82,9 @@ fn execute() -> Result<()> {
         [cmd, path] if cmd == "kit-make" => kit_make(path)?,
         [cmd, path] if cmd == "kit-check" => kit_check(path)?,
         [cmd, path] if cmd == "kit-restore" => kit_restore(path)?,
+        [cmd, path] if cmd == "wallet-address" => wallet::address(path, None)?,
+        [cmd, path, expected] if cmd == "wallet-address" => wallet::address(path, Some(expected))?,
+        [cmd, path, terms] if cmd == "wallet-sign" => wallet::sign(path, terms)?,
         // Recovery after a lost init response. The result must still be
         // verified by the owner before it is pinned on another machine.
         [cmd, path] if cmd == "public-key" => hex(unlock(path)?.verifying_key().as_bytes()),
@@ -191,8 +197,14 @@ fn execute() -> Result<()> {
             )?;
             hex(&request.issue(Path::new(path), unlock(path)?)?)
         }
+        [cmd, path, pin, agent] if cmd == "storage-access" => {
+            return storage::access(path, pin, agent);
+        }
         [cmd, path, pin, network, agent, epoch, issued, holders] if cmd == "approve-data" => {
             let request = data::Grant::parse(pin, network, agent, epoch, issued, holders, now()?)?;
+            if rustix::termios::isatty(rustix::stdio::stdin()) {
+                request.review(person()?)?;
+            }
             hex(&request.issue(&unlock_kit(path)?, now)?)
         }
         // The owner's own way in to what was sealed to one of their agents.

@@ -13,7 +13,21 @@ import (
 	"bunker.local/node/internal/buildinfo"
 )
 
+// Only the packaged Mac CLI supplies the foreground review transport.
+var terminalReview func(context.Context, string) error
+
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "--desktop-review" && terminalReview != nil {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		err := terminalReview(ctx, os.Args[2])
+		stop()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Bunker could not confirm the action. Check its status before trying again.")
+			os.Exit(1)
+		}
+		fmt.Fprintln(os.Stderr, "Return to Bunker to see the result.")
+		return
+	}
 	root := buildinfo.Command("bunker", "Manage your local Bunker node")
 	root.AddCommand(validateCommand(), verifyCommand(), verifyReleaseCommand(), verifyActivationCommand(), browsePublicCommand())
 	root.AddCommand(agentsCommand())

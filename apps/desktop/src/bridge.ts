@@ -244,11 +244,17 @@ export type ProviderView =
     };
 
 export interface DesktopBridge {
+  privateAction?: import("./private-bridge").PrivateCall;
+  askAgent?: import("./ask-bridge").AskCall;
+  localKitPurchase?: import("./purchase-bridge").LocalPurchase;
+  localWallet?(): Promise<import("./wallet-bridge").LocalWallet | undefined>;
+  localPurchase?: import("./purchase-bridge").LocalPurchase;
   wasmSetup?: import("./wasm-setup").WasmSetup;
   wasmFleet?(...args: WasmFleetArgs): Promise<WasmFleetResult>;
   // Asks the Mac to show its own question about starting the node. True means
   // the question was shown, never that the node started.
   startNode?(): Promise<boolean>;
+  nodeAction?(action: "storage" | "drain" | "stop"): Promise<boolean>;
   openDeveloperFile(kind: DeveloperKind): Promise<DeveloperFile>;
   getNodeReview(): Promise<ReviewView>;
   getProviderStatus(): Promise<ProviderView>;

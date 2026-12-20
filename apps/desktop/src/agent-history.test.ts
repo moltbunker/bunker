@@ -50,8 +50,8 @@ test("the story tells a start once and an escape only after the new clone answer
     [600, "ended", "You retired prover", "Retired", "Agents"],
     [700, "daemon", "Your daemon stopped", "Off", "This Mac"],
   ]);
-  const escape = story([e(100, "clone-alive", 1), e(200, "clone-dark", 1), e(211, "clone-alive", 1, true)]);
-  expect(escape[1]?.sub).toBe("It cloned itself again in 11 seconds");
+  const escaped = story([e(100, "clone-alive", 1), e(200, "clone-dark", 1), e(211, "clone-alive", 1, true)]);
+  expect(escaped[1]?.sub).toBe("It cloned itself again in 11 seconds");
   // A clone that went dark and never answered again is not an escape.
   expect(story([e(100, "clone-alive", 1), e(200, "clone-dark", 1)]).some((item) => item.kind === "escaped")).toBe(false);
   // A daemon that ended without a word says when it last ran, and no more.

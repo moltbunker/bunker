@@ -199,7 +199,15 @@ func writeDetail(w io.Writer, l look, a *pb.Agent, now time.Time) {
 	fmt.Fprintln(w)
 	row("Runtime left", left)
 	row("Deployed", time.Unix(int64(a.CreatedUnix), 0).Format("2 January 2006, 15:04"))
-	row("Runs on", "this computer")
+	if a.DataNodes != 0 {
+		row("Runs on", "hosting nodes")
+	} else {
+		row("Runs on", "this computer")
+	}
+	if a.SiteUrl != "" {
+		row("Site address", a.SiteUrl)
+		row("Release", hex.EncodeToString(a.Release))
+	}
 	row("Answers to", strings.Join(a.Routes, ", "))
 	if a.Source != "" {
 		row("Built from", describeSource(a.Source))

@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import { Splash, Welcome } from "./first-run";
-import type { ScreenId } from "./view";
+import type { ScreenId, View } from "./view";
 
 // The page is rendered for real and every button it draws is remembered, so
 // a test can press one without a browser.
@@ -55,10 +55,37 @@ test("welcome draws the three roles and claims nothing unconfirmed", () => {
   expect(html).not.toContain('class="lights"');
 });
 
-test("welcome goes on to the quick wallet or to a restore", () => {
+test("welcome can explore or restore without creating a key", () => {
   const go = vi.fn<(screen: ScreenId) => void>();
   renderToStaticMarkup(<Welcome go={go} />);
-  press("Create my key");
+  press("Explore wallet");
   press("I have a recovery kit");
   expect(go.mock.calls).toEqual([["quick"], ["restore"]]);
+});
+
+test("creating a key needs a dedicated user gesture in the installed app", () => {
+  const go = vi.fn();
+  const privateAction = vi.fn();
+  const view = { bridge: { privateAction }, connection: { state: "online" } } as unknown as View;
+  const html = renderToStaticMarkup(<Welcome view={view} go={go} />);
+  expect(html).toContain('data-bunker-private="owner-create"');
+  expect(html).toContain("Create my key");
+  expect(html).not.toContain("data-bunker-setup");
+  expect(html.match(/class="btn go big"/g)).toHaveLength(1);
+  press("Explore wallet");
+  press("I have a recovery kit");
+  expect(go.mock.calls).toEqual([["quick"], ["restore"]]);
+  expect(privateAction).not.toHaveBeenCalled();
+});
+
+test.each(["local-offline", "local-failed"])("welcome requires an explicit node start before creating a key (%s)", state => {
+  const bridge = { privateAction: vi.fn(), startNode: vi.fn() };
+  const view = { bridge, connection: { state } } as unknown as View;
+  const html = renderToStaticMarkup(<Welcome view={view} go={vi.fn()} />);
+  expect(html).toContain('data-bunker-node="start"');
+  expect(html).toContain("I have a recovery kit");
+  expect(html).not.toContain("data-bunker-private");
+  expect(html.match(/class="btn go"/g)).toHaveLength(1);
+  expect(bridge.startNode).not.toHaveBeenCalled();
+  expect(bridge.privateAction).not.toHaveBeenCalled();
 });

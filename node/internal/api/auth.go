@@ -39,6 +39,7 @@ func (g grant) valid(now time.Time) bool {
 type auth struct {
 	providerControl, providerControlOnly bool
 	readerOnly, paperOnly                bool
+	walletOnly                           bool
 	desktopAvailability                  bool
 	desktopReview                        bool
 	desktopPaper                         bool
@@ -221,6 +222,9 @@ func (a *auth) authorize(ctx context.Context, method string, req rpc.ControlRequ
 	}
 	if !allowed {
 		return grant{}, status.Error(codes.PermissionDenied, "client scope does not permit this operation")
+	}
+	if a.walletOnly && walletAction(method) == "" && method != v1.Control_Stop_FullMethodName && method != v1.Control_GetStatus_FullMethodName {
+		return grant{}, denied
 	}
 	if err := ctx.Err(); err != nil {
 		return grant{}, err

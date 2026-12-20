@@ -101,6 +101,37 @@ impl<'a> Grant<'a> {
         Ok(request)
     }
 
+    // Display only fields that parse has checked and normalized. The owner
+    // daemon must still match each box to its signed hosting list.
+    pub(crate) fn review(&self, fd: rustix::fd::BorrowedFd<'_>) -> Result<()> {
+        let (title, warning) = if self.holders.is_empty() {
+            (
+                "Stop sharing this agent's data key",
+                "New data will use a new key. This cannot take back data or keys a node already copied.",
+            )
+        } else {
+            (
+                "Share this agent's data key",
+                "This agent can open its own data while you're away. The people running its node could see it.",
+            )
+        };
+        crate::terminal::tell(
+            fd,
+            &format!(
+                "\n{title}\nOwner  {}\nAgent  {}\nNetwork  {}\nEpoch  {}\nNode boxes  {}\n{warning}\nPress Ctrl-C to cancel.\n",
+                crate::hex(&self.owner),
+                crate::hex(&self.agent),
+                self.network,
+                self.epoch,
+                self.holders.len()
+            ),
+        )?;
+        for holder in &self.holders {
+            crate::terminal::tell(fd, &format!("  {}\n", crate::hex(holder)))?;
+        }
+        Ok(())
+    }
+
     fn check_time(&self, now: u64) -> Result<()> {
         if self.issued > now || now - self.issued > FRESH {
             return Err(Denied);

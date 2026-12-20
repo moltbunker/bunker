@@ -54,6 +54,54 @@ func (d *testDaemon) said() string {
 	return d.out.String()
 }
 
+func daemonControls(t *testing.T, ctx context.Context, daemon string) (start func(*testDaemon), stop func(*testDaemon, syscall.Signal), contact func(*testDaemon) string) {
+	t.Helper()
+	start = func(d *testDaemon) {
+		t.Helper()
+		d.cmd = exec.Command(daemon, append([]string{"run", "--profile", d.dir}, d.args...)...)
+		d.cmd.Env, d.cmd.Dir = []string{}, "/"
+		d.cmd.Stdout, d.cmd.Stderr = d, d
+		if err := d.cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		for end := time.Now().Add(20 * time.Second); !nodeAnswers(ctx, agentControl{d.dir}); time.Sleep(100 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatalf("%s did not answer. It wrote: %s", d.name, d.said())
+			}
+		}
+	}
+	stop = func(d *testDaemon, sig syscall.Signal) {
+		t.Helper()
+		if d.cmd == nil {
+			return
+		}
+		_ = d.cmd.Process.Signal(sig)
+		done := make(chan struct{})
+		go func() { _ = d.cmd.Wait(); close(done) }()
+		select {
+		case <-done:
+		case <-time.After(30 * time.Second):
+			_ = d.cmd.Process.Kill()
+			t.Error(d.name, "did not stop")
+		}
+		d.cmd = nil
+	}
+	contact = func(d *testDaemon) string {
+		t.Helper()
+		for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+			for _, line := range strings.Split(d.said(), "\n") {
+				var row struct{ Msg, Public_key string }
+				if json.Unmarshal([]byte(line), &row) == nil && row.Msg == "contact" && len(row.Public_key) == 64 {
+					return row.Public_key
+				}
+			}
+		}
+		t.Fatalf("%s did not print its key. It wrote: %s", d.name, d.said())
+		return ""
+	}
+	return
+}
+
 // An agent whose clones run on four nodes, through real node programs with
 // their pinned worker. Each node is a daemon of its own with its own folder,
 // address and key. The deploying daemon runs no clone. With
@@ -88,49 +136,7 @@ func TestAgentOnFourNodes(t *testing.T) {
 		}
 	}
 
-	start := func(d *testDaemon) {
-		t.Helper()
-		d.cmd = exec.Command(daemon, append([]string{"run", "--profile", d.dir}, d.args...)...)
-		d.cmd.Env, d.cmd.Dir = []string{}, "/"
-		d.cmd.Stdout, d.cmd.Stderr = d, d
-		if err := d.cmd.Start(); err != nil {
-			t.Fatal(err)
-		}
-		for end := time.Now().Add(20 * time.Second); !nodeAnswers(ctx, agentControl{d.dir}); time.Sleep(100 * time.Millisecond) {
-			if time.Now().After(end) {
-				t.Fatalf("%s did not answer. It wrote: %s", d.name, d.said())
-			}
-		}
-	}
-	stop := func(d *testDaemon, sig syscall.Signal) {
-		t.Helper()
-		if d.cmd == nil {
-			return
-		}
-		_ = d.cmd.Process.Signal(sig)
-		done := make(chan struct{})
-		go func() { _ = d.cmd.Wait(); close(done) }()
-		select {
-		case <-done:
-		case <-time.After(30 * time.Second):
-			_ = d.cmd.Process.Kill()
-			t.Error(d.name, "did not stop")
-		}
-		d.cmd = nil
-	}
-	contact := func(d *testDaemon) string {
-		t.Helper()
-		for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
-			for _, line := range strings.Split(d.said(), "\n") {
-				var row struct{ Msg, Public_key string }
-				if json.Unmarshal([]byte(line), &row) == nil && row.Msg == "contact" && len(row.Public_key) == 64 {
-					return row.Public_key
-				}
-			}
-		}
-		t.Fatalf("%s did not print its key. It wrote: %s", d.name, d.said())
-		return ""
-	}
+	start, stop, contact := daemonControls(t, ctx, daemon)
 	clones := func(d *testDaemon) int {
 		out, _ := exec.Command("pgrep", "-f", "wasm-managed --profile "+d.dir+"/").Output()
 		return len(bytes.Fields(out))

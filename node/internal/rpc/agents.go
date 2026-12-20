@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	v1 "bunker.local/node/internal/rpc/controlv1"
+	"bunker.local/node/internal/site"
 )
 
 const (
@@ -130,6 +131,7 @@ func optionalCommitment(raw []byte) bool { return len(raw) == 0 || validCommitme
 // state must agree with the clones, so no client can show more than was seen.
 func CheckAgent(a *v1.Agent) error {
 	if CheckKnown(a) != nil || !validCommitment(a.Id) || !ValidAgentName(a.Name) || !validCommitment(a.Owner) ||
+		a.SiteUrl != "" && (len(a.Routes) != 1 || a.Routes[0] != "site" || a.SiteUrl != site.URL([32]byte(a.Owner), [32]byte(a.Id))) ||
 		!validCommitment(a.Component) || !validCommitment(a.Release) || !optionalCommitment(a.Activation) ||
 		len(a.Routes) == 0 || len(a.Routes) > maxAgentRoutes || a.CreatedUnix == 0 || a.ExpiresUnix <= a.CreatedUnix ||
 		a.ExpiresUnix > maxAgentExpiryUnix || len(a.Clones) != agentCloneCount || !ValidAgentSource(a.Source) ||

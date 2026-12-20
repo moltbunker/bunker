@@ -219,6 +219,22 @@ test("accepts only known toolchain profiles, two matching builds and valid publi
     expect(() => reviewReceipt(raw)).toThrow("incompatible");
 });
 
+test("only recognizes the fixed website package recipe with a matching manifest probe", () => {
+  const manifest = "b".repeat(64);
+  const site = {
+    profile: "local-site-v1", route: "site", source_sha256: manifest, expected_reply_sha256: manifest,
+    image_sha256: "328223abee5e1b9a3bb75e533dd56c9ba5298de8cc317437a2cbc834eb0f2844",
+    kit_sha256: "ebb5fe23ef4ec654f0e7e740c37929cccba285a9316bf1bf2f0151e6d8bea0f5",
+    input_sha256: digest(Buffer.from("manifest")),
+  };
+  const parsed = reviewReceipt(receipt(site));
+  expect(parsed).toMatchObject({ website: true, route: "site", expected: manifest });
+  expect(parsed.language).toBeUndefined();
+  for (const changed of [{ route: "upper" }, { input_sha256: manifest }, { kit_sha256: manifest },
+    { image_sha256: manifest }, { source_sha256: "c".repeat(64) }, { matched_builds: 1 }])
+    expect(() => reviewReceipt(receipt({ ...site, ...changed }))).toThrow("incompatible");
+});
+
 test("rejects unbound, duplicate and inconsistent replies without another build", async () => {
   const good = buildReply();
   for (const raw of [

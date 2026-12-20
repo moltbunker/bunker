@@ -61,8 +61,28 @@ type AgentHost interface {
 // other operation needs the CLI or the desktop's separate lifecycle key, which
 // exists only when the daemon was started with it.
 func agentAccess(method, role string, req rpc.ControlRequest) (agent, allowed bool) {
+	if _, storage := req.(*v1.PrivateStorageRequest); storage || method == v1.Control_PrivateStorage_FullMethodName {
+		return true, storage && method == v1.Control_PrivateStorage_FullMethodName && role == "cli"
+	}
+	if q, payment := req.(*v1.LocalPaymentRequest); payment || method == v1.Control_LocalPayment_FullMethodName {
+		return true, payment && method == v1.Control_LocalPayment_FullMethodName && localPaymentAccess(role, q.GetAction())
+	}
 	var matches bool
 	switch method {
+	case v1.Control_GetWallet_FullMethodName:
+		_, matches = req.(*v1.WalletQuery)
+		return true, matches && (role == "cli" || role == "desktop")
+	case v1.Control_QuotePayment_FullMethodName:
+		_, matches = req.(*v1.WalletQuoteRequest)
+		return true, matches && role == "cli"
+	case v1.Control_RequestPayment_FullMethodName, v1.Control_CancelPayment_FullMethodName,
+		v1.Control_SubmitSimulatedPayment_FullMethodName, v1.Control_SettleSimulatedPayment_FullMethodName,
+		v1.Control_ReorganizeSimulatedPayment_FullMethodName, v1.Control_ReconcileSimulatedPayment_FullMethodName:
+		action, ok := req.(*v1.WalletAction)
+		return true, ok && role == "cli" && (len(action.GetPayerSignature()) == 0 || method == v1.Control_SubmitSimulatedPayment_FullMethodName)
+	case v1.Control_RefundSimulatedPayment_FullMethodName:
+		_, matches = req.(*v1.WalletRefundRequest)
+		return true, matches && role == "cli"
 	case v1.Control_BuildProject_FullMethodName:
 		_, matches = req.(*v1.BuildProjectRequest)
 	case v1.Control_BuildGitHub_FullMethodName:
@@ -72,7 +92,8 @@ func agentAccess(method, role string, req rpc.ControlRequest) (agent, allowed bo
 		_, matches = req.(*v1.CheckFollowsRequest)
 		return true, matches && role == "cli"
 	case v1.Control_GetDeploymentTerms_FullMethodName:
-		_, matches = req.(*v1.DeploymentTermsRequest)
+		q, ok := req.(*v1.DeploymentTermsRequest)
+		matches = ok && (!q.GetIncludePayload() || role == "cli")
 	case v1.Control_GetBuildStatus_FullMethodName:
 		_, matches = req.(*v1.BuildStatusRequest)
 	case v1.Control_ServePublicReader_FullMethodName:

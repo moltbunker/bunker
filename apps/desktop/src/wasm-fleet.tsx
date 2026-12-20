@@ -15,7 +15,7 @@ import type {
 } from "./bridge";
 import { WasmDraft } from "./wasm-draft";
 import { WasmBuilder, builderErrors } from "./wasm-builder";
-import type { SetupError, WasmBuild, WasmSetup, WasmSetupResult } from "./wasm-setup";
+import { type SetupError, type SiteSelection, type WasmBuild, type WasmSetup, type WasmSetupResult, siteProbe } from "./wasm-setup";
 import { AgentTab, agentTabs, stateWords, tabOf } from "./v2/agent-tabs";
 import { GithubScreen, ReserveChoices, SiteScreen } from "./v2/deploy-ways";
 import { Born } from "./v2/born";
@@ -34,7 +34,7 @@ const failures = {
 };
 const setupFailures: Record<Exclude<SetupError, "cancelled">, string> = {
   ...builderErrors,
-  busy: "An operation is already in progress. Wait for it to finish and try again.",
+  busy: "This Mac is busy or low on resources. Wait for other work to finish or free memory, then try again.",
   denied: "The Mac refused this action. Return to this window and try again.",
   unavailable: "The signing tools are unavailable. Open the packaged Mac app and try again.",
   invalid: "Cannot verify this request. Choose the build folder again.",
@@ -45,6 +45,8 @@ const setupFailures: Record<Exclude<SetupError, "cancelled">, string> = {
   proof: "Couldn’t get three fresh proofs. Wait until every clone is ready and try again.",
   destination: "Choose a new folder name in a private local directory.",
   signing: "Signing failed. Check your passphrase and the release expiry before trying again.",
+  site: "Choose the finished public folder with index.html. Check local links and remove hidden files, links to disk and private files.",
+  viewer: "Couldn’t open the verified website. Check the package or the running clones and try again.",
   build:
     "Choose a compatible Mac build folder containing agent.wasm and its matching receipt.json.",
 };
@@ -55,6 +57,10 @@ const progress = {
   restart: "Restarting the clone…",
   remove: "Removing the agent…",
   inspect: "Checking the component and build receipt…",
+  "site-pack": "Checking pages and local links, then packing the website…",
+  "site-reserve": "Comparing this package with the daemon’s copy…",
+  "site-preview": "Opening the verified package on this Mac…",
+  "site-serve": "Requesting the signed website from its clones…",
   "new-owner": "Creating an encrypted owner vault…",
   "open-owner": "Verifying the owner vault…",
   release: "Preparing the clones and requesting your release signature…",
@@ -265,6 +271,8 @@ function guidance(fleet: WasmFleet, canSign: boolean) {
 
 export function WasmFleetPage({
   invoke,
+  privateAction,
+  askAgent,
   setup,
   active: visible = true,
   createAgent = 0,
@@ -273,6 +281,8 @@ export function WasmFleetPage({
   onWatch,
 }: {
   invoke: NonNullable<DesktopBridge["wasmFleet"]>;
+  privateAction?: DesktopBridge["privateAction"];
+  askAgent?: DesktopBridge["askAgent"];
   setup?: WasmSetup | undefined;
   active?: boolean;
   createAgent?: number;
@@ -297,6 +307,7 @@ export function WasmFleetPage({
   const [born, setBorn] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [release, setRelease] = useState<{ build: WasmBuild; input?: string; name?: string }>();
+  const [site, setSite] = useState<SiteSelection>();
   const build = release?.build;
   useEffect(() => {
     if (!build) setReserved(false);
@@ -372,7 +383,9 @@ export function WasmFleetPage({
   );
 
   async function prepare(
-    ...args: ["inspect" | "new-owner" | "open-owner"] | ["activate" | "release" | "resume", string]
+    ...args: ["inspect" | "new-owner" | "open-owner" | "site-pack"] |
+      ["activate" | "release" | "resume" | "site-preview" | "site-reserve", string] |
+      ["site-serve", string, string]
   ) {
     if (!setup || pending.current) {
       setInterrupted(true);
@@ -395,16 +408,21 @@ export function WasmFleetPage({
       if (response.error !== "cancelled") setSetupFailure(response.error);
       return;
     }
-    if ("build" in response) {
+    if ("site" in response) {
+      setSite(response.site);
+      setOwner(undefined);
+      setFailure(undefined);
+    } else if ("build" in response) {
       setCreating(false);
       setChoosing(false);
-      setRelease({ build: response.build, name: response.name });
+      setRelease({ build: response.build, name: response.name, ...(response.build.website && { input: siteProbe }) });
       setOwner(undefined);
       setFailure(undefined);
     } else if ("owner" in response) {
       setOwner(response.owner);
     } else if ("fleet" in response) {
       setCreating(false);
+      if (args[0] === "release") setSite(undefined);
       setRelease(undefined);
       setOwner(undefined);
       // The moment it comes alive gets its own screen, once the clones answer.
@@ -540,6 +558,10 @@ export function WasmFleetPage({
   );
 
   const leaveBuild = () => {
+    if (build?.website && site?.component === build.component) {
+      setChoosing(true);
+      setWay("site");
+    }
     setRelease(undefined);
     setOwner(undefined);
     setSetupFailure(undefined);
@@ -574,7 +596,7 @@ export function WasmFleetPage({
                   Continue to sign
                 </button>
                 <button type="button" className="btn big" disabled={busy} onClick={leaveBuild}>
-                  {creating ? "Back to editor" : "Cancel"}
+                  {creating ? "Back to editor" : build.website && site?.component === build.component ? "Back to website" : "Cancel"}
                 </button>
               </ReserveChoices>
             </Part>
@@ -607,10 +629,13 @@ export function WasmFleetPage({
     return <Born name={newborn.name} where="This Mac" open={() => { setBorn(undefined); setSelected(newborn.agent); }} />;
   }
   if (choosing && setup && (way === "site" || way === "github")) {
-    const Way = way === "site" ? SiteScreen : GithubScreen;
+    const back = () => { setSetupFailure(undefined); setWay(""); };
     return (
       <div className="fleet-page" id="wasm-way" data-way={way}>
-        <Part><Way steps={<Trail at={0} />} back={() => setWay("")} /></Part>
+        <Part>{way === "site" ?
+          <SiteScreen steps={<Trail at={0} />} back={back} busy={busy} site={site}
+            notices={notices} prepare={prepare} /> :
+          <GithubScreen steps={<Trail at={0} />} back={back} />}</Part>
       </div>
     );
   }
@@ -646,7 +671,7 @@ export function WasmFleetPage({
               </button>
               <button type="button" id="wasm-site" disabled={busy} onClick={() => setWay("site")}>
                 <Ic name="globe" />
-                <span><b>Drop a website folder</b><span>Your pages go online as three clones</span></span>
+                <span><b>Drop a website folder</b><span>Pack your site, preview it here and start three clones</span></span>
                 <ChevronRight aria-hidden="true" />
               </button>
               <button type="button" id="wasm-github" disabled={busy} onClick={() => setWay("github")}>
@@ -846,7 +871,9 @@ export function WasmFleetPage({
       <Tabs items={agentTabs} on={tabOf(tab)} go={(id) => setTab(id as ScreenId)} />
       {notices}
       <Part>
-        <AgentTab screen={tab} go={setTab} fleet={fleet} fresh={fresh && !expired} clones={
+        <AgentTab screen={tab} go={setTab} fleet={fleet} fresh={fresh && !expired} privateAction={privateAction} askAgent={askAgent}
+          openSite={setup && fleet.routes.length === 1 && fleet.routes[0] === "site"
+            ? () => void prepare("site-serve", fleet.agent, fleet.release) : undefined} busy={busy} clones={
           <div className="cols">
             <section aria-label="Clones">
               <table>

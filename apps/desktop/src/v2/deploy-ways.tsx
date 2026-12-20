@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { Btn, Done, Head, Kv, NotYet, Seg, soonTitle, Toggle, unknown } from "./kit";
+import { type ReactNode, useEffect, useRef } from "react";
+import { type SiteSelection, siteSnapshot } from "../wasm-setup";
+import { Btn, Done, Head, Ic, Kv, NotYet, Seg, soonTitle, Toggle, unknown } from "./kit";
 
 // The screens of the deploy flow that the older pages do not draw: a
 // website folder, a GitHub link, and the choices of a reservation.
@@ -9,33 +10,64 @@ function Checks({ items }: { items: readonly string[] }) {
   return <Done icon="circle-dashed" items={items} />;
 }
 
-export function SiteScreen({ steps, back }: { steps: ReactNode; back: () => void }) {
+// Only fixed-size pixels cross the bridge. The app never parses website HTML.
+function FirstPage({ pixels }: { pixels: Uint8Array }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    const { width, height } = siteSnapshot;
+    const frame = ctx.createImageData(width, height);
+    frame.data.set(pixels);
+    ctx.putImageData(frame, 0, 0);
+  }, [pixels]);
+  return <canvas ref={ref} {...siteSnapshot} style={{ display: "block", width: "100%", height: 300, objectFit: "cover", objectPosition: "top" }} />;
+}
+
+export function SiteScreen({ steps, back, site, busy, notices, prepare }: {
+  steps: ReactNode; back: () => void; site: SiteSelection | undefined; busy: boolean; notices: ReactNode;
+  prepare: (...args: ["site-pack"] | ["site-preview" | "site-reserve", string]) => void;
+}) {
+  const size = site && (site.bytes >= 1000000 ? `${(site.bytes / 1000000).toFixed(1)} MB` : `${site.bytes.toLocaleString()} bytes`);
+  const need = site ? undefined : "Choose a website folder first";
   return (
     <>
       <Head title="Deploy a website" text="Your pages travel with the agent in one sealed package. Every clone can serve them."
-        actions={<><Btn label="Other ways" icon="arrow-right" onClick={back} /><Btn label="Choose another folder" icon="folder-open" soon /><Btn label="Reserve runtime" kind="go" soon /></>}>
+        actions={<>
+          <Btn label="Other ways" icon="arrow-right" onClick={back} disabled={busy} />
+          <button type="button" className="btn" id="site-pack" data-bunker-setup="site-pack"
+            disabled={busy} onClick={() => prepare("site-pack")}><Ic name="folder-open" />{site ? "Choose another folder" : "Choose folder"}</button>
+          <button type="button" className="btn go" id="site-reserve" data-bunker-setup="site-reserve" data-bunker-agent={site?.component}
+            title={need} disabled={busy || !site} onClick={() => site && prepare("site-reserve", site.component)}>Reserve runtime</button>
+        </>}>
         {steps}
       </Head>
+      {notices}
       <div className="body cols">
         <section>
-          <NotYet>Website packages aren’t switched on yet. Nothing on this screen is live.</NotYet>
-          <div className="page" role="img" aria-label="No website chosen yet" style={{ marginTop: 16 }}>
-            <div className="bar"><span className="code">{unknown}</span></div>
-            <div className="paper"><h3>No folder chosen yet</h3><p>Its first page shows here before you sign.</p></div>
+          <div className="page" role="img" aria-label={site ? "Preview of the website" : "No website chosen yet"}>
+            <div className="bar"><span className="code">{site ? `${site.name} / index.html` : unknown}</span></div>
+            {site ? <FirstPage pixels={site.pixels} /> :
+              <div className="paper"><h3>No folder chosen yet</h3><p>Choose the finished site with index.html at the top. Only include files meant to be public.</p></div>}
           </div>
           <div className="row" style={{ marginTop: 14 }}>
-            <Btn label="Open it on this Mac" icon="globe" soon /><span className="soft">Only you can see it until you sign.</span>
+            <button type="button" className="btn" id="site-preview" data-bunker-setup="site-preview" data-bunker-agent={site?.component}
+              title={need} disabled={busy || !site} onClick={() => site && prepare("site-preview", site.component)}>
+              <Ic name="globe" />Open it on this Mac
+            </button>
+            <span className="soft">Local preview. Scripts and outside requests are off.</span>
           </div>
         </section>
         <aside>
           <section className="sec"><h2>In the package</h2>
-            <Kv rows={[["Folder", unknown], ["Pages", unknown], ["Files", unknown], ["Opens with", <span className="code" key="open">index.html</span>]]} />
+            <Kv rows={[["Folder", site?.name ?? unknown], ["Pages", site?.pages ?? unknown],
+              ["Files", site ? `${site.files}, ${size}` : unknown], ["Opens with", <span className="code" key="open">index.html</span>]]} />
           </section>
-          <section className="sec"><h2>What gets checked</h2>
-            <Checks items={["Every page opens", "No broken links", "Every file is sealed, so a node can’t change it"]} />
+          <section className="sec"><h2>{site ? "It works" : "What gets checked"}</h2>
+            <Done icon={site ? "circle-check" : "circle-dashed"} items={["The first page opens", "Local page links resolve", "Every file has a verified hash"]} />
           </section>
-          <section className="sec"><h2>Its address</h2><p className="code">{unknown}</p>
-            <p className="soft" style={{ marginTop: 4 }}>Free, and it keeps this name for life. You can add a name you choose later.</p>
+          <section className="sec"><h2>Its address</h2><p className="code">moltbunker.dev</p>
+            <p className="soft" style={{ marginTop: 4 }}>You’ll see the assigned name before you sign. This step does not publish the website.</p>
           </section>
         </aside>
       </div>

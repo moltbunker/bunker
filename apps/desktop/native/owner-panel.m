@@ -82,6 +82,45 @@ static NSFont *bodyFont(void) { return [NSFont systemFontOfSize:13]; }
 static NSFont *medium(void) { return [NSFont systemFontOfSize:13 weight:NSFontWeightMedium]; }
 static NSFont *mono(void) { return [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular]; }
 
+static CGFloat header(NSView *sheet, NSImage *head, NSString *heading, NSString *detail, CGFloat width) {
+    NSImageView *icon = [[NSImageView alloc] initWithFrame:NSMakeRect(26, 26, 58, 42)];
+    icon.image = head;
+    icon.imageScaling = NSImageScaleProportionallyUpOrDown;
+    icon.accessibilityElement = NO;
+    [sheet addSubview:icon];
+    label(sheet, heading, NSMakeRect(100, 26, width-74, 23),
+          [NSFont systemFontOfSize:17 weight:NSFontWeightSemibold], ink());
+    NSTextField *description = label(sheet, detail, NSMakeRect(100, 52, width-74, 50), bodyFont(), soft());
+    CGFloat height = ceil([description.cell cellSizeForBounds:description.bounds].height);
+    [description setFrameSize:NSMakeSize(width-74, height)];
+    return 52 + height + 20;
+}
+
+static CGFloat vaultPath(NSView *sheet, NSString *vault, CGFloat y, CGFloat width) {
+    NSTextField *vaultLabel = label(sheet, @"Vault", NSMakeRect(26, y, width, 18), medium(), ink());
+    y += 22;
+    // Keep every path byte available without pushing the controls offscreen.
+    NSTextField *path = label(sheet, vault, NSMakeRect(26, y, width, 18), mono(), soft());
+    path.selectable = YES;
+    path.lineBreakMode = NSLineBreakByCharWrapping;
+    CGFloat height = ceil([path.cell cellSizeForBounds:NSMakeRect(0, 0, width, CGFLOAT_MAX)].height);
+    path.frame = NSMakeRect(26, y, width, height);
+    if (height > 48) {
+        vaultLabel.stringValue = @"Vault · Scroll to review the full path";
+        NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(26, y, width, 48)];
+        scroll.drawsBackground = NO;
+        scroll.hasVerticalScroller = YES;
+        scroll.autohidesScrollers = YES;
+        CGFloat available = scroll.contentSize.width;
+        height = ceil([path.cell cellSizeForBounds:NSMakeRect(0, 0, available, CGFLOAT_MAX)].height);
+        path.frame = NSMakeRect(0, 0, available, height);
+        scroll.documentView = path;
+        [sheet addSubview:scroll];
+        height = 48;
+    }
+    return y + height + 18;
+}
+
 static NSSecureTextField *passphrase(NSView *sheet, NSString *title, CGFloat y, CGFloat width) {
     label(sheet, title, NSMakeRect(26, y, width, 18), medium(), ink());
     NSSecureTextField *field = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(36, y+31, width-20, 18)];
@@ -92,6 +131,7 @@ static NSSecureTextField *passphrase(NSView *sheet, NSString *title, CGFloat y, 
     field.focusRingType = NSFocusRingTypeNone;
     field.accessibilityLabel = title;
     field.accessibilityHelp = @"Use 16–1,024 UTF-8 bytes.";
+    field.toolTip = field.accessibilityHelp;
     [sheet addSubview:field];
     return field;
 }
@@ -99,6 +139,8 @@ static NSSecureTextField *passphrase(NSView *sheet, NSString *title, CGFloat y, 
 @implementation OwnerPanel {
     NSTextField *_hint;
     OwnerButton *_confirm;
+    OwnerButton *_cancel;
+    OwnerSheet *_approval;
 }
 
 - (BOOL)canBecomeKeyWindow { return YES; }
@@ -108,7 +150,7 @@ static NSSecureTextField *passphrase(NSView *sheet, NSString *title, CGFloat y, 
     return changed;
 }
 
-- (OwnerButton *)button:(NSString *)title right:(CGFloat)x top:(CGFloat)y primary:(BOOL)primary {
+- (OwnerButton *)button:(NSString *)title on:(OwnerSheet *)sheet right:(CGFloat)x top:(CGFloat)y primary:(BOOL)primary {
     OwnerButton *button = [[OwnerButton alloc] init];
     button.title = title;
     button.primary = primary;
@@ -122,13 +164,32 @@ static NSSecureTextField *passphrase(NSView *sheet, NSString *title, CGFloat y, 
     [button addTrackingArea:[[NSTrackingArea alloc] initWithRect:NSZeroRect
         options:NSTrackingMouseEnteredAndExited | NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect
         owner:button userInfo:nil]];
-    [self.contentView addSubview:button];
+    [sheet addSubview:button];
     return button;
 }
 
+- (void)showSheet:(OwnerSheet *)sheet cancel:(OwnerButton *)cancel focus:(NSView *)focus {
+    self.defaultButtonCell = nil;
+    [self setContentSize:sheet.frame.size];
+    self.contentView = sheet;
+    cancel.keyEquivalent = @"\r";
+    self.defaultButtonCell = cancel.cell;
+    self.initialFirstResponder = focus;
+    [self center];
+    if (self.isVisible) [self makeFirstResponder:focus];
+}
+
+// Keep the same modal session, parent check and deadline. Continue cannot
+// return an approval. Only the subsequent explicit Sign action can do that.
+- (void)continueToApproval:(NSButton *)sender {
+    if (NSApp.modalWindow != self || sender.window != self || _confirm.window) return;
+    [self showSheet:_approval cancel:_cancel focus:_phrase];
+}
+
 - (void)decide:(id)sender {
-    if (NSApp.modalWindow == self)
-        [NSApp stopModalWithCode:sender == _confirm ? NSModalResponseOK : NSModalResponseCancel];
+    if (NSApp.modalWindow != self) return;
+    BOOL approved = sender == _confirm && _confirm.window == self;
+    [NSApp stopModalWithCode:approved ? NSModalResponseOK : NSModalResponseCancel];
 }
 
 - (void)cancelOperation:(id)sender { [self decide:nil]; }
@@ -151,13 +212,14 @@ static NSSecureTextField *passphrase(NSView *sheet, NSString *title, CGFloat y, 
     NSString *action = create ? @"Create vault" : unlock ? @"Read public key" :
                        release ? @"Sign release" : @"Sign activation";
     NSString *heading = create ? @"Create your owner vault" : @"Unlock your owner key";
+    // The signer knows which decision is requested. Names and payment
+    // amounts belong to separate operations and never come from the client.
     NSString *detail = create ? @"Choose a passphrase you can keep safe. There’s no reset." :
                        unlock ? @"Read your public key to identify this vault. Nothing will be signed." :
-                       release ? @"Prepare the clones for this release. Going live takes a separate approval." :
-                       @"Let the clones answer public requests until this release expires.";
+                       release ? @"It signs this agent’s release. Going live takes a separate signature." :
+                       @"It signs this agent’s activation so the clones can answer until the release expires.";
 
-    // Widen signing decisions just enough for every fingerprint on one line.
-    CGFloat width = signing ? ceil([@(argv[3]) sizeWithAttributes:@{NSFontAttributeName:mono()}].width)+8 : 368;
+    CGFloat width = 368;
     CGFloat right = 26 + width;
     self = [super initWithContentRect:NSMakeRect(0, 0, right+26, 520) styleMask:NSWindowStyleMaskBorderless
                              backing:NSBackingStoreBuffered defer:YES];
@@ -172,79 +234,67 @@ static NSSecureTextField *passphrase(NSView *sheet, NSString *title, CGFloat y, 
     self.hasShadow = YES;
     self.backgroundColor = NSColor.clearColor;
     self.animationBehavior = NSWindowAnimationBehaviorNone;
-    OwnerSheet *sheet = [[OwnerSheet alloc] initWithFrame:self.contentView.bounds];
-    self.contentView = sheet;
 
     unsigned long count = 0;
     const uint8_t *mark = getsectiondata(&_mh_execute_header, "__TEXT", "__owner_mark", &count);
     if (!mark || !count) return nil;
     NSImage *head = [[NSImage alloc] initWithData:[NSData dataWithBytes:mark length:count]];
     if (!head) return nil;
-    NSImageView *icon = [[NSImageView alloc] initWithFrame:NSMakeRect(26, 26, 58, 42)];
-    icon.image = head;
-    icon.imageScaling = NSImageScaleProportionallyUpOrDown;
-    icon.accessibilityElement = NO;
-    [sheet addSubview:icon];
-    label(sheet, heading, NSMakeRect(100, 26, width-74, 23),
-          [NSFont systemFontOfSize:17 weight:NSFontWeightSemibold], ink());
-    NSTextField *description = label(sheet, detail, NSMakeRect(100, 52, width-74, 50), bodyFont(), soft());
-    CGFloat y = 52 + ceil([description.cell cellSizeForBounds:description.bounds].height) + 20;
 
-    NSTextField *vaultLabel = label(sheet, @"Vault", NSMakeRect(26, y, width, 18), medium(), ink());
-    y += 22;
-    // Keep every path byte available without pushing the controls offscreen.
-    NSTextField *path = label(sheet, @(argv[2]), NSMakeRect(26, y, width, 18), mono(), soft());
-    path.selectable = YES;
-    path.lineBreakMode = NSLineBreakByCharWrapping;
-    CGFloat height = ceil([path.cell cellSizeForBounds:NSMakeRect(0, 0, width, CGFLOAT_MAX)].height);
-    path.frame = NSMakeRect(26, y, width, height);
-    if (height > 48) {
-        vaultLabel.stringValue = @"Vault · Scroll to review the full path";
-        NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(26, y, width, 48)];
-        scroll.drawsBackground = NO;
-        scroll.hasVerticalScroller = YES;
-        scroll.autohidesScrollers = YES;
-        CGFloat available = scroll.contentSize.width;
-        height = ceil([path.cell cellSizeForBounds:NSMakeRect(0, 0, available, CGFLOAT_MAX)].height);
-        path.frame = NSMakeRect(0, 0, available, height);
-        scroll.documentView = path;
-        [sheet addSubview:scroll];
-        height = 48;
-    }
-    y += height + 18;
-    if (signing) {
-        NSArray *labels = @[@"Owner public key", @"Release SHA-256",
-                            release ? @"Component SHA-256" : @"Activation SHA-256"];
-        for (int i = 0; i < 3; ++i) {
-            label(sheet, labels[i], NSMakeRect(26, y, width, 18), medium(), ink());
-            NSTextField *pin = label(sheet, @(argv[i+3]), NSMakeRect(26, y+22, width, 18), mono(), soft());
-            pin.selectable = YES;
-            y += 54;
-        }
-    }
-
-    _phrase = passphrase(sheet, create ? @"New passphrase" : @"Owner passphrase", y, width);
+    _approval = [[OwnerSheet alloc] initWithFrame:self.contentView.bounds];
+    CGFloat y = header(_approval, head, heading, detail, width);
+    if (!signing) y = vaultPath(_approval, @(argv[2]), y, width);
+    _phrase = passphrase(_approval, create ? @"New passphrase" : @"Passphrase", y, width);
     if (create) {
         y += 70;
-        _repeat = passphrase(sheet, @"Repeat your passphrase", y, width);
+        _repeat = passphrase(_approval, @"Repeat your passphrase", y, width);
     }
-    _hint = label(sheet, @"Use 16–1,024 UTF-8 bytes.", NSMakeRect(26, y+64, width, 20),
-                  [NSFont systemFontOfSize:12], soft());
-    y += 102;
-    label(sheet, @"Bunker Owner", NSMakeRect(26, y+7, 120, 18), medium(), soft());
-    _confirm = [self button:action right:right top:y primary:YES];
-    NSButton *cancel = [self button:@"Cancel" right:NSMinX(_confirm.frame)-10 top:y primary:NO];
-    cancel.keyEquivalent = @"\r";
-    self.defaultButtonCell = cancel.cell;
-    self.initialFirstResponder = _phrase;
-    [self setContentSize:NSMakeSize(right+26, y+56)];
-    [self center];
+    if (signing) {
+        y += 76;
+        _hint = label(_approval, @"", NSMakeRect(26, y+7, 210, 20), [NSFont systemFontOfSize:12], soft());
+    } else {
+        _hint = label(_approval, @"Use 16–1,024 UTF-8 bytes.", NSMakeRect(26, y+64, width, 20),
+                      [NSFont systemFontOfSize:12], soft());
+        y += 102;
+        label(_approval, @"Bunker Owner", NSMakeRect(26, y+7, 120, 18), medium(), soft());
+    }
+    _confirm = [self button:signing ? @"Sign" : action on:_approval right:right top:y primary:YES];
+    _confirm.accessibilityLabel = action;
+    _cancel = [self button:@"Cancel" on:_approval right:NSMinX(_confirm.frame)-10 top:y primary:NO];
+    [_approval setFrameSize:NSMakeSize(right+26, y+56)];
+    if (!signing) {
+        [self showSheet:_approval cancel:_cancel focus:_phrase];
+        return self;
+    }
+
+    // Review the actual vault and all three pins at full width before
+    // attaching the compact passphrase sheet to the window.
+    width = ceil([@(argv[3]) sizeWithAttributes:@{NSFontAttributeName:mono()}].width)+8;
+    right = 26 + width;
+    OwnerSheet *review = [[OwnerSheet alloc] initWithFrame:NSMakeRect(0, 0, right+26, 520)];
+    y = header(review, head, release ? @"Review this release" : @"Review this activation",
+               release ? @"Check the key and fingerprints before preparing the clones. You’ll approve activation separately." :
+                         @"Check the key and fingerprints before letting the clones answer public requests.", width);
+    y = vaultPath(review, @(argv[2]), y, width);
+    NSArray *labels = @[@"Owner public key", @"Release SHA-256",
+                        release ? @"Component SHA-256" : @"Activation SHA-256"];
+    for (int i = 0; i < 3; ++i) {
+        label(review, labels[i], NSMakeRect(26, y, width, 18), medium(), ink());
+        NSTextField *pin = label(review, @(argv[i+3]), NSMakeRect(26, y+22, width, 18), mono(), soft());
+        pin.selectable = YES;
+        y += 54;
+    }
+    OwnerButton *next = [self button:@"Continue" on:review right:right top:y primary:YES];
+    next.action = @selector(continueToApproval:);
+    OwnerButton *cancel = [self button:@"Cancel" on:review right:NSMinX(next.frame)-10 top:y primary:NO];
+    [review setFrameSize:NSMakeSize(right+26, y+56)];
+    [self showSheet:review cancel:cancel focus:cancel];
     return self;
 }
 
 - (void)showInvalidPhrase {
     _hint.stringValue = _repeat ? @"⚠  Match both entries. Use 16–1,024 UTF-8 bytes." :
-                                  @"⚠  Use a passphrase of 16–1,024 UTF-8 bytes.";
+                                  @"⚠  Use 16–1,024 UTF-8 bytes.";
     _hint.textColor = color(0xffbe6f);
     if (self.isVisible) {
         NSAccessibilityPostNotificationWithUserInfo(self, NSAccessibilityAnnouncementRequestedNotification,

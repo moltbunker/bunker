@@ -44,11 +44,14 @@ export type WasmFleet = {
   component: string;
   agent: string;
   routes: string[];
+  // The assigned name follows the site. It says nothing about reachability.
+  siteUrl?: string;
   created: number;
   expires: number;
   active: boolean;
   running: boolean;
   slots: WasmFleetSlot[];
+  hosting?: { nodes: number; epoch: number; holders: number; confirmed: number };
   // One exact commit the source was fetched from, as
   // github.com/OWNER/REPO@COMMIT with an optional /FOLDER. Empty for a local
   // folder. The owner's signature does not cover it.
@@ -126,9 +129,22 @@ function consistent(fleet: WasmFleet) {
   }
 }
 
+function validHosting(v: unknown) {
+  if (!record(v, 4)) return false;
+  const { nodes, epoch, holders, confirmed } = v;
+  return typeof nodes === "number" && Number.isInteger(nodes) && nodes >= 0 && nodes <= 6 &&
+    typeof epoch === "number" && Number.isSafeInteger(epoch) && epoch >= 0 &&
+    typeof holders === "number" && Number.isInteger(holders) && holders >= 0 && holders <= Math.min(nodes, 4) &&
+    typeof confirmed === "number" && Number.isInteger(confirmed) && confirmed >= 0 && confirmed <= nodes &&
+    (epoch > 0 ? nodes > 0 : holders === 0 && confirmed === 0);
+}
+
 export function validFleet(value: unknown): value is WasmFleet {
+  if (!value || typeof value !== "object") return false;
+  const hosting = Object.hasOwn(value, "hosting");
+  const site = Object.hasOwn(value, "siteUrl");
   if (
-    !record(value, 16) ||
+    !record(value, 16 + Number(hosting) + Number(site)) || (hosting && !validHosting(value.hosting)) ||
     typeof value.name !== "string" || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(value.name) ||
     typeof value.source !== "string" ||
     (value.source !== "" && (!fleetSource.test(value.source) || value.source.includes(".."))) ||
@@ -143,6 +159,8 @@ export function validFleet(value: unknown): value is WasmFleet {
     !Array.isArray(value.routes) || value.routes.length < 1 || value.routes.length > 8 ||
     value.routes.some((route) => typeof route !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(route)) ||
     new Set(value.routes).size !== value.routes.length ||
+    (site && (value.routes.length !== 1 || value.routes[0] !== "site" || typeof value.siteUrl !== "string" ||
+      !/^https:\/\/[a-z]{4}-[a-z]{4}-[a-z2-7]{51}[aq]\.moltbunker\.dev\/$/.test(value.siteUrl))) ||
     !Array.isArray(value.slots) || value.slots.length !== 3
   ) return false;
   const keys = new Set([value.owner]);

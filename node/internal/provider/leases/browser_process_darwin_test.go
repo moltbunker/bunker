@@ -27,7 +27,13 @@ func TestDaemonBrowserAdapter(t *testing.T) {
 	if err != nil || !filepath.IsAbs(node) {
 		t.Fatal("browser check requires an absolute Node executable")
 	}
+	testReaderAdapter(t, nil, func(reader *stageProcess, ctx context.Context, line []byte) string {
+		return reader.checkBrowserAdapter(t, node, ctx, line)
+	})
+}
 
+func testReaderAdapter(t *testing.T, extra []string, visit func(*stageProcess, context.Context, []byte) string) {
+	t.Helper()
 	r := newRequesterScenario(t, false)
 	a, b, c := r.a, r.b, r.c
 	a.reserveCLI(t, r.dep, r.selection, true)
@@ -93,13 +99,14 @@ func TestDaemonBrowserAdapter(t *testing.T) {
 		}
 	}
 	query("before")
-	reader.checkBrowserAdapter(t, node, append([]string{"browse-public", uri}, flags...))
+	args := append([]string{"browse-public", uri}, flags...)
+	reader.runAdapter(t, append(args, extra...), visit)
 	query("after")
 	reader.stop(t)
 	b.stop(t)
 }
 
-func (s *stageProcess) checkBrowserAdapter(t *testing.T, node string, args []string) {
+func (s *stageProcess) runAdapter(t *testing.T, args []string, visit func(*stageProcess, context.Context, []byte) string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 65*time.Second)
 	defer cancel()
@@ -126,6 +133,31 @@ func (s *stageProcess) checkBrowserAdapter(t *testing.T, node string, args []str
 	if !startup.Stop() || err != nil {
 		t.Fatal("browser adapter did not emit a bounded startup line")
 	}
+	port := visit(s, ctx, line)
+	if err := cmd.Process.Signal(os.Interrupt); err != nil {
+		t.Fatal("browser adapter exited before interrupt")
+	}
+	shutdown := time.AfterFunc(5*time.Second, cancel)
+	err = cmd.Wait()
+	if !shutdown.Stop() || err != nil || ctx.Err() != nil {
+		t.Fatal("browser adapter did not exit cleanly")
+	}
+	for end := time.Now().Add(2 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		conn, err := net.DialTimeout("tcp4", "127.0.0.1:"+port, time.Second)
+		if conn != nil {
+			_ = conn.Close()
+		}
+		if errors.Is(err, syscall.ECONNREFUSED) {
+			return
+		}
+		if time.Now().After(end) {
+			t.Fatal("could not confirm browser listener shutdown")
+		}
+	}
+}
+
+func (s *stageProcess) checkBrowserAdapter(t *testing.T, node string, ctx context.Context, line []byte) string {
+	t.Helper()
 	var row map[string]string
 	if json.Unmarshal(line, &row) != nil || len(row) != 3 || row["generation"] != s.generation {
 		t.Fatal("invalid browser adapter startup record")
@@ -155,19 +187,5 @@ func (s *stageProcess) checkBrowserAdapter(t *testing.T, node string, args []str
 		t.Fatal("browser reader check failed, exit code", browser.ProcessState.ExitCode(), run.Err())
 	}
 
-	if err := cmd.Process.Signal(os.Interrupt); err != nil {
-		t.Fatal("browser adapter exited before interrupt")
-	}
-	shutdown := time.AfterFunc(5*time.Second, cancel)
-	err = cmd.Wait()
-	if !shutdown.Stop() || err != nil || ctx.Err() != nil {
-		t.Fatal("browser adapter did not exit cleanly")
-	}
-	conn, err := net.DialTimeout("tcp4", "127.0.0.1:"+link[1], time.Second)
-	if conn != nil {
-		_ = conn.Close()
-	}
-	if !errors.Is(err, syscall.ECONNREFUSED) {
-		t.Fatal("could not confirm browser listener shutdown")
-	}
+	return link[1]
 }

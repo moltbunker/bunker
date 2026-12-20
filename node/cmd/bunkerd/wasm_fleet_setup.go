@@ -279,7 +279,7 @@ func verifiedFleet(dir, pin, owner string, signed []byte) (fleetSpec, error) {
 		return fleetSpec{}, errWasmProfile
 	}
 	f.r, f.activation = r, sha256.Sum256(body)
-	if f.place, err = readPlacement(dir); err != nil {
+	if f.place, err = readPlacement(dir); err != nil || !f.place.validSiteWatchers(r) {
 		return fleetSpec{}, errWasmProfile
 	}
 	f.view = fleetView{Owner: owner, Release: pin}

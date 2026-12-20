@@ -80,12 +80,12 @@ export function Seg<T extends string>({ label, options, value, set, soon }: {
   label: string; options: readonly T[]; value: T | undefined; set?: ((value: T) => void) | undefined; soon?: boolean;
 }) {
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <fieldset className="seg" aria-label={label}>
       {options.map((o) => (
         <button type="button" key={o} aria-pressed={value === o} disabled={soon || !set}
           title={soon ? soonTitle : undefined} onClick={() => set?.(o)}>{o}</button>
       ))}
-    </div>
+    </fieldset>
   );
 }
 

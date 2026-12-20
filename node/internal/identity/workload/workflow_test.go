@@ -23,6 +23,33 @@ func workflowExample(t *testing.T) (*Agent, WorkflowCall) {
 	}
 }
 
+func TestWorkflowScheduleVersion(t *testing.T) {
+	agent, call := workflowExample(t)
+	raw, err := records.Canonical(call)
+	if err != nil || len(raw) == 0 || raw[0] != 0xb0 {
+		t.Fatal("manual calls must retain their original 16-field map")
+	}
+	call.NotBefore, call.Expires = 20, 30
+	if _, err := agent.ProposeWorkflow(call); !errors.Is(err, ErrScope) {
+		t.Fatal("manual version accepted a timer")
+	}
+	call.Version = 2
+	signed, err := agent.ProposeWorkflow(call)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := records.OpenTyped[WorkflowCall](signed, agent.Public())
+	if err != nil || got != call {
+		t.Fatal("lost signed delivery time")
+	}
+	for _, invalid := range []int64{-1, 0, 30, 31} {
+		call.NotBefore = invalid
+		if _, err := agent.ProposeWorkflow(call); !errors.Is(err, ErrScope) {
+			t.Fatal("signed invalid timer")
+		}
+	}
+}
+
 func TestWorkflowCallSignature(t *testing.T) {
 	agent, q := workflowExample(t)
 	for _, binding := range []string{"model-complete", "email-send", "repository-read"} {

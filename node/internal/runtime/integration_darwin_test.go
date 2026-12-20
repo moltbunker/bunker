@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"bunker.local/node/internal/api"
 	"bunker.local/node/internal/profile"
 	wire "bunker.local/node/internal/rpc/workerv1"
 	"bunker.local/node/internal/scheduler"
@@ -140,7 +139,10 @@ func TestSameResults(t *testing.T) {
 	})
 }
 
-func TestCompetingJobAndCLI(t *testing.T) {
+// RunCompetingJobAndCLI keeps worker internals in this package. The external
+// test supplies the API server because the API itself depends on runtime.
+func RunCompetingJobAndCLI(t *testing.T, startServer func(string, *storage.Store, *scheduler.Scheduler) func(context.Context) error) {
+	t.Helper()
 	w, s := testWorker(t), testCapacity(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
@@ -159,14 +161,11 @@ func TestCompetingJobAndCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer state.Close()
-	server, err := api.Start(api.Config{Dir: p.Dir(), State: state, Capacity: s})
-	if err != nil {
-		t.Fatal(err)
-	}
+	shutdownServer := startServer(p.Dir(), state, s)
 	defer func() {
 		shutdown, stop := context.WithTimeout(context.Background(), 2*time.Second)
 		defer stop()
-		if err := server.Shutdown(shutdown); err != nil {
+		if err := shutdownServer(shutdown); err != nil {
 			t.Error(err)
 		}
 	}()

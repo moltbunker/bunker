@@ -17,6 +17,10 @@ def exercise(app, previews):
     require((ROOT / "docs/brand/moltbot.svg").read_bytes() in owner and
             b"PanelTestApp" not in owner and b"OwnerFixture" not in owner,
             "Unexpected signer artwork or test driver")
+    require(all(label + b"\0" in owner for label in (
+        b"Review this release", b"Review this activation", b"Continue",
+        b"Unlock your owner key", b"Passphrase", b"Sign",
+    )), "Rebuild the package with the native owner review and signing panels")
     require(digest(payload / "bunker-owner").encode() in (payload / "bunkerd").read_bytes(),
             "Daemon does not pin this signer")
     with tempfile.TemporaryDirectory(prefix="bunker-panel-", dir="/private/tmp") as tmp:

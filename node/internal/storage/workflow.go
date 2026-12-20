@@ -52,6 +52,13 @@ func (e *WorkflowEntry) apply(phase string, d workflowData) bool {
 		(e.Phase == "") != (len(d.Request) != 0) || (phase == "completed") != (len(d.Reply) != 0) {
 		return false
 	}
+	if phase == "cancelled" {
+		if (e.Phase != "pending_approval" && e.Phase != "queued") || len(d.Approval) != 0 {
+			return false
+		}
+		e.Phase = phase
+		return true
+	}
 	switch e.Phase {
 	case "":
 		if phase != "queued" && (phase != "pending_approval" || len(d.Approval) != 0) {
@@ -133,6 +140,11 @@ func (j *WorkflowJournal) load(ctx context.Context, q statedb.DBTX, id policy.Di
 			return workflowHistory{}, ErrWorkflowConflict
 		}
 		phase := workflowPhases[step]
+		// The predecessor determines which terminal event is legal. The
+		// sealed phase and chain digest authenticate that choice.
+		if phase == "completed" && h.entry.Phase != "uncertain" {
+			phase = "cancelled"
+		}
 		raw, err := j.open(j.associated(id, phase, h.tail), ciphertext)
 		if err != nil {
 			return workflowHistory{}, err
@@ -228,6 +240,9 @@ func (j *WorkflowJournal) Change(ctx context.Context, id policy.Digest, from str
 		return ErrWorkflowConflict
 	}
 	step := slices.Index(workflowPhases[:], next.Phase)
+	if next.Phase == "cancelled" {
+		step = slices.Index(workflowPhases[:], "completed")
+	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO workflow_event(operation,phase,ciphertext) VALUES(?,?,?)`,
 		id[:], step, ciphertext); err != nil {
 		return fmt.Errorf("record workflow event: %w", err)

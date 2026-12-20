@@ -195,8 +195,8 @@ function Current({ client, status }: { client: Client; status: NodeStatus }) {
   const [view, setView] = useState<ProviderView>();
   // When the last answer came, and whether Refresh asked for it, so a press
   // always shows that it asked again, even within the same second.
-  const [checked, setChecked] = useState<{ at: Date; asked: boolean }>();
-  const asked = useRef(false);
+  const [checked, setChecked] = useState<{ at: Date; manual: number }>();
+  const refreshes = useRef(0);
   const observer = useRef<ReturnType<typeof observeProvider> | undefined>(undefined);
   const { profile, generation } = status;
   useLayoutEffect(() => {
@@ -205,8 +205,9 @@ function Current({ client, status }: { client: Client; status: NodeStatus }) {
       { profile, generation },
       (next) => {
         setView(next);
-        setChecked(next ? { at: new Date(), asked: asked.current } : undefined);
-        asked.current = false;
+        // The observer publishes undefined when it starts a read. Only a
+        // response can complete the refresh, even on a very fast local node.
+        setChecked(next ? { at: new Date(), manual: refreshes.current } : undefined);
       },
       window,
       () => document.visibilityState === "visible",
@@ -220,9 +221,12 @@ function Current({ client, status }: { client: Client; status: NodeStatus }) {
   return (
     <>
       <div className="provider-heading">
-        <p>Boot {generation} · Scheduler reservations{checked && ` · Checked ${checked.asked ? "again " : ""}${checked.at.toLocaleTimeString([], { hour12: false })}`}</p>
+        <p aria-live="polite">Boot {generation} · Scheduler reservations{checked && <>
+          {" · Checked "}{checked.at.toLocaleTimeString([], { hour12: false })}
+          {checked.manual > 0 && ` · Refresh ${checked.manual}`}
+        </>}</p>
         <button type="button" disabled={!view} onClick={() => {
-            asked.current = true;
+            refreshes.current++;
             observer.current?.refresh();
           }}>
           <RefreshCw aria-hidden="true" />

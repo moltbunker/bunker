@@ -19,6 +19,8 @@ func main() {
 	root := buildinfo.Command("bunkerd", "Run a local Bunker node")
 	root.AddCommand(runCommand(), watchCommand(), checkProviderCommand(), checkUpdateCommand(), inspectStagingCommand(), releaseStagingCommand(), retirementCommand(true), retirementCommand(false))
 	root.AddCommand(platformCommands()...)
+	root.AddCommand(storageNodeCommand())
+	root.AddCommand(walletSimulationCommand(), localCheckerCommand())
 	limits := providerLimitsCommand()
 	if profile.ManagedLimitsSupported {
 		root.AddCommand(limits, providerControlCommand(), readerControlCommand(), paperControlCommand())

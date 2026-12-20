@@ -19,69 +19,80 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Control_Challenge_FullMethodName              = "/bunker.control.v1.Control/Challenge"
-	Control_GetStatus_FullMethodName              = "/bunker.control.v1.Control/GetStatus"
-	Control_Watch_FullMethodName                  = "/bunker.control.v1.Control/Watch"
-	Control_Plan_FullMethodName                   = "/bunker.control.v1.Control/Plan"
-	Control_Approve_FullMethodName                = "/bunker.control.v1.Control/Approve"
-	Control_Deploy_FullMethodName                 = "/bunker.control.v1.Control/Deploy"
-	Control_Inspect_FullMethodName                = "/bunker.control.v1.Control/Inspect"
-	Control_Cancel_FullMethodName                 = "/bunker.control.v1.Control/Cancel"
-	Control_Drain_FullMethodName                  = "/bunker.control.v1.Control/Drain"
-	Control_Stop_FullMethodName                   = "/bunker.control.v1.Control/Stop"
-	Control_Invoke_FullMethodName                 = "/bunker.control.v1.Control/Invoke"
-	Control_CancelInvocation_FullMethodName       = "/bunker.control.v1.Control/CancelInvocation"
-	Control_QueryPublic_FullMethodName            = "/bunker.control.v1.Control/QueryPublic"
-	Control_GetActivity_FullMethodName            = "/bunker.control.v1.Control/GetActivity"
-	Control_WatchActivity_FullMethodName          = "/bunker.control.v1.Control/WatchActivity"
-	Control_LockPlacement_FullMethodName          = "/bunker.control.v1.Control/LockPlacement"
-	Control_ReservePlacement_FullMethodName       = "/bunker.control.v1.Control/ReservePlacement"
-	Control_PrepareLaunch_FullMethodName          = "/bunker.control.v1.Control/PrepareLaunch"
-	Control_CommitLaunch_FullMethodName           = "/bunker.control.v1.Control/CommitLaunch"
-	Control_GetLaunchSnapshot_FullMethodName      = "/bunker.control.v1.Control/GetLaunchSnapshot"
-	Control_GetAvailability_FullMethodName        = "/bunker.control.v1.Control/GetAvailability"
-	Control_QueryLocalPaper_FullMethodName        = "/bunker.control.v1.Control/QueryLocalPaper"
-	Control_Workflow_FullMethodName               = "/bunker.control.v1.Control/Workflow"
-	Control_GetNodeReview_FullMethodName          = "/bunker.control.v1.Control/GetNodeReview"
-	Control_GetProviderStatus_FullMethodName      = "/bunker.control.v1.Control/GetProviderStatus"
-	Control_ListAgents_FullMethodName             = "/bunker.control.v1.Control/ListAgents"
-	Control_WatchAgents_FullMethodName            = "/bunker.control.v1.Control/WatchAgents"
-	Control_PrepareAgent_FullMethodName           = "/bunker.control.v1.Control/PrepareAgent"
-	Control_EnrollAgent_FullMethodName            = "/bunker.control.v1.Control/EnrollAgent"
-	Control_ProveAgent_FullMethodName             = "/bunker.control.v1.Control/ProveAgent"
-	Control_ActivateAgent_FullMethodName          = "/bunker.control.v1.Control/ActivateAgent"
-	Control_ChangeAgent_FullMethodName            = "/bunker.control.v1.Control/ChangeAgent"
-	Control_PlanAgentData_FullMethodName          = "/bunker.control.v1.Control/PlanAgentData"
-	Control_QueryAgent_FullMethodName             = "/bunker.control.v1.Control/QueryAgent"
-	Control_GetDiagnostics_FullMethodName         = "/bunker.control.v1.Control/GetDiagnostics"
-	Control_GetReportPage_FullMethodName          = "/bunker.control.v1.Control/GetReportPage"
-	Control_CreateProject_FullMethodName          = "/bunker.control.v1.Control/CreateProject"
-	Control_BuildAgent_FullMethodName             = "/bunker.control.v1.Control/BuildAgent"
-	Control_InspectBuild_FullMethodName           = "/bunker.control.v1.Control/InspectBuild"
-	Control_TestBuild_FullMethodName              = "/bunker.control.v1.Control/TestBuild"
-	Control_OpenOwner_FullMethodName              = "/bunker.control.v1.Control/OpenOwner"
-	Control_ApproveAgentRelease_FullMethodName    = "/bunker.control.v1.Control/ApproveAgentRelease"
-	Control_ApproveAgentActivation_FullMethodName = "/bunker.control.v1.Control/ApproveAgentActivation"
-	Control_ProviderControl_FullMethodName        = "/bunker.control.v1.Control/ProviderControl"
-	Control_BuildProject_FullMethodName           = "/bunker.control.v1.Control/BuildProject"
-	Control_BuildGitHub_FullMethodName            = "/bunker.control.v1.Control/BuildGitHub"
-	Control_CheckFollows_FullMethodName           = "/bunker.control.v1.Control/CheckFollows"
-	Control_RecoveryKit_FullMethodName            = "/bunker.control.v1.Control/RecoveryKit"
-	Control_PrepareWasmRelease_FullMethodName     = "/bunker.control.v1.Control/PrepareWasmRelease"
-	Control_ReadWasm_FullMethodName               = "/bunker.control.v1.Control/ReadWasm"
-	Control_GetDeploymentTerms_FullMethodName     = "/bunker.control.v1.Control/GetDeploymentTerms"
-	Control_RunHarness_FullMethodName             = "/bunker.control.v1.Control/RunHarness"
-	Control_ValidateManifest_FullMethodName       = "/bunker.control.v1.Control/ValidateManifest"
-	Control_VerifyPlan_FullMethodName             = "/bunker.control.v1.Control/VerifyPlan"
-	Control_VerifyRelease_FullMethodName          = "/bunker.control.v1.Control/VerifyRelease"
-	Control_VerifyActivation_FullMethodName       = "/bunker.control.v1.Control/VerifyActivation"
-	Control_ReviewPaperBuild_FullMethodName       = "/bunker.control.v1.Control/ReviewPaperBuild"
-	Control_ProposePaperBuild_FullMethodName      = "/bunker.control.v1.Control/ProposePaperBuild"
-	Control_VerifyPaperBuild_FullMethodName       = "/bunker.control.v1.Control/VerifyPaperBuild"
-	Control_MeasureBuilder_FullMethodName         = "/bunker.control.v1.Control/MeasureBuilder"
-	Control_ApplyPaperBuild_FullMethodName        = "/bunker.control.v1.Control/ApplyPaperBuild"
-	Control_ServePublicReader_FullMethodName      = "/bunker.control.v1.Control/ServePublicReader"
-	Control_GetBuildStatus_FullMethodName         = "/bunker.control.v1.Control/GetBuildStatus"
+	Control_Challenge_FullMethodName                  = "/bunker.control.v1.Control/Challenge"
+	Control_GetStatus_FullMethodName                  = "/bunker.control.v1.Control/GetStatus"
+	Control_Watch_FullMethodName                      = "/bunker.control.v1.Control/Watch"
+	Control_Plan_FullMethodName                       = "/bunker.control.v1.Control/Plan"
+	Control_Approve_FullMethodName                    = "/bunker.control.v1.Control/Approve"
+	Control_Deploy_FullMethodName                     = "/bunker.control.v1.Control/Deploy"
+	Control_Inspect_FullMethodName                    = "/bunker.control.v1.Control/Inspect"
+	Control_Cancel_FullMethodName                     = "/bunker.control.v1.Control/Cancel"
+	Control_Drain_FullMethodName                      = "/bunker.control.v1.Control/Drain"
+	Control_Stop_FullMethodName                       = "/bunker.control.v1.Control/Stop"
+	Control_Invoke_FullMethodName                     = "/bunker.control.v1.Control/Invoke"
+	Control_CancelInvocation_FullMethodName           = "/bunker.control.v1.Control/CancelInvocation"
+	Control_QueryPublic_FullMethodName                = "/bunker.control.v1.Control/QueryPublic"
+	Control_GetActivity_FullMethodName                = "/bunker.control.v1.Control/GetActivity"
+	Control_WatchActivity_FullMethodName              = "/bunker.control.v1.Control/WatchActivity"
+	Control_LockPlacement_FullMethodName              = "/bunker.control.v1.Control/LockPlacement"
+	Control_ReservePlacement_FullMethodName           = "/bunker.control.v1.Control/ReservePlacement"
+	Control_PrepareLaunch_FullMethodName              = "/bunker.control.v1.Control/PrepareLaunch"
+	Control_CommitLaunch_FullMethodName               = "/bunker.control.v1.Control/CommitLaunch"
+	Control_GetLaunchSnapshot_FullMethodName          = "/bunker.control.v1.Control/GetLaunchSnapshot"
+	Control_GetAvailability_FullMethodName            = "/bunker.control.v1.Control/GetAvailability"
+	Control_QueryLocalPaper_FullMethodName            = "/bunker.control.v1.Control/QueryLocalPaper"
+	Control_Workflow_FullMethodName                   = "/bunker.control.v1.Control/Workflow"
+	Control_GetNodeReview_FullMethodName              = "/bunker.control.v1.Control/GetNodeReview"
+	Control_GetProviderStatus_FullMethodName          = "/bunker.control.v1.Control/GetProviderStatus"
+	Control_ListAgents_FullMethodName                 = "/bunker.control.v1.Control/ListAgents"
+	Control_WatchAgents_FullMethodName                = "/bunker.control.v1.Control/WatchAgents"
+	Control_PrepareAgent_FullMethodName               = "/bunker.control.v1.Control/PrepareAgent"
+	Control_EnrollAgent_FullMethodName                = "/bunker.control.v1.Control/EnrollAgent"
+	Control_ProveAgent_FullMethodName                 = "/bunker.control.v1.Control/ProveAgent"
+	Control_ActivateAgent_FullMethodName              = "/bunker.control.v1.Control/ActivateAgent"
+	Control_ChangeAgent_FullMethodName                = "/bunker.control.v1.Control/ChangeAgent"
+	Control_PlanAgentData_FullMethodName              = "/bunker.control.v1.Control/PlanAgentData"
+	Control_PrivateStorage_FullMethodName             = "/bunker.control.v1.Control/PrivateStorage"
+	Control_QueryAgent_FullMethodName                 = "/bunker.control.v1.Control/QueryAgent"
+	Control_GetDiagnostics_FullMethodName             = "/bunker.control.v1.Control/GetDiagnostics"
+	Control_GetReportPage_FullMethodName              = "/bunker.control.v1.Control/GetReportPage"
+	Control_CreateProject_FullMethodName              = "/bunker.control.v1.Control/CreateProject"
+	Control_BuildAgent_FullMethodName                 = "/bunker.control.v1.Control/BuildAgent"
+	Control_InspectBuild_FullMethodName               = "/bunker.control.v1.Control/InspectBuild"
+	Control_TestBuild_FullMethodName                  = "/bunker.control.v1.Control/TestBuild"
+	Control_OpenOwner_FullMethodName                  = "/bunker.control.v1.Control/OpenOwner"
+	Control_ApproveAgentRelease_FullMethodName        = "/bunker.control.v1.Control/ApproveAgentRelease"
+	Control_ApproveAgentActivation_FullMethodName     = "/bunker.control.v1.Control/ApproveAgentActivation"
+	Control_ProviderControl_FullMethodName            = "/bunker.control.v1.Control/ProviderControl"
+	Control_BuildProject_FullMethodName               = "/bunker.control.v1.Control/BuildProject"
+	Control_BuildGitHub_FullMethodName                = "/bunker.control.v1.Control/BuildGitHub"
+	Control_CheckFollows_FullMethodName               = "/bunker.control.v1.Control/CheckFollows"
+	Control_RecoveryKit_FullMethodName                = "/bunker.control.v1.Control/RecoveryKit"
+	Control_PrepareWasmRelease_FullMethodName         = "/bunker.control.v1.Control/PrepareWasmRelease"
+	Control_ReadWasm_FullMethodName                   = "/bunker.control.v1.Control/ReadWasm"
+	Control_GetDeploymentTerms_FullMethodName         = "/bunker.control.v1.Control/GetDeploymentTerms"
+	Control_RunHarness_FullMethodName                 = "/bunker.control.v1.Control/RunHarness"
+	Control_ValidateManifest_FullMethodName           = "/bunker.control.v1.Control/ValidateManifest"
+	Control_VerifyPlan_FullMethodName                 = "/bunker.control.v1.Control/VerifyPlan"
+	Control_VerifyRelease_FullMethodName              = "/bunker.control.v1.Control/VerifyRelease"
+	Control_VerifyActivation_FullMethodName           = "/bunker.control.v1.Control/VerifyActivation"
+	Control_ReviewPaperBuild_FullMethodName           = "/bunker.control.v1.Control/ReviewPaperBuild"
+	Control_ProposePaperBuild_FullMethodName          = "/bunker.control.v1.Control/ProposePaperBuild"
+	Control_VerifyPaperBuild_FullMethodName           = "/bunker.control.v1.Control/VerifyPaperBuild"
+	Control_MeasureBuilder_FullMethodName             = "/bunker.control.v1.Control/MeasureBuilder"
+	Control_ApplyPaperBuild_FullMethodName            = "/bunker.control.v1.Control/ApplyPaperBuild"
+	Control_ServePublicReader_FullMethodName          = "/bunker.control.v1.Control/ServePublicReader"
+	Control_GetBuildStatus_FullMethodName             = "/bunker.control.v1.Control/GetBuildStatus"
+	Control_LocalPayment_FullMethodName               = "/bunker.control.v1.Control/LocalPayment"
+	Control_GetWallet_FullMethodName                  = "/bunker.control.v1.Control/GetWallet"
+	Control_QuotePayment_FullMethodName               = "/bunker.control.v1.Control/QuotePayment"
+	Control_RequestPayment_FullMethodName             = "/bunker.control.v1.Control/RequestPayment"
+	Control_CancelPayment_FullMethodName              = "/bunker.control.v1.Control/CancelPayment"
+	Control_SubmitSimulatedPayment_FullMethodName     = "/bunker.control.v1.Control/SubmitSimulatedPayment"
+	Control_SettleSimulatedPayment_FullMethodName     = "/bunker.control.v1.Control/SettleSimulatedPayment"
+	Control_RefundSimulatedPayment_FullMethodName     = "/bunker.control.v1.Control/RefundSimulatedPayment"
+	Control_ReorganizeSimulatedPayment_FullMethodName = "/bunker.control.v1.Control/ReorganizeSimulatedPayment"
+	Control_ReconcileSimulatedPayment_FullMethodName  = "/bunker.control.v1.Control/ReconcileSimulatedPayment"
 )
 
 // ControlClient is the client API for Control service.
@@ -136,6 +147,8 @@ type ControlClient interface {
 	// What the owner would sign to let an agent open its own data, or to take
 	// that back. Nothing changes until ChangeAgent brings the signed answer.
 	PlanAgentData(ctx context.Context, in *AgentDataRequest, opts ...grpc.CallOption) (*AgentDataPlan, error)
+	// Owner device only. Storage subkeys never travel to a replica.
+	PrivateStorage(ctx context.Context, in *PrivateStorageRequest, opts ...grpc.CallOption) (*PrivateStorageReply, error)
 	// Send one public request through the agent's own reader.
 	QueryAgent(ctx context.Context, in *QueryAgentRequest, opts ...grpc.CallOption) (*AgentAnswer, error)
 	// Bounded host checks and diagnostic records for the CLI.
@@ -178,6 +191,19 @@ type ControlClient interface {
 	ServePublicReader(ctx context.Context, in *PublicReaderRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PublicReaderReady], error)
 	// Only for the local authoring principals. No inputs or signatures are returned.
 	GetBuildStatus(ctx context.Context, in *BuildStatusRequest, opts ...grpc.CallOption) (*BuildStatus, error)
+	// Disposable local EVM. The paired desktop may only read balance and status.
+	LocalPayment(ctx context.Context, in *LocalPaymentRequest, opts ...grpc.CallOption) (*LocalPaymentReply, error)
+	// Disposable simulator only. No signing material, destination or network input.
+	GetWallet(ctx context.Context, in *WalletQuery, opts ...grpc.CallOption) (*WalletSnapshot, error)
+	QuotePayment(ctx context.Context, in *WalletQuoteRequest, opts ...grpc.CallOption) (*WalletSnapshot, error)
+	RequestPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error)
+	CancelPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error)
+	SubmitSimulatedPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error)
+	SettleSimulatedPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error)
+	RefundSimulatedPayment(ctx context.Context, in *WalletRefundRequest, opts ...grpc.CallOption) (*WalletSnapshot, error)
+	// Exercise a one-block fork and restore its original deposit on the new tip.
+	ReorganizeSimulatedPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error)
+	ReconcileSimulatedPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error)
 }
 
 type controlClient struct {
@@ -545,6 +571,16 @@ func (c *controlClient) PlanAgentData(ctx context.Context, in *AgentDataRequest,
 	return out, nil
 }
 
+func (c *controlClient) PrivateStorage(ctx context.Context, in *PrivateStorageRequest, opts ...grpc.CallOption) (*PrivateStorageReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PrivateStorageReply)
+	err := c.cc.Invoke(ctx, Control_PrivateStorage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *controlClient) QueryAgent(ctx context.Context, in *QueryAgentRequest, opts ...grpc.CallOption) (*AgentAnswer, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(AgentAnswer)
@@ -854,6 +890,106 @@ func (c *controlClient) GetBuildStatus(ctx context.Context, in *BuildStatusReque
 	return out, nil
 }
 
+func (c *controlClient) LocalPayment(ctx context.Context, in *LocalPaymentRequest, opts ...grpc.CallOption) (*LocalPaymentReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LocalPaymentReply)
+	err := c.cc.Invoke(ctx, Control_LocalPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) GetWallet(ctx context.Context, in *WalletQuery, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_GetWallet_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) QuotePayment(ctx context.Context, in *WalletQuoteRequest, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_QuotePayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) RequestPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_RequestPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) CancelPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_CancelPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) SubmitSimulatedPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_SubmitSimulatedPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) SettleSimulatedPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_SettleSimulatedPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) RefundSimulatedPayment(ctx context.Context, in *WalletRefundRequest, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_RefundSimulatedPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) ReorganizeSimulatedPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_ReorganizeSimulatedPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlClient) ReconcileSimulatedPayment(ctx context.Context, in *WalletAction, opts ...grpc.CallOption) (*WalletSnapshot, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WalletSnapshot)
+	err := c.cc.Invoke(ctx, Control_ReconcileSimulatedPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ControlServer is the server API for Control service.
 // All implementations must embed UnimplementedControlServer
 // for forward compatibility.
@@ -906,6 +1042,8 @@ type ControlServer interface {
 	// What the owner would sign to let an agent open its own data, or to take
 	// that back. Nothing changes until ChangeAgent brings the signed answer.
 	PlanAgentData(context.Context, *AgentDataRequest) (*AgentDataPlan, error)
+	// Owner device only. Storage subkeys never travel to a replica.
+	PrivateStorage(context.Context, *PrivateStorageRequest) (*PrivateStorageReply, error)
 	// Send one public request through the agent's own reader.
 	QueryAgent(context.Context, *QueryAgentRequest) (*AgentAnswer, error)
 	// Bounded host checks and diagnostic records for the CLI.
@@ -948,6 +1086,19 @@ type ControlServer interface {
 	ServePublicReader(*PublicReaderRequest, grpc.ServerStreamingServer[PublicReaderReady]) error
 	// Only for the local authoring principals. No inputs or signatures are returned.
 	GetBuildStatus(context.Context, *BuildStatusRequest) (*BuildStatus, error)
+	// Disposable local EVM. The paired desktop may only read balance and status.
+	LocalPayment(context.Context, *LocalPaymentRequest) (*LocalPaymentReply, error)
+	// Disposable simulator only. No signing material, destination or network input.
+	GetWallet(context.Context, *WalletQuery) (*WalletSnapshot, error)
+	QuotePayment(context.Context, *WalletQuoteRequest) (*WalletSnapshot, error)
+	RequestPayment(context.Context, *WalletAction) (*WalletSnapshot, error)
+	CancelPayment(context.Context, *WalletAction) (*WalletSnapshot, error)
+	SubmitSimulatedPayment(context.Context, *WalletAction) (*WalletSnapshot, error)
+	SettleSimulatedPayment(context.Context, *WalletAction) (*WalletSnapshot, error)
+	RefundSimulatedPayment(context.Context, *WalletRefundRequest) (*WalletSnapshot, error)
+	// Exercise a one-block fork and restore its original deposit on the new tip.
+	ReorganizeSimulatedPayment(context.Context, *WalletAction) (*WalletSnapshot, error)
+	ReconcileSimulatedPayment(context.Context, *WalletAction) (*WalletSnapshot, error)
 	mustEmbedUnimplementedControlServer()
 }
 
@@ -1057,6 +1208,9 @@ func (UnimplementedControlServer) ChangeAgent(context.Context, *ChangeAgentReque
 func (UnimplementedControlServer) PlanAgentData(context.Context, *AgentDataRequest) (*AgentDataPlan, error) {
 	return nil, status.Error(codes.Unimplemented, "method PlanAgentData not implemented")
 }
+func (UnimplementedControlServer) PrivateStorage(context.Context, *PrivateStorageRequest) (*PrivateStorageReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method PrivateStorage not implemented")
+}
 func (UnimplementedControlServer) QueryAgent(context.Context, *QueryAgentRequest) (*AgentAnswer, error) {
 	return nil, status.Error(codes.Unimplemented, "method QueryAgent not implemented")
 }
@@ -1146,6 +1300,36 @@ func (UnimplementedControlServer) ServePublicReader(*PublicReaderRequest, grpc.S
 }
 func (UnimplementedControlServer) GetBuildStatus(context.Context, *BuildStatusRequest) (*BuildStatus, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetBuildStatus not implemented")
+}
+func (UnimplementedControlServer) LocalPayment(context.Context, *LocalPaymentRequest) (*LocalPaymentReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method LocalPayment not implemented")
+}
+func (UnimplementedControlServer) GetWallet(context.Context, *WalletQuery) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWallet not implemented")
+}
+func (UnimplementedControlServer) QuotePayment(context.Context, *WalletQuoteRequest) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method QuotePayment not implemented")
+}
+func (UnimplementedControlServer) RequestPayment(context.Context, *WalletAction) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method RequestPayment not implemented")
+}
+func (UnimplementedControlServer) CancelPayment(context.Context, *WalletAction) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelPayment not implemented")
+}
+func (UnimplementedControlServer) SubmitSimulatedPayment(context.Context, *WalletAction) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method SubmitSimulatedPayment not implemented")
+}
+func (UnimplementedControlServer) SettleSimulatedPayment(context.Context, *WalletAction) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method SettleSimulatedPayment not implemented")
+}
+func (UnimplementedControlServer) RefundSimulatedPayment(context.Context, *WalletRefundRequest) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method RefundSimulatedPayment not implemented")
+}
+func (UnimplementedControlServer) ReorganizeSimulatedPayment(context.Context, *WalletAction) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReorganizeSimulatedPayment not implemented")
+}
+func (UnimplementedControlServer) ReconcileSimulatedPayment(context.Context, *WalletAction) (*WalletSnapshot, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReconcileSimulatedPayment not implemented")
 }
 func (UnimplementedControlServer) mustEmbedUnimplementedControlServer() {}
 func (UnimplementedControlServer) testEmbeddedByValue()                 {}
@@ -1741,6 +1925,24 @@ func _Control_PlanAgentData_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Control_PrivateStorage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PrivateStorageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).PrivateStorage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_PrivateStorage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).PrivateStorage(ctx, req.(*PrivateStorageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Control_QueryAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(QueryAgentRequest)
 	if err := dec(in); err != nil {
@@ -2274,6 +2476,186 @@ func _Control_GetBuildStatus_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Control_LocalPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LocalPaymentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).LocalPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_LocalPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).LocalPayment(ctx, req.(*LocalPaymentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_GetWallet_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).GetWallet(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_GetWallet_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).GetWallet(ctx, req.(*WalletQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_QuotePayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletQuoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).QuotePayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_QuotePayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).QuotePayment(ctx, req.(*WalletQuoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_RequestPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).RequestPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_RequestPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).RequestPayment(ctx, req.(*WalletAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_CancelPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).CancelPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_CancelPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).CancelPayment(ctx, req.(*WalletAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_SubmitSimulatedPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).SubmitSimulatedPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_SubmitSimulatedPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).SubmitSimulatedPayment(ctx, req.(*WalletAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_SettleSimulatedPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).SettleSimulatedPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_SettleSimulatedPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).SettleSimulatedPayment(ctx, req.(*WalletAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_RefundSimulatedPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletRefundRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).RefundSimulatedPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_RefundSimulatedPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).RefundSimulatedPayment(ctx, req.(*WalletRefundRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_ReorganizeSimulatedPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).ReorganizeSimulatedPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_ReorganizeSimulatedPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).ReorganizeSimulatedPayment(ctx, req.(*WalletAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Control_ReconcileSimulatedPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WalletAction)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServer).ReconcileSimulatedPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Control_ReconcileSimulatedPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServer).ReconcileSimulatedPayment(ctx, req.(*WalletAction))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Control_ServiceDesc is the grpc.ServiceDesc for Control service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2402,6 +2784,10 @@ var Control_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Control_PlanAgentData_Handler,
 		},
 		{
+			MethodName: "PrivateStorage",
+			Handler:    _Control_PrivateStorage_Handler,
+		},
+		{
 			MethodName: "QueryAgent",
 			Handler:    _Control_QueryAgent_Handler,
 		},
@@ -2516,6 +2902,46 @@ var Control_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetBuildStatus",
 			Handler:    _Control_GetBuildStatus_Handler,
+		},
+		{
+			MethodName: "LocalPayment",
+			Handler:    _Control_LocalPayment_Handler,
+		},
+		{
+			MethodName: "GetWallet",
+			Handler:    _Control_GetWallet_Handler,
+		},
+		{
+			MethodName: "QuotePayment",
+			Handler:    _Control_QuotePayment_Handler,
+		},
+		{
+			MethodName: "RequestPayment",
+			Handler:    _Control_RequestPayment_Handler,
+		},
+		{
+			MethodName: "CancelPayment",
+			Handler:    _Control_CancelPayment_Handler,
+		},
+		{
+			MethodName: "SubmitSimulatedPayment",
+			Handler:    _Control_SubmitSimulatedPayment_Handler,
+		},
+		{
+			MethodName: "SettleSimulatedPayment",
+			Handler:    _Control_SettleSimulatedPayment_Handler,
+		},
+		{
+			MethodName: "RefundSimulatedPayment",
+			Handler:    _Control_RefundSimulatedPayment_Handler,
+		},
+		{
+			MethodName: "ReorganizeSimulatedPayment",
+			Handler:    _Control_ReorganizeSimulatedPayment_Handler,
+		},
+		{
+			MethodName: "ReconcileSimulatedPayment",
+			Handler:    _Control_ReconcileSimulatedPayment_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

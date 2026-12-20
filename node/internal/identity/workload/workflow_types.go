@@ -25,6 +25,9 @@ type WorkflowCall struct {
 	AmountMicrounits uint64        `cbor:"14,keyasint"`
 	Owner            policy.Key    `cbor:"15,keyasint"`
 	Grant            policy.Digest `cbor:"16,keyasint"`
+	// Only version 2 opts in to scheduled delivery. Omit the field from
+	// version 1 so existing signatures and journal entries remain valid.
+	NotBefore int64 `cbor:"17,keyasint,omitempty"`
 }
 
 func (WorkflowCall) String() string         { return "[workflow call redacted]" }

@@ -1,8 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
+import * as owner from "./owner-actions";
 import type { PageProps, ScreenId, View } from "./view";
-import { WalletPage } from "./wallet";
+import { bunkerAmount, WalletPage, WalletSnapshot } from "./wallet";
 
 // Tests render to text, so the kit is wrapped to keep what each working
 // button, and Escape on a sheet, would do.
@@ -24,6 +25,41 @@ vi.mock("./kit", async (original) => {
 
 const view: View = { daemon: "live", fresh: true, checked: 120, fleets: [], events: [], connection: { state: "local-offline" }, bridge: undefined };
 const go = vi.fn<PageProps["go"]>();
+test("local test balances preserve every token unit and closed orders leave escrow", () => {
+  const payer = `0x${"a".repeat(40)}`;
+  const html = renderToStaticMarkup(<WalletSnapshot screen="wallet" go={go} wallet={{
+    payer, generation: "9", balance: "999700000000000000000001",
+    orders: [
+      { name: "shift", state: "refunded", hours: 722, deposited: "216600000000000000000000", spent: "300000000000000000000", refunded: "216300000000000000000000" },
+      { name: "running", state: "active", hours: 2, deposited: "600000000000000000000", spent: "100000000000000000000", refunded: "0" },
+    ],
+  }} />);
+  expect(bunkerAmount("1")).toBe("0.000000000000000001");
+  expect(html).toContain("999700.000000000000000001");
+  expect(html).toContain(payer);
+  expect(html).toContain("Local test chain only");
+  expect(html).toContain("216300");
+  expect(html).toContain("<b>500</b>");
+  expect(html).not.toContain("No wallet yet.");
+  expect(html).not.toContain("Gas sponsor");
+  expect(html).not.toContain("Disconnected");
+});
+
+test("sponsored wallet shows the current pairing and gas sponsor without payment controls", () => {
+  const sponsor = `0x${"b".repeat(40)}`;
+  for (const paired of [true, false]) {
+    const html = renderToStaticMarkup(<WalletSnapshot screen="wallet" go={go} wallet={{
+      payer: `0x${"a".repeat(40)}`, generation: "9", balance: "1", orders: [], sponsor, paired,
+    }} />);
+    expect(html).toContain(paired ? "Paired" : "Disconnected");
+    expect(html).not.toContain(paired ? "Disconnected" : "Paired");
+    expect(html).toContain("Gas sponsor");
+    expect(html).toContain(sponsor);
+    expect(html).toContain("0.000000000000000001");
+    expect(button(html, "Send")).toContain('disabled=""');
+    expect(button(html, "Add money")).toContain('disabled=""');
+  }
+});
 const page = (screen: ScreenId) => renderToStaticMarkup(<WalletPage screen={screen} go={go} view={view} />);
 const button = (html: string, label: string) => html.match(new RegExp(`<button[^>]*>(?:<svg(?:(?!<button).)*?</svg>)?${label}</button>`))?.[0] ?? "";
 const press = (label: string) => {
@@ -65,17 +101,74 @@ test("Add money opens a sheet with no address, and Done or Escape goes back", ()
   for (const sample of samples) expect(html).not.toContain(sample);
 });
 
-test("the quick wallet draws no address or code and only its way out works", () => {
+test("without an installed signer the quick wallet offers no address or payment", () => {
   const html = page("quick");
   expect(html).toContain('class="v2 screen full" data-screen="quick"');
-  expect(html).toContain("<h1>Send some BUNKER.<br/>Start right away.</h1>");
-  expect(html).toContain("hasn’t made you a wallet yet");
+  expect(html).toContain("<h1>Your built-in wallet.<br/>Local tests only.</h1>");
+  expect(html).toContain("local chain 31337");
   expect(html.match(/data-not-yet/g)).toHaveLength(1);
   expect(html).not.toContain("<svg class=\"qr\"");
-  expect(button(html, "Copy address")).toContain('disabled=""');
-  expect(button(html, "Connect my own wallet")).toContain('disabled=""');
+  expect(html).not.toContain("Copy address");
+  expect(html).not.toContain("data-bunker-private");
   expect(html.match(/class="btn go big"/g)).toHaveLength(1);
   expect(press("Make a recovery kit")).toBe("kit");
+  expect(press("Open wallet")).toBe("wallet");
   expect(press("Look around first")).toBe("home");
   for (const sample of samples) expect(html).not.toContain(sample);
+});
+
+test("the built-in address always needs its own click and never substitutes for the connected payer", () => {
+  const privateAction = vi.fn();
+  const bridge = { privateAction } as unknown as View["bridge"];
+  for (const screen of ["wallet", "receive", "quick"] as const) {
+    const html = renderToStaticMarkup(<WalletPage go={go} view={{ ...view, bridge }} screen={screen} />);
+    expect(html.match(/data-bunker-private="wallet-address"/g)).toHaveLength(1);
+    expect(html).not.toContain("Copy address");
+    expect(html).toContain("Never send real funds");
+    expect(html).not.toContain("data-bunker-kit-purchase");
+  }
+  expect(privateAction).not.toHaveBeenCalled();
+});
+
+test.each(["quick", "wallet", "receive"] as const)("%s offers to start the daemon before checking the address", screen => {
+  const startNode = vi.fn();
+  const privateAction = vi.fn();
+  const bridge = { startNode, privateAction } as unknown as View["bridge"];
+  const html = renderToStaticMarkup(<WalletPage go={go} view={{ ...view, bridge }} screen={screen} />);
+  expect(html.match(/data-bunker-node="start"/g)).toHaveLength(1);
+  expect(html).not.toContain("data-bunker-private");
+  expect(startNode).not.toHaveBeenCalled();
+  expect(privateAction).not.toHaveBeenCalled();
+});
+
+test("the built-in signer is a separate choice only for a matching sponsored payer", () => {
+  const payer = `0x${"a".repeat(40)}`;
+  const sponsor = `0x${"b".repeat(40)}`;
+  const browser = vi.fn();
+  const kit = vi.fn();
+  const inspect = vi.spyOn(owner, "useOwnerAction");
+  function show(address: string, sponsored = true) {
+    inspect.mockReturnValueOnce({
+      report: { address }, request: { action: "wallet-address" }, pending: false, error: undefined, submit: vi.fn(),
+    });
+    const balance = { payer, generation: "7", balance: "1", orders: [] };
+    const wallet = sponsored ? { ...balance, sponsor, paired: false } : balance;
+    return renderToStaticMarkup(<WalletSnapshot screen="wallet" go={go} privateAction={vi.fn()} wallet={wallet}
+      purchase={browser} kitPurchase={kit} refresh={vi.fn()} />);
+  }
+  try {
+    const mismatch = show(sponsor);
+    expect(mismatch).toContain("This vault belongs to a different payer.");
+    expect(mismatch).not.toContain('aria-label="Payment signer"');
+    expect(show(payer, false)).not.toContain('aria-label="Payment signer"');
+    const match = show(`0x${"A".repeat(40)}`);
+    expect(match).toContain('aria-label="Payment signer"');
+    expect(match).toContain('aria-pressed="false">Built-in wallet');
+    expect(match).toContain('data-bunker-purchase="pair"');
+    expect(match).not.toContain("data-bunker-kit-purchase");
+    expect(browser).not.toHaveBeenCalled();
+    expect(kit).not.toHaveBeenCalled();
+  } finally {
+    inspect.mockRestore();
+  }
 });

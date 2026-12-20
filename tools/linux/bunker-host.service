@@ -1,0 +1,24 @@
+[Unit]
+Description=Bunker invited agent provider
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=exec
+UMask=0077
+EnvironmentFile=%h/.config/bunker-host.env
+Delegate=cpu memory pids
+DelegateSubgroup=control
+# Run the probe and daemon in the same delegated subgroup. The environment
+# values below are arguments, never interpolated into the shell program.
+ExecStart=/bin/sh -ec '"$$1" sandbox --require-host && exec "$$@"' bunker-host \
+    %h/.local/bunker/current/bunkerd run --profile %h/.bunker-provider \
+    --agents --host-agents --network wasm --reach network --show-contact \
+    --listen=${BUNKER_LISTEN} --invite=${BUNKER_DEPLOYER_KEY}
+KillMode=mixed
+TimeoutStopSec=45s
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=default.target

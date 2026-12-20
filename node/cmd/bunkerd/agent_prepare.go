@@ -28,6 +28,7 @@ import (
 	v1 "bunker.local/node/internal/rpc/controlv1"
 	"bunker.local/node/internal/runtime"
 	"bunker.local/node/internal/scheduler"
+	"bunker.local/node/internal/sitebuild"
 	"bunker.local/node/internal/wasmapp"
 	"google.golang.org/protobuf/proto"
 )
@@ -35,6 +36,9 @@ import (
 // Prepare creates the private provider profiles and the record that the owner
 // signs. Repeating the same request returns the same draft.
 func (h *agentHost) Prepare(ctx context.Context, req *v1.PrepareAgentRequest) (*v1.Agent, []byte, error) {
+	if h.net.payments != nil && req.Placement != v1.PrepareAgentRequest_PLACEMENT_NODES {
+		return nil, nil, api.ErrAgentNodes
+	}
 	select {
 	case h.creating <- struct{}{}:
 		defer func() { <-h.creating }()
@@ -106,24 +110,29 @@ func (h *agentHost) Prepare(ctx context.Context, req *v1.PrepareAgentRequest) (*
 // ExistingDeploymentTerms reviews the immutable release kept by this node.
 // No new defaults, builds, permissions or time are added by resumption.
 func (h *agentHost) ExistingDeploymentTerms(ctx context.Context, id, release [32]byte) (uint32, uint64, error) {
+	seconds, memory, _, err := h.ExistingDeploymentDraft(ctx, id, release)
+	return seconds, memory, err
+}
+
+func (h *agentHost) ExistingDeploymentDraft(ctx context.Context, id, release [32]byte) (uint32, uint64, []byte, error) {
 	if err := ctx.Err(); err != nil {
-		return 0, 0, err
+		return 0, 0, nil, err
 	}
 	a, err := h.find(id, release)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, nil, err
 	}
 	r, err := records.DecodeUnsigned[wasmapp.Release](a.record.Payload)
 	if err != nil || r.Agent != id || r.Issued != a.record.Created || r.Expires != a.record.Expires ||
 		fleetHex(r.Owner) != a.record.Owner || fleetHex(r.Component) != a.record.Component {
-		return 0, 0, api.ErrAgentState
+		return 0, 0, nil, api.ErrAgentState
 	}
 	raw, err := r.Payload(time.Now())
 	if err != nil || sha256.Sum256(raw) != release || !bytes.Equal(raw, a.record.Payload) {
-		return 0, 0, api.ErrAgentState
+		return 0, 0, nil, api.ErrAgentState
 	}
 	memory, _ := r.Limits()
-	return uint32(r.Expires - r.Issued), memory, nil
+	return uint32(r.Expires - r.Issued), memory, raw, nil
 }
 
 // The caller pins both files by digest. The folder itself is not trusted, and
@@ -148,6 +157,13 @@ func agentRelease(ctx context.Context, req *v1.PrepareAgentRequest, id [32]byte)
 	data, err := vmimage.ReadPinned(ctx, filepath.Join(req.BuildDir, "agent.wasm"), r.Component, artifacts.MaxSize)
 	if err != nil {
 		return r, nil, err
+	}
+	if receipt.Profile == sitebuild.Profile {
+		if _, err := sitebuild.Inspect(ctx, receipt, data); err != nil {
+			return r, nil, errWasmProfile
+		}
+	} else if websiteRelease(r) {
+		return r, nil, errWasmProfile
 	}
 	r.Size = uint32(len(data))
 	for part := range slices.Chunk(data, artifacts.PieceSize(r.Size)) {
@@ -241,6 +257,9 @@ func (h *agentHost) draft(ctx context.Context, dir string, req *v1.PrepareAgentR
 		Version: 1, ID: fleetHex(id), Name: req.Name, Request: request, Owner: fleetHex(r.Owner), Component: fleetHex(r.Component),
 		Release: fleetHex(release), Payload: payload, Endpoints: endpoints, Routes: r.Routes, Created: r.Issued, Expires: r.Expires, Source: req.Source,
 	}}
+	if !a.configureWebsite(r) {
+		return nil, api.ErrAgentInvalid
+	}
 	raw, err := json.Marshal(a.record)
 	if err != nil || len(raw) > maxAgentRecord {
 		return nil, errWasmProfile
@@ -325,11 +344,14 @@ func loadAgent(dir string) (*hostedAgent, error) {
 			a.follow = f
 		}
 	}
-	if rpc.CheckAgent(a.view()) != nil {
-		return nil, errWasmProfile
-	}
 	if release, err := records.DecodeUnsigned[wasmapp.Release](r.Payload); err == nil {
 		a.worst = cloneWorst(release)
+		if !a.configureWebsite(release) {
+			return nil, errWasmProfile
+		}
+	}
+	if rpc.CheckAgent(a.view()) != nil {
+		return nil, errWasmProfile
 	}
 	if _, err := os.Lstat(filepath.Join(dir, "pins")); errors.Is(err, fs.ErrNotExist) {
 		// Enrollment commits with the pins. Drop what a crash left before it,

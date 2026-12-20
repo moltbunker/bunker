@@ -57,7 +57,7 @@ export function installTray(
   profile: string | undefined,
   show: (screen?: MenuScreen) => void,
   invalidateReads: () => void,
-  start?: (signal: AbortSignal, paper: boolean) => Promise<void>,
+  start?: (signal: AbortSignal, paper: boolean, storage?: string) => Promise<void>,
   check?: (signal: AbortSignal) => Promise<ProviderCheck>,
   limits?: ProviderLimits,
   // The session of the app's own pages. With it, a press on the Mac's menu
@@ -162,19 +162,32 @@ export function installTray(
   powerMonitor.on("user-did-resign-active", () => hold("user"));
   powerMonitor.on("user-did-become-active", () => release("user"));
 
-  async function confirmStart() {
+  async function confirmStart(withStorage = false) {
     if (!start || !profile || !offline() || starting || busy || holds.size || quit.signal.aborted) return;
     const request = new AbortController();
     prompt = request;
     busy = true;
     refresh();
     try {
+      let storage: string | undefined;
+      if (withStorage) {
+        const choice = await dialog.showOpenDialog({
+          title: "Choose the private storage configuration folder",
+          buttonLabel: "Review configuration",
+          properties: ["openDirectory", "dontAddToRecent", "noResolveAliases", "showHiddenFiles"],
+        });
+        storage = choice.filePaths[0];
+        if (choice.canceled || !storage || request.signal.aborted || !offline()) return;
+        if (/[\p{Cc}\p{Cf}]/u.test(storage)) throw new Error("Invalid folder");
+      }
       const { response, checkboxChecked } = await dialog.showMessageBox({
         type: "question",
-        message: "Start a local node on this Mac?",
+        message: storage ? "Start with private storage?" : "Start a local node on this Mac?",
         detail:
           "Bunker will create or reopen a private profile here.\n\n" + profile +
-          "\n\nThe node stays running after you quit Bunker. This start allows the Node menu to drain and stop it. The desktop can read public agent IDs, release history, grant status, queue totals and node health. It won’t join a network or start at login.",
+          "\n\nThe node stays running after you quit Bunker. This start allows the Node menu to drain and stop it. The desktop can read public agent IDs, release history, grant status, queue totals and node health." +
+          (storage ? "\n\nFor this start only, the daemon can contact the storage group and approved connectors configured here. Only use a trusted folder.\n\n" + storage
+            : " It won’t join a network or start at login."),
         checkboxLabel: "Run the local paper index for desktop and CLI queries (1 job, 512 MiB memory, 128 MiB storage)",
         checkboxChecked: false,
         buttons: ["Cancel", "Start local node"],
@@ -191,7 +204,8 @@ export function installTray(
           return;
         }
       }
-      await start(request.signal, checkboxChecked === true);
+      if (storage) await start(request.signal, checkboxChecked === true, storage);
+      else await start(request.signal, checkboxChecked === true);
       if (request.signal.aborted || !offline()) return;
       // The spawn event proves only that a process started. Keep the action
       // disabled until the authenticated monitor responds or the timer ends.
@@ -422,6 +436,11 @@ export function installTray(
         accelerator: "Command+Shift+B",
         enabled: !busy && !holds.size && !starting && offline(),
         click: () => void confirmStart(),
+      }, {
+        id: "node-start-storage",
+        label: "Start with private storage…",
+        enabled: !busy && !holds.size && !starting && offline(),
+        click: () => void confirmStart(true),
       }] : []),
       ...(limits ? [{
         id: "node-provider-limits",
@@ -501,6 +520,15 @@ export function installTray(
   return Object.assign(projection, {
     // Shows the same question as the menu, under the same conditions. The
     // answer comes once the owner has decided, so the caller can wait for it.
+    askNode(action: "storage" | LifecycleAction): false | Promise<boolean> {
+      if (!profile || busy || holds.size || quit.signal.aborted) return false;
+      if (action === "storage") {
+        if (!start || !offline() || starting) return false;
+        return confirmStart(true).then(() => true);
+      }
+      if (current.state !== "online" || !allowAction(current.status, action)) return false;
+      return confirm(action).then(() => true);
+    },
     askStart(): false | Promise<boolean> {
       if (!start || !profile || !offline() || starting || busy || holds.size || quit.signal.aborted) return false;
       return confirmStart().then(() => true);

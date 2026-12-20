@@ -16,7 +16,7 @@ import { type AgentDraft, type AgentLanguage, type WasmBuild, agentLanguages, ty
 export type Build = { name: string; folder: Folder; review: WasmBuild; created: boolean };
 
 // The selected folder supplies the name even when a project resolves to a nested build.
-function agentName(folder: string) {
+export function agentName(folder: string) {
   const name = basename(folder).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 63).replace(/-+$/, "");
   return name || "agent";
 }

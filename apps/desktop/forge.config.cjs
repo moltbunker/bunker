@@ -61,7 +61,7 @@ module.exports = {
       const digest = (binary) => stage
         ? createHash("sha256").update(readFileSync(join(stage, "bin", binary))).digest("hex")
         : "";
-      await buildDesktop(digest("bunkerd"), digest("bunker-worker"), digest("bunker-validator"));
+      await buildDesktop(digest("bunkerd"), digest("bunker-worker"), digest("bunker-validator"), digest("bunker"));
       if (stage) {
         const icons = join(stage, "Bunker.iconset");
         mkdirSync(icons, { mode: 0o700 });

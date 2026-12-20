@@ -1,4 +1,4 @@
-// Opens every screen and sheet of the packaged Mac app and checks each one
+// Opens the renderer screens and sheets of the packaged Mac app and checks each one
 // the same way: its heading, no renderer error, no sample value from the
 // drawings, a reason on every disabled control, at most one filled red
 // button, Escape and focus for sheets, and that every enabled button does
@@ -12,8 +12,9 @@
 //
 // --main and --first drive the packaged app over a private test pipe.
 // --host loads the packaged code in the test host, which answers the folder
-// chooser with a test build and reads the application menu. Nothing here
-// answers a native question: the tour stops where a person would sign.
+// chooser with a test build and reads the application menu. Only the exact
+// public Shift message gets a test approval. Python checks the signer separately
+// and can run the signed fleet fixture to capture the alive screen.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -25,14 +26,15 @@ import { setTimeout as sleep } from "node:timers/promises";
 const SOON = "Not switched on yet";
 const RED = "rgb(224, 30, 38)";
 // Screen order for the desktop tour. Each picture is
-// named after its place here. The ask sheet has no drawing of its own.
+// named after its place here. Ask and provider limits are extra checks.
 const ORDER = [
   "splash", "welcome", "quick", "kit", "kitcheck", "restore", "home", "off", "agents", "deploy", "build", "site",
   "github", "reserve", "sign", "key", "born", "agent", "talk", "web", "name", "storage", "unlock", "connect",
   "models", "secret", "versions", "snapshots", "inbox", "rights", "helper", "extend", "network", "share", "port",
-  "tor", "provide", "staking", "stake", "wallet", "receive", "settings", "webhook", "menubar", "ask", "limits",
+  "tor", "provide", "staking", "stake", "wallet", "receive", "settings", "webhook", "menubar",
 ];
-const picture = (id, suffix = "") => `${String(ORDER.indexOf(id) + 1).padStart(2, "0")}-${id}${suffix}.png`;
+const pictures = [...ORDER, "ask", "limits"];
+const picture = (id, suffix = "") => `${String(pictures.indexOf(id) + 1).padStart(2, "0")}-${id}${suffix}.png`;
 
 // Sample values must never reach the running app.
 const KIT = ["raccoon", "midnight", "copper", "tunnel", "signal", "orbit", "lantern", "theorem", "harbor", "ember",
@@ -52,17 +54,20 @@ const PATTERNS = [
 ];
 // Buttons the tour never presses: each asks in a native window that only a
 // person answers, or opens the folder chooser.
+const PRIVATE = "[data-bunker-private], [data-bunker-purchase], [data-bunker-kit-purchase], [data-bunker-node]";
 const NEVER = [
+  [PRIVATE, "requires a private owner, node or payment decision"],
+  ["[data-bunker-open], [data-bunker-setup=source]", "opens the file chooser"],
   ["#wasm-stop, #wasm-start, #wasm-remove, [id^=wasm-restart-], [data-bunker-fleet]", "asks in a native window"],
   ["#wasm-activate, #wasm-release, #wasm-new-owner, #wasm-open-owner", "asks in the owner window"],
-  ["#wasm-inspect, #wasm-bring, [data-bunker-setup=inspect]", "opens the folder chooser"],
-  ["[data-bunker-node=start]", "asks in a native window"],
+  ["#wasm-inspect, #wasm-bring, [data-bunker-setup=inspect], [data-bunker-setup=site-pack]", "opens the folder chooser"],
+  ["[data-bunker-ask]", "checked with a public message in the test host"],
   ["#agent-compile, #agent-open, #agent-test, #agent-review, #agent-cancel", "the editor's own run, see wasm_setup.py"],
   ["#wasm-refresh", "reads the agent list again"],
 ];
 
 // Runs in the window. Everything the checks read comes from here.
-function pageLib(soon, red, samples, patterns, never) {
+function pageLib(soon, red, samples, patterns, never, privateControls) {
   if (window.__tour) return true;
   const norm = (s) => (s ?? "").replace(/\s+/g, " ").trim();
   const drawn = (el) => !!el && el.isConnected && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
@@ -170,6 +175,7 @@ function pageLib(soon, red, samples, patterns, never) {
     aim(key, focus) {
       const el = find(key);
       if (!el) return { found: false };
+      if (el.matches(privateControls)) throw new Error("Cannot drive a private owner or payment decision");
       el.scrollIntoView({ block: "nearest", inline: "nearest" });
       const r = el.getBoundingClientRect();
       const x = Math.round(Math.min(Math.max(r.x + r.width / 2, 1), innerWidth - 2));
@@ -185,7 +191,7 @@ function pageLib(soon, red, samples, patterns, never) {
     // A click from the script, for the way between screens.
     tap(key) {
       const el = find(key);
-      if (!el) return false;
+      if (!el || el.matches(privateControls)) return false;
       el.click();
       return true;
     },
@@ -266,7 +272,7 @@ function pageLib(soon, red, samples, patterns, never) {
   window.__tour = tour;
   return true;
 }
-const LIB = `(${pageLib})(${[SOON, RED, SAMPLES, PATTERNS, NEVER].map((v) => JSON.stringify(v)).join(", ")})`;
+const LIB = `(${pageLib})(${[SOON, RED, SAMPLES, PATTERNS, NEVER, PRIVATE].map((v) => JSON.stringify(v)).join(", ")})`;
 
 // The checks, with whatever drives the window: { js, click, key, shot }.
 function tourOf(drive, shots) {
@@ -307,8 +313,13 @@ function tourOf(drive, shots) {
   // A real click where a person would click. A control under something
   // else is a defect, and the tour clicks it from the script to go on.
   async function press(k, { focus = false } = {}) {
-    const at = await js(`__tour.aim(${JSON.stringify(key(k))}, ${focus})`);
-    if (!at.found) throw new Error(`no enabled control ${JSON.stringify(k)}`);
+    // The host queues mouse-up. Wait for the next control to be rendered
+    // and enabled without sending a second click or bypassing hit testing.
+    let at;
+    await until(`an enabled control ${JSON.stringify(k)}`, async () => {
+      at = await js(`__tour.aim(${JSON.stringify(key(k))}, ${focus})`);
+      return at.found;
+    }, 3500);
     if (!at.hit) {
       say("defects", `"${at.label}" can't be clicked: ${at.top} is on top of it`);
       await js("__tour.target.click(), true");
@@ -558,8 +569,8 @@ const folderName = (folder) => basename(folder).toLowerCase().replace(/[^a-z0-9]
 // and brought is the name of the build that was brought.
 function headings(name, brought = "your agent") {
   return {
-    welcome: "Autonomous infrastructure for AI agents", quick: "Send some BUNKER. Start right away.",
-    kit: "One kit brings everything back", kitcheck: "Let’s check it", restore: "Welcome back",
+    welcome: "Autonomous infrastructure for AI agents", quick: "Your built-in wallet. Local tests only.",
+    kit: "Back up your keys", kitcheck: "Let’s check it", restore: "Welcome back",
     home: "Encrypted messaging channel", off: "Your daemon is off", agents: "Your agents",
     deploy: "Deploy your agent", ask: "Ask Claude Code or Codex", build: "Uppercase", site: "Deploy a website",
     github: "Deploy from GitHub", reserve: `Reserve runtime for ${brought}`, sign: `Bring ${brought} to life?`,
@@ -614,7 +625,11 @@ function routes(t, drive, agent) {
   const list = () => toList(t, drive);
   const deploy = chain(list, () => t.press("#wasm-create"), () => t.heading(H.deploy));
   const agentPage = chain(list, () => t.until("the agent row", () => t.js(
-    `!!document.querySelector('.agent[data-agent="${agent}"]')`)), () => t.press(`.agent[data-agent="${agent}"]`));
+    `!!document.querySelector('.agent[data-agent="${agent}"]')`)), () => t.press(`.agent[data-agent="${agent}"]`),
+    // sendInputEvent returns before React commits the selected agent's page.
+    () => t.until("the selected agent and its tabs", () => t.js(
+      `!!document.querySelector('#wasm-record[data-agent="${agent}"]') &&
+        !!document.querySelector('.fleet-page nav.tabs [data-tab="agent"]:enabled')`)));
   const R = {
     home: nav("home"),
     agents: list,
@@ -894,7 +909,7 @@ async function mainPart(bundle, profile, agent, name, shots) {
     for (const line of app.log()) t.say("defects", `main process: ${line}`);
     void menu;
   } finally {
-    report("main", t);
+    report("main", t, { expectedScreens: ORDER });
     await app.close();
   }
 }
@@ -939,7 +954,7 @@ async function firstPart(bundle, work, shots) {
       only: (b) => b.label === "Copy", then: back,
     });
     await t.visit("quick", {
-      open: () => t.press(t.text("Create my key")), want: H.quick, exercise: false,
+      open: () => t.press(t.text("Explore wallet")), want: H.quick, exercise: false,
       then: async () => {
         await t.press(t.text("Look around first"));
         await t.heading(H.off);
@@ -963,7 +978,7 @@ async function firstPart(bundle, work, shots) {
     await t.splash(null, H.welcome);
     since = t.errors.length;
     const quick = t.begin("quick");
-    await t.press(t.text("Create my key"));
+    await t.press(t.text("Explore wallet"));
     await t.heading(H.quick);
     Object.assign(quick, { opened: true, heading: H.quick });
     await t.press(t.text("Make a recovery kit"));
@@ -989,12 +1004,17 @@ async function hostPart() {
   const electron = createRequire(import.meta.url)("electron");
   const { Menu, Notification, app, dialog } = electron;
   // biome-ignore lint/suspicious/noUndeclaredEnvVars: The Python fixture launches Electron directly outside Turbo.
-  const { BUNKER_TEST_ARCHIVE: archive, BUNKER_TEST_BUILD: build, BUNKER_TOUR_SHOTS: shots, HOME: work } = process.env;
+  const { BUNKER_TEST_ARCHIVE: archive, BUNKER_TEST_BUILD: build, BUNKER_TOUR_SHOTS: shots, BUNKER_TOUR_AGENT: publicAgent, HOME: work } = process.env;
   assert.match(work, /^\/private\/tmp\/bunker-package-[a-zA-Z0-9_-]+$/);
   assert.equal(app.getPath("userData"), join(work, "electron"));
   assert(existsSync(join(build, "agent.wasm")) && existsSync(join(build, "receipt.json")));
-  const H = headings("", folderName(build));
+  const agent = JSON.parse(publicAgent);
+  assert.equal(agent.providers.length, 3);
+  for (const pin of [agent.id, agent.release, agent.owner, ...agent.providers]) assert.match(pin, /^[a-f0-9]{64}$/);
+  const H = headings("tour", folderName(build));
   const asked = [];
+  let review;
+  let inspectResult;
   let chosen = 0;
   app.getAppPath = () => archive;
   Notification.prototype.show = () => {};
@@ -1004,7 +1024,29 @@ async function hostPart() {
     return { canceled: false, filePaths: [build] };
   };
   dialog.showMessageBox = async (_parent, options) => {
-    asked.push(options?.message ?? _parent?.message ?? "?");
+    const request = review;
+    review = undefined;
+    if (request && request.parent === _parent && options?.cancelId === 0 && options.defaultId === 0 &&
+      options.buttons?.length === 2 && options.buttons[0] === "Cancel" && !options.signal?.aborted) {
+      if (request.discover && options.buttons[1] === "Continue in Terminal" &&
+        options.message === "Find the stored agents and this device ID" &&
+        options.detail === [
+          `Owner  ${agent.owner}`,
+          "The signed Bunker tools will open in Terminal. Enter private information only in the signer.",
+        ].join("\n\n")) {
+        request.matched = true;
+        return { response: 0 };
+      }
+      if (!request.discover && options.buttons[1] === "Send public message" &&
+        options.message === "Send to tour on route shift?" && options.detail === [
+          "Hosts can read the message and the reply. Never include a password, key or other secret.",
+          `Agent\n${agent.id}`, `Release SHA-256\n${agent.release}`, 'Public message\n"xyz"',
+        ].join("\n\n")) {
+        request.matched = true;
+        return { response: request.send ? 1 : 0 };
+      }
+    }
+    asked.push("unrecognized dialog");
     return { response: 0 };
   };
   dialog.showErrorBox = (title) => asked.push(`error box: ${title}`);
@@ -1026,6 +1068,17 @@ async function hostPart() {
     const drive = {
       js: (expression) => page.executeJavaScript(expression),
       async click(x, y, press = true) {
+        if (press && (!window.isFocused() || !page.isFocused())) {
+          // On macOS a window cannot regain key status while its app is inactive.
+          await t.until("the test host to own focus", () => {
+            if (window.isVisible() && window.isFocused() && page.isFocused()) return true;
+            app.focus({ steal: true });
+            window.show();
+            window.focus();
+            page.focus();
+            return false;
+          }, 5000);
+        }
         page.sendInputEvent({ type: "mouseMove", x, y });
         if (!press) return;
         for (const type of ["mouseDown", "mouseUp"]) page.sendInputEvent({ type, x, y, button: "left", clickCount: 1 });
@@ -1043,6 +1096,7 @@ async function hostPart() {
       },
     };
     const t = tourOf(drive, shots);
+    app.focus({ steal: true });
     window.focus();
     page.focus();
     // The first status answer is held back, so the splash plays as drawn.
@@ -1067,18 +1121,27 @@ async function hostPart() {
       await t.press("#wasm-create");
       await t.heading(H.deploy);
       const before = chosen;
-      const at = await t.press("#wasm-bring");
+      inspectResult = "no IPC";
+      await drive.js(`(() => {
+        window.__bringClick = false;
+        document.querySelector("#wasm-bring").addEventListener("click", e => {
+          window.__bringClick = e.isTrusted;
+        }, { once: true });
+      })()`);
+      const at = await t.press("#wasm-bring", { focus: true });
       try {
         await t.until("the folder chooser", async () => chosen > before, 5000);
       } catch (error) {
         // Say where the press went, so a lost click can be told from one the screen ignored.
         const state = await drive.js(`(() => {
           const el = document.querySelector("#wasm-bring");
-          return { disabled: !!el?.disabled, busy: el?.getAttribute("aria-busy"), heading: __tour.heading(),
+          return { trusted: window.__bringClick, focused: document.hasFocus(),
+            alert: document.querySelector(".wasm-notice[role=alert]")?.textContent?.slice(0, 100),
+            disabled: !!el?.disabled, busy: el?.getAttribute("aria-busy"), heading: __tour.heading(),
             daemon: document.querySelector("#daemon-state")?.textContent ?? "" };
         })()`);
         throw new Error(`${error.message} (pressed at ${Math.round(at.x)},${Math.round(at.y)}, ` +
-          `${at.hit ? "on the button" : `under ${at.top}`}; then ${JSON.stringify(state)})`);
+          `${at.hit ? "on the button" : `under ${at.top}`}; ${inspectResult}; then ${JSON.stringify(state)})`);
       }
     };
     const sign = async () => {
@@ -1116,6 +1179,103 @@ async function hostPart() {
         t.say("pressed", `"Not now" goes to the reservation and "Cancel" to "${H.agents}"`);
       },
     });
+    // Send trusted clicks through the production preload and main process.
+    // The dialog double cancels discovery and every unexpected question.
+    const request = async (action) => {
+      const current = { parent: window, discover: action === "discover", send: action === "send", matched: false };
+      review = current;
+      try {
+        if (current.discover) {
+          // The general tour never presses private controls. Only this
+          // specific, cancel-only path can request storage discovery.
+          const point = await drive.js(`(() => {
+            const el = document.querySelector('[data-screen=settings] .private-storage details[open] [data-bunker-private=discover]:enabled');
+            if (!el || el.dataset.bunkerOwner !== "${agent.owner}") return;
+            el.scrollIntoView({block:"center"});
+            const rect = el.getBoundingClientRect();
+            const x = Math.floor(rect.x + rect.width / 2), y = Math.floor(rect.y + rect.height / 2);
+            if (el.contains(document.elementFromPoint(x, y))) return {x, y};
+          })()`);
+          assert(point, "Expected the discovery button bound to the disposable owner");
+          await drive.click(point.x, point.y);
+        } else {
+          await t.press("#agent-talk-send");
+        }
+        await t.until(`${action} review`, () => current.matched, 5000);
+      } finally {
+        review = undefined;
+      }
+    };
+    const screens = routes(t, drive, agent.id);
+    await t.visit("talk", {
+      open: screens.talk, want: H.agent, suffix: "-host", exercise: false,
+      then: async () => {
+        assert(await drive.js(`document.querySelector("#agent-talk-route")?.value === "shift" &&
+          document.querySelector("#agent-talk-input")?.value === "" && !document.querySelector("#agent-talk-reply")`));
+        await t.press("#agent-talk-input", { focus: true });
+        await page.insertText("xyz");
+        await t.until("a public message ready to send", () => drive.js('!!document.querySelector("#agent-talk-send:enabled")'));
+        await request("cancel");
+        await t.until("the cancelled message", () => drive.js(`document.querySelector('.talk [role=status]')?.textContent.includes("Message cancelled.") &&
+          !document.querySelector("#agent-talk-reply") && document.querySelector("#agent-talk-input")?.value === "xyz"`));
+        await request("send");
+        await t.until("the Shift reply", () => drive.js('document.querySelector("#agent-talk-reply")?.textContent === "abc"'), 20000);
+        const answer = await drive.js(`(() => {
+          const row = document.querySelector("#agent-talk-reply").parentElement;
+          return { input: row.querySelector(".you")?.textContent, host: row.querySelector("code")?.title,
+            clone: Number(row.querySelector("small")?.textContent.match(/Route shift · Clone ([123]) · Host/)?.[1]) };
+        })()`);
+        assert.equal(answer.input, "xyz");
+        assert([1, 2, 3].includes(answer.clone) && agent.providers[answer.clone - 1] === answer.host,
+          "Reply did not identify a serving Shift provider");
+        await drive.shot(join(shots, picture("talk", "-reply")));
+        t.say("pressed", `cancel preserved xyz, then clone ${answer.clone} on route shift answered abc`);
+      },
+    });
+    await t.visit("settings", {
+      open: screens.settings, want: H.settings, suffix: "-host", exercise: false,
+      then: async () => {
+        const section = "[data-screen=settings] .private-storage > details";
+        const owner = `${section} input[placeholder="64 lowercase hexadecimal characters"]`;
+        const agentID = `${section} input[placeholder="Select above or paste a 64-character ID"]`;
+        const ready = (action) => drive.js(`!!document.querySelector("${section} [data-bunker-private=${action}]:enabled")`);
+        await t.press(`${section} > summary`);
+        await t.until("expanded storage controls", () => drive.js(
+          `document.querySelector("${section}")?.open && !!document.querySelector('${owner}:enabled')`));
+        await t.press(owner, { focus: true });
+        await page.insertText(agent.owner.slice(0, -1));
+        assert(!(await ready("discover")), "An incomplete owner key enabled discovery");
+        await page.insertText(agent.owner.slice(-1));
+        await t.until("the stored-agent entry", () => ready("discover"));
+        await request("discover");
+        await t.until("discovery cancellation", () => drive.js(
+          `document.querySelector("${section} [role=status]")?.textContent.includes("Review cancelled.")`));
+        await t.press(agentID, { focus: true });
+        await page.insertText(agent.id);
+        await t.until("storage controls", () => ready("list"));
+        const switcher = 'fieldset[aria-label="Agent data"]';
+        await t.press(t.text("Secrets", switcher));
+        await t.until("local secrets controls", () => ready("secret-list"));
+        await t.press(t.text("Storage", switcher));
+        await t.until("return to storage", () => ready("list"));
+        await drive.js('document.querySelector("[data-screen=settings] .private-storage").scrollIntoView({block:"start"})');
+        await drive.shot(join(shots, picture("settings", "-stored")));
+        t.say("pressed", "cancelled native discovery, opened Storage and Secrets using disposable public IDs");
+        await t.press(`${section} > summary`);
+        await t.until("collapsed storage controls", () => drive.js(`document.querySelector("${section}")?.open === false`));
+        await t.press(t.text("Check kit"));
+        await t.heading(H.kitcheck);
+        assert(await drive.js('!!document.querySelector("[data-bunker-private=kit-check]")'));
+        await t.press(t.text("Not now"));
+        await t.heading(H.home);
+        await screens.settings();
+        await t.heading(H.settings);
+        await t.press(t.text("Restore keys"));
+        await t.heading(H.restore);
+        assert(await drive.js('!!document.querySelector("[data-bunker-private=kit-restore]")'));
+        t.say("pressed", "Check kit and Restore keys opened without starting a signer");
+      },
+    });
     // The menu bar rows open their screens.
     const bar = t.begin("menubar");
     const item = (id) => Menu.getApplicationMenu()?.getMenuItemById(id);
@@ -1138,14 +1298,17 @@ async function hostPart() {
   const { ipcMain } = electron;
   const handle = ipcMain.handle.bind(ipcMain);
   let held = false;
-  ipcMain.handle = (channel, listener) => handle(channel, channel !== "bunker:local-status" ? listener
-    : async (...args) => {
-      if (!held) {
-        held = true;
-        await sleep(4500);
-      }
-      return listener(...args);
-    });
+  ipcMain.handle = (channel, listener) => handle(channel, async (...args) => {
+    if (channel === "bunker:local-status" && !held) {
+      held = true;
+      await sleep(4500);
+    }
+    const inspect = channel === "bunker:wasm-setup" && args[1] === "inspect";
+    if (inspect) inspectResult = "IPC pending";
+    const result = await listener(...args);
+    if (inspect) inspectResult = result.ok ? "IPC accepted" : `IPC refused (${result.error})`;
+    return result;
+  });
   createRequire(import.meta.url)(join(archive, ".vite/build/main.cjs"));
 }
 

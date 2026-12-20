@@ -12,7 +12,7 @@ static void fillFields(NSView *view, NSString *phrase, NSMutableArray<NSButton *
         ((NSSecureTextField *)view).stringValue = phrase;
     } else if ([view isKindOfClass:NSButton.class]) {
         NSButton *button = (NSButton *)view;
-        if ([@[@"Create vault", @"Read public key", @"Sign release", @"Sign activation"]
+        if ([@[@"Create vault", @"Read public key", @"Sign"]
              containsObject:button.title])
             [actions addObject:button];
     }
@@ -94,6 +94,11 @@ static NSButton *findButton(NSView *view, NSString *title) {
             if (unlink(cancelOnce.fileSystemRepresentation) == 0) {
                 [t invalidate];
                 [findButton(window.contentView, @"Cancel") performClick:nil];
+                return;
+            }
+            NSButton *next = findButton(window.contentView, @"Continue");
+            if (next && args.count == 7) {
+                [next performClick:nil];
                 return;
             }
             [window makeFirstResponder:nil];

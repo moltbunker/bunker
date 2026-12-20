@@ -19,6 +19,9 @@ import (
 type product struct {
 	json, yes, plain bool
 	dir              string
+	reviewBoot       uint64
+	reviewProfile    string
+	reviewOwner      string
 }
 
 const (
@@ -73,6 +76,8 @@ func (p *product) confirm(cmd *cobra.Command, question string) (bool, error) {
 // platformProduct adds the commands that need the signer and the bundled node.
 var platformProduct func(p *product) []*cobra.Command
 
+var websiteProduct func(*product) *cobra.Command
+
 // addProduct puts the everyday commands in front of the older node commands,
 // which stay available and leave the help.
 func addProduct(root *cobra.Command, args []string) *product {
@@ -91,7 +96,10 @@ func addProduct(root *cobra.Command, args []string) *product {
 	cobra.EnableCommandSorting = false
 	root.AddGroup(&cobra.Group{ID: groupAgents, Title: "Agents"}, &cobra.Group{ID: groupKeys, Title: "Data and keys"},
 		&cobra.Group{ID: groupComputer, Title: "This computer"})
-	commands := []*cobra.Command{newCommand(p), lsCommand(p), showCommand(p), askCommand(p), retireCommand(p), doctorCommand(p)}
+	commands := []*cobra.Command{newCommand(p), lsCommand(p), showCommand(p), askCommand(p), retireCommand(p), doctorCommand(p), walletCommand(p), dataCommand(p), secretCommand(p), hostListCommand(p), monitorCommand(p)}
+	if websiteProduct != nil {
+		commands = append(commands, websiteProduct(p))
+	}
 	if platformProduct != nil {
 		commands = append(commands, platformProduct(p)...)
 	}
@@ -265,7 +273,7 @@ func writeHelp(cmd *cobra.Command, p *product) {
 
 // helpOrder is the order of the commands in the help: the order in which a
 // new owner meets them.
-var helpOrder = []string{"new", "deploy", "resume", "ls", "show", "ask", "retire", "kit", "setup", "status", "daemon", "doctor"}
+var helpOrder = []string{"new", "deploy", "resume", "ls", "show", "ask", "retire", "wallet", "kit", "data", "secret", "setup", "status", "daemon", "host-list", "monitor", "doctor"}
 
 func writeRootHelp(w io.Writer, root *cobra.Command, l look) {
 	title := []string{l.bold("MoltBunker"), l.soft(root.Short), "", l.soft("Run ") + l.red("bunker") + l.soft(" alone to open the full-screen view.")}
