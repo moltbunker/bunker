@@ -15,7 +15,9 @@ var workflowTarget = regexp.MustCompile("^[a-z][a-z0-9-]{0,62}$")
 // Valid checks the closed wire profile. The recipient must independently
 // authenticate the signing key and verify the binding, grant, time and ID.
 func (q WorkflowCall) Valid() bool {
-	if q.Domain != "bunker/workflow-call" || q.Version != 1 || !records.ValidNetwork(q.Network) ||
+	manual := q.Version == 1 && q.NotBefore == 0
+	scheduled := q.Version == 2 && q.NotBefore > 0 && q.NotBefore < q.Expires
+	if q.Domain != "bunker/workflow-call" || (!manual && !scheduled) || !records.ValidNetwork(q.Network) ||
 		q.Owner == q.Audience || !records.ValidIssuer(q.Owner[:]) || !records.ValidIssuer(q.Audience[:]) ||
 		q.Head == (policy.Digest{}) || q.Operation == (policy.Digest{}) ||
 		q.Destination == (policy.Digest{}) || q.Grant == (policy.Digest{}) || q.Expires <= 0 ||

@@ -15,10 +15,25 @@ test.skipIf(!profile)("signed model request and recovered email through the live
     throw new Error("Expected disposable owner profile");
   const binary = fileURLToPath(new URL("../../.build/workflow-bin/bunker", import.meta.url));
   const client = new LocalBunker({ binary, profile });
-  const { operation, generation, request, mail, receipt, pending, message } = JSON.parse(
+  const { operation, generation, request, mail, receipt, pending, message, timer, schedule } = JSON.parse(
     await readFile(join(profile, "synthetic.json"), "utf8"),
   );
   const target = { operation, generation };
+  const scheduled = await client.workflow({
+    operation: timer,
+    generation,
+    action: "schedule",
+    packet: Buffer.from(schedule, "hex"),
+    id: "sdk-schedule",
+  });
+  expect(scheduled.phase).toBe("queued");
+  const cancelled = await client.workflow({
+    operation: timer,
+    generation,
+    action: "cancel",
+    id: "sdk-cancel",
+  });
+  expect(cancelled).toEqual({ operation: timer, binding: "model-complete", phase: "cancelled", reply: "" });
   const submit = await client.workflow({
     ...target,
     action: "submit",

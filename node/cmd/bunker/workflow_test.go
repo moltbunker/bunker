@@ -56,7 +56,8 @@ func TestWorkflowInput(t *testing.T) {
 		action string
 		size   int
 	}{
-		{"submit", rpc.MaxWorkflowPacket}, {"approve", rpc.MaxWorkflowApproval},
+		{"submit", rpc.MaxWorkflowPacket}, {"schedule", rpc.MaxWorkflowPacket}, {"approve", rpc.MaxWorkflowApproval},
+		{"cancel", 0},
 		{"status", 0}, {"dispatch", 0}, {"reconcile", rpc.MaxWorkflowPacket},
 	} {
 		cmd := &cobra.Command{}

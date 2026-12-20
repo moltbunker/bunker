@@ -17,7 +17,7 @@ func checkWorkflowRequest(q *v1.WorkflowRequest) error {
 		return ErrControl
 	}
 	switch q.Action {
-	case "submit", "reconcile":
+	case "submit", "schedule", "reconcile":
 		if len(q.Packet) == 0 || len(q.Packet) > MaxWorkflowPacket {
 			return ErrControl
 		}
@@ -25,7 +25,7 @@ func checkWorkflowRequest(q *v1.WorkflowRequest) error {
 		if len(q.Packet) == 0 || len(q.Packet) > MaxWorkflowApproval {
 			return ErrControl
 		}
-	case "dispatch", "status":
+	case "dispatch", "status", "cancel":
 		if len(q.Packet) != 0 {
 			return ErrControl
 		}
@@ -42,14 +42,22 @@ func checkWorkflowReply(r *v1.WorkflowReply) error {
 	}
 	switch r.Action {
 	case "approve":
-		if r.Binding != "email-send" || r.Phase == "pending_approval" {
+		if r.Binding != "email-send" || r.Phase == "pending_approval" || r.Phase == "cancelled" {
 			return ErrControl
 		}
 	case "reconcile":
 		if r.Phase != "completed" {
 			return ErrControl
 		}
-	case "submit", "dispatch", "status":
+	case "cancel":
+		if r.Phase != "cancelled" {
+			return ErrControl
+		}
+	case "submit":
+		if r.Phase == "cancelled" {
+			return ErrControl
+		}
+	case "schedule", "dispatch", "status":
 	default:
 		return ErrControl
 	}
@@ -68,7 +76,7 @@ func checkWorkflowReply(r *v1.WorkflowReply) error {
 		if r.Binding != "email-send" {
 			return ErrControl
 		}
-	case "queued", "uncertain":
+	case "queued", "uncertain", "cancelled":
 	default:
 		return ErrControl
 	}

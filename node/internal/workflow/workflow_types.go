@@ -26,6 +26,7 @@ const (
 	Queued     = "queued"
 	Uncertain  = "uncertain"
 	Completed  = "completed"
+	Cancelled  = "cancelled"
 )
 
 // Enrollment is trusted only after checking a separately installed pin,
@@ -110,14 +111,16 @@ type connector struct {
 }
 
 type Service struct {
-	anchor   policy.Anchor
-	subject  policy.Key
-	policy   *policy.Evaluator
-	journal  *storage.WorkflowJournal
-	clock    policy.Clock
-	bindings map[string]*connector
-	slots    chan struct{}
-	review   chan struct{}
+	anchor     policy.Anchor
+	subject    policy.Key
+	policy     *policy.Evaluator
+	journal    *storage.WorkflowJournal
+	clock      policy.Clock
+	bindings   map[string]*connector
+	slots      chan struct{}
+	review     chan struct{}
+	scheduling chan struct{}
+	wake       chan struct{}
 }
 
 func (Service) String() string        { return "[local workflow]" }

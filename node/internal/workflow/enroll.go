@@ -113,7 +113,8 @@ func authorize(ctx context.Context, dir string, e Enrollment, clock policy.Clock
 		return nil, ErrDenied
 	}
 	s := &Service{anchor: anchor, subject: e.Subject, clock: clock, policy: eval,
-		bindings: make(map[string]*connector), slots: make(chan struct{}, 4), review: make(chan struct{}, 1)}
+		bindings: make(map[string]*connector), slots: make(chan struct{}, 4), review: make(chan struct{}, 1),
+		scheduling: make(chan struct{}, 1), wake: make(chan struct{}, 1)}
 	seen := map[policy.Key]bool{e.Subject: true, e.Owner: true, e.Audience: true}
 	for _, b := range e.Bindings {
 		scope, err := b.Scope()

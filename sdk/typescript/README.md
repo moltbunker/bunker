@@ -56,11 +56,14 @@ if (submitted.phase === "queued") {
 | Phase | Next step |
 |---|---|
 | `pending_approval` | For email only. Obtain a separate owner signature for the exact operation, then use `action: "approve"` with that signed packet. |
-| `queued` | The request is stored. Dispatch explicitly when the recipient is available. |
+| `queued` | Dispatch manual calls explicitly. The owner daemon dispatches scheduled calls when due. |
+| `cancelled` | The schedule was withdrawn before delivery. The operation ID remains spent. |
 | `uncertain` | Pause and obtain a signed completion receipt from the original recipient. Use `action: "reconcile"` with that packet and the same operation. Repeating the operation under another ID can duplicate a real effect. |
 | `completed` | Consume `Buffer.from(result.reply, "hex")` privately. Earlier phases have an empty reply. |
 
-Submit and reconciliation packets are `Uint8Array` values of 1 to 32,768 bytes. Approvals accept 1 to 4,096 bytes. They travel through a private stdin pipe. Never log the packets, raw replies or full result objects. A workflow timeout must be between 1 and 15,000 ms and defaults to 5,000 ms. Aborting a call cannot recall an effect. If the daemon restarted, refresh `generation` before checking the same operation. The SDK performs no automatic retries.
+For [one-shot delivery](../../protocol/workflow.md#one-shot-delivery), use `action: "schedule"` with a signed version 2 packet. Use `action: "cancel"` with the same operation ID and a fresh request ID to withdraw a pending or queued schedule. A version 1 call still requires `submit` and manual dispatch.
+
+Submit, schedule and reconciliation packets are `Uint8Array` values of 1 to 32,768 bytes. Approvals accept 1 to 4,096 bytes. They travel through a private stdin pipe. Never log the packets, raw replies or full result objects. A workflow timeout must be between 1 and 15,000 ms and defaults to 5,000 ms. Aborting a call cannot recall an effect. If the daemon restarted, refresh `generation` before checking the same operation. The SDK performs no automatic retries.
 
 ## Checks
 

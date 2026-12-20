@@ -15,8 +15,9 @@ import (
 )
 
 func (o *controlOptions) bindWorkflow(cmd *cobra.Command) {
-	cmd.Long = cmd.Short + ". Choose submit, approve, dispatch, status or reconcile. " +
-		"Submit, approve and reconcile read one lowercase hex packet from stdin. " +
+	cmd.Long = cmd.Short + ". Choose submit, schedule, cancel, approve, dispatch, status or reconcile. " +
+		"Submit, schedule, approve and reconcile read one lowercase hex packet from stdin. " +
+		"Schedule uses a signed delivery time. Cancel stops a schedule only before dispatch starts. " +
 		"Use a fresh request ID on every call and keep the same operation ID across restarts. " +
 		"After an interruption, check status before retrying. Reconcile an uncertain operation with the recipient's signed completion."
 	o.timeout = 15 * time.Second
@@ -35,9 +36,9 @@ func (o *controlOptions) loadWorkflow(ctx context.Context, cmd *cobra.Command, a
 	q := &pb.WorkflowRequest{Generation: generation, Action: action, Operation: operation[:]}
 	var limit int
 	switch action {
-	case "status", "dispatch":
+	case "status", "dispatch", "cancel":
 		return q, nil
-	case "submit", "reconcile":
+	case "submit", "schedule", "reconcile":
 		limit = rpc.MaxWorkflowPacket
 	case "approve":
 		limit = rpc.MaxWorkflowApproval

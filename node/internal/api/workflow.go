@@ -5,12 +5,28 @@ import (
 	"context"
 	"errors"
 
+	"bunker.local/node/internal/policy"
 	"bunker.local/node/internal/rpc"
 	v1 "bunker.local/node/internal/rpc/controlv1"
 	"bunker.local/node/internal/workflow"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+// StartWorkflowTimers runs only on the dedicated owner profile. Reuse
+// normal admission, drain and active-job accounting for automatic delivery.
+func (s *Server) StartWorkflowTimers(ctx context.Context) <-chan struct{} {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		c := s.service
+		c.cfg.Workflow.RunTimers(ctx, func(job context.Context, id policy.Digest) {
+			result, _ := c.doWorkflow(job, &v1.WorkflowRequest{Action: "dispatch", Operation: id[:]})
+			clear(result.Reply)
+		})
+	}()
+	return done
+}
 
 // Workflow uses the same generation-scoped invocation IDs as the local
 // runtime. Cancellation ends this RPC only. If dispatch started, the caller

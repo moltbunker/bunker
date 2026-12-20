@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"os"
 
 	"bunker.local/node/internal/policy"
 	"bunker.local/node/internal/records"
@@ -27,7 +30,7 @@ func VerifyDelivery(ctx context.Context, current Enrollment, name string, packet
 		return Call{}, ErrDenied
 	}
 	q, err := records.OpenTyped[Call](d.Request, s.subject[:])
-	if err != nil || q.Binding != name || q.Operation == (policy.Digest{}) {
+	if err != nil || q.Binding != name || q.Operation == (policy.Digest{}) || q.NotBefore > clock.Now().Unix() {
 		return Call{}, ErrDenied
 	}
 	op, err := s.inspect(ctx, q.Operation, d.Request)
@@ -41,6 +44,46 @@ func VerifyDelivery(ctx context.Context, current Enrollment, name string, packet
 	r := op.request
 	r.Phase = policy.Dispatch
 	if s.policy.CheckRecords(ctx, r, [][]byte{op.binding.grant}) != nil {
+		return Call{}, ErrDenied
+	}
+	return q, nil
+}
+
+// RedeemDelivery is the recipient's single-use gate. Keep dir independent
+// of the sender, private to this service and durable across restarts. A
+// claimed ID stays spent even if the effect or its acknowledgement fails.
+func RedeemDelivery(ctx context.Context, current Enrollment, name string, packet []byte, clock policy.Clock, dir string) (Call, error) {
+	q, err := VerifyDelivery(ctx, current, name, packet, clock)
+	if err != nil || !privateDirectory(dir) {
+		return Call{}, ErrDenied
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return Call{}, ErrUnavailable
+	}
+	defer root.Close()
+	directory, err := root.Open(".")
+	if err != nil {
+		return Call{}, ErrUnavailable
+	}
+	defer directory.Close()
+	if err := ctx.Err(); err != nil {
+		return Call{}, err
+	}
+	// No request, input, receipt or credential is written to the marker.
+	marker := hex.EncodeToString(q.Operation[:]) + ".spent"
+	f, err := root.OpenFile(marker, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if errors.Is(err, os.ErrExist) {
+		return Call{}, ErrConflict
+	}
+	if err != nil {
+		return Call{}, ErrUnavailable
+	}
+	if errors.Join(f.Sync(), f.Close(), directory.Sync()) != nil {
+		return Call{}, ErrUnavailable
+	}
+	now := clock.Now().Unix()
+	if ctx.Err() != nil || now >= q.Expires || now < q.NotBefore {
 		return Call{}, ErrDenied
 	}
 	return q, nil

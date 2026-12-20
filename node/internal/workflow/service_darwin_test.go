@@ -64,7 +64,7 @@ func TestWorkflowHostRejectsInvalidSignedInput(t *testing.T) {
 		"expired":             func(q *Call) { q.Expires = time.Now().Unix() },
 		"grant overrun":       func(q *Call) { q.Expires++ },
 		"wrong operation":     func(q *Call) { q.Operation[1]++ },
-		"other node":          func(q *Call) { q.Audience[0] ^= 1 },
+		"other node":          func(q *Call) { q.Audience, _ = key(t) },
 	} {
 		q := original
 		edit(&q)
