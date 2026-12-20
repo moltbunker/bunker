@@ -15,6 +15,7 @@ import (
 	"bunker.local/node/internal/runtime/paper"
 	"bunker.local/node/internal/scheduler"
 	"bunker.local/node/internal/storage"
+	"bunker.local/node/internal/wallet"
 	"bunker.local/node/internal/workflow"
 
 	"google.golang.org/grpc"
@@ -61,8 +62,15 @@ type Config struct {
 	// ProviderControlOnly restricts a stopped-profile maintenance session.
 	ProviderControlOnly bool
 	Harness             *HarnessConfig
-	PaperBuild          bool
-	ApplyPaperBuild     func(context.Context, *v1.ApplyPaperBuildRequest) (*v1.PaperBuildResult, error)
+	WalletSimulation    *wallet.Simulation
+	PrivateStorage      func(context.Context, *v1.PrivateStorageRequest) (*v1.PrivateStorageReply, error)
+	LocalPayment        func(context.Context, *v1.LocalPaymentRequest) (*v1.LocalPaymentReply, error)
+	// LocalPaymentSponsored is set from the immutable, verified deployment
+	// manifest. Only this mode requires wallet authorization for every call.
+	LocalPaymentSponsored bool
+	LocalPricePerSlotWei  string
+	PaperBuild            bool
+	ApplyPaperBuild       func(context.Context, *v1.ApplyPaperBuildRequest) (*v1.PaperBuildResult, error)
 	// WasmReader restricts this server to the dedicated reader method.
 	WasmReader func(context.Context, *v1.WasmReaderRequest) (*v1.WasmReaderReply, error)
 	// Workflow is set only for a trusted local executor. A CLI proof does
@@ -146,6 +154,7 @@ func Start(cfg Config) (*Server, error) {
 	a.providerControl, a.providerControlOnly = cfg.ProviderControl != nil, cfg.ProviderControlOnly
 	a.readerOnly = cfg.WasmReader != nil
 	a.paperOnly = cfg.ApplyPaperBuild != nil
+	a.walletOnly = cfg.WalletSimulation != nil
 	a.desktopPaper = cfg.DesktopPaper && cfg.Paper != nil
 	if err := a.enroll(ep, cfg); err != nil {
 		a.clear()
@@ -218,14 +227,14 @@ func (c *control) signalStop() {
 // original deadline across all of its peer exchanges.
 func unaryTimeout(method string, fallback time.Duration) time.Duration {
 	switch method {
-	case v1.Control_Workflow_FullMethodName, v1.Control_QueryPublic_FullMethodName, v1.Control_ReservePlacement_FullMethodName,
+	case v1.Control_LocalPayment_FullMethodName, v1.Control_Workflow_FullMethodName, v1.Control_QueryPublic_FullMethodName, v1.Control_ReservePlacement_FullMethodName,
 		v1.Control_PrepareLaunch_FullMethodName, v1.Control_CommitLaunch_FullMethodName,
 		v1.Control_PrepareAgent_FullMethodName, v1.Control_EnrollAgent_FullMethodName, v1.Control_ProveAgent_FullMethodName,
 		v1.Control_ActivateAgent_FullMethodName, v1.Control_ChangeAgent_FullMethodName, v1.Control_QueryAgent_FullMethodName,
 		v1.Control_PlanAgentData_FullMethodName, v1.Control_InspectBuild_FullMethodName, v1.Control_ProviderControl_FullMethodName,
 		v1.Control_PrepareWasmRelease_FullMethodName:
 		return challengeTTL
-	case v1.Control_RunHarness_FullMethodName:
+	case v1.Control_RunHarness_FullMethodName, v1.Control_PrivateStorage_FullMethodName:
 		return 15 * time.Minute
 	case v1.Control_ApplyPaperBuild_FullMethodName:
 		return 7 * time.Minute
@@ -260,6 +269,9 @@ func callOutcome(ctx context.Context, err error) string {
 }
 
 func (c *control) unary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (_ any, err error) {
+	if q, ok := req.(*v1.PrivateStorageRequest); ok {
+		defer clearStorageKeys(q)
+	}
 	ctx, cancel := context.WithTimeout(ctx, unaryTimeout(info.FullMethod, 5*time.Second))
 	defer cancel()
 	if info.FullMethod != v1.Control_Challenge_FullMethodName {

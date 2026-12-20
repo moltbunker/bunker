@@ -723,7 +723,7 @@ func (x OpenOwnerRequest_Action) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OpenOwnerRequest_Action.Descriptor instead.
 func (OpenOwnerRequest_Action) EnumDescriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{62, 0}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{64, 0}
 }
 
 type RecoveryKitRequest_Action int32
@@ -775,7 +775,7 @@ func (x RecoveryKitRequest_Action) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RecoveryKitRequest_Action.Descriptor instead.
 func (RecoveryKitRequest_Action) EnumDescriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{80, 0}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{82, 0}
 }
 
 type Header struct {
@@ -4422,10 +4422,12 @@ type Agent struct {
 	// the owner signed. The epoch is zero before the first record. No holders
 	// means only the owner's devices. data_told counts the hosting nodes that
 	// confirmed that record, out of data_nodes that host the agent.
-	DataEpoch     uint64 `protobuf:"varint,16,opt,name=data_epoch,json=dataEpoch,proto3" json:"data_epoch,omitempty"`
-	DataHolders   uint32 `protobuf:"varint,17,opt,name=data_holders,json=dataHolders,proto3" json:"data_holders,omitempty"`
-	DataTold      uint32 `protobuf:"varint,18,opt,name=data_told,json=dataTold,proto3" json:"data_told,omitempty"`
-	DataNodes     uint32 `protobuf:"varint,19,opt,name=data_nodes,json=dataNodes,proto3" json:"data_nodes,omitempty"`
+	DataEpoch   uint64 `protobuf:"varint,16,opt,name=data_epoch,json=dataEpoch,proto3" json:"data_epoch,omitempty"`
+	DataHolders uint32 `protobuf:"varint,17,opt,name=data_holders,json=dataHolders,proto3" json:"data_holders,omitempty"`
+	DataTold    uint32 `protobuf:"varint,18,opt,name=data_told,json=dataTold,proto3" json:"data_told,omitempty"`
+	DataNodes   uint32 `protobuf:"varint,19,opt,name=data_nodes,json=dataNodes,proto3" json:"data_nodes,omitempty"`
+	// Derived from the owner and agent. This says nothing about DNS or uptime.
+	SiteUrl       string `protobuf:"bytes,20,opt,name=site_url,json=siteUrl,proto3" json:"site_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4591,6 +4593,13 @@ func (x *Agent) GetDataNodes() uint32 {
 		return x.DataNodes
 	}
 	return 0
+}
+
+func (x *Agent) GetSiteUrl() string {
+	if x != nil {
+		return x.SiteUrl
+	}
+	return ""
 }
 
 type Clone struct {
@@ -5251,6 +5260,222 @@ func (x *ChangeAgentRequest) GetApproval() []byte {
 	return nil
 }
 
+type PrivateStorageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
+	Owner         []byte                 `protobuf:"bytes,3,opt,name=owner,proto3" json:"owner,omitempty"`
+	Agent         []byte                 `protobuf:"bytes,4,opt,name=agent,proto3" json:"agent,omitempty"`
+	Certificate   []byte                 `protobuf:"bytes,5,opt,name=certificate,proto3" json:"certificate,omitempty"`
+	Seed          []byte                 `protobuf:"bytes,6,opt,name=seed,proto3" json:"seed,omitempty"`
+	Data          []byte                 `protobuf:"bytes,7,opt,name=data,proto3" json:"data,omitempty"`
+	Local         []byte                 `protobuf:"bytes,8,opt,name=local,proto3" json:"local,omitempty"`
+	Name          string                 `protobuf:"bytes,9,opt,name=name,proto3" json:"name,omitempty"`
+	File          string                 `protobuf:"bytes,10,opt,name=file,proto3" json:"file,omitempty"`
+	Node          string                 `protobuf:"bytes,11,opt,name=node,proto3" json:"node,omitempty"`
+	Binding       string                 `protobuf:"bytes,12,opt,name=binding,proto3" json:"binding,omitempty"`
+	Seconds       int64                  `protobuf:"varint,13,opt,name=seconds,proto3" json:"seconds,omitempty"`
+	Revision      uint64                 `protobuf:"varint,14,opt,name=revision,proto3" json:"revision,omitempty"`
+	IsFile        bool                   `protobuf:"varint,15,opt,name=is_file,json=isFile,proto3" json:"is_file,omitempty"`
+	Component     []byte                 `protobuf:"bytes,16,opt,name=component,proto3" json:"component,omitempty"` // SHA-256 of the owner-selected local program, for run only
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrivateStorageRequest) Reset() {
+	*x = PrivateStorageRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrivateStorageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrivateStorageRequest) ProtoMessage() {}
+
+func (x *PrivateStorageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrivateStorageRequest.ProtoReflect.Descriptor instead.
+func (*PrivateStorageRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *PrivateStorageRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *PrivateStorageRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *PrivateStorageRequest) GetOwner() []byte {
+	if x != nil {
+		return x.Owner
+	}
+	return nil
+}
+
+func (x *PrivateStorageRequest) GetAgent() []byte {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *PrivateStorageRequest) GetCertificate() []byte {
+	if x != nil {
+		return x.Certificate
+	}
+	return nil
+}
+
+func (x *PrivateStorageRequest) GetSeed() []byte {
+	if x != nil {
+		return x.Seed
+	}
+	return nil
+}
+
+func (x *PrivateStorageRequest) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *PrivateStorageRequest) GetLocal() []byte {
+	if x != nil {
+		return x.Local
+	}
+	return nil
+}
+
+func (x *PrivateStorageRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PrivateStorageRequest) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+func (x *PrivateStorageRequest) GetNode() string {
+	if x != nil {
+		return x.Node
+	}
+	return ""
+}
+
+func (x *PrivateStorageRequest) GetBinding() string {
+	if x != nil {
+		return x.Binding
+	}
+	return ""
+}
+
+func (x *PrivateStorageRequest) GetSeconds() int64 {
+	if x != nil {
+		return x.Seconds
+	}
+	return 0
+}
+
+func (x *PrivateStorageRequest) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *PrivateStorageRequest) GetIsFile() bool {
+	if x != nil {
+		return x.IsFile
+	}
+	return false
+}
+
+func (x *PrivateStorageRequest) GetComponent() []byte {
+	if x != nil {
+		return x.Component
+	}
+	return nil
+}
+
+type PrivateStorageReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Result        []byte                 `protobuf:"bytes,2,opt,name=result,proto3" json:"result,omitempty"` // bounded owner metadata only
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrivateStorageReply) Reset() {
+	*x = PrivateStorageReply{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrivateStorageReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrivateStorageReply) ProtoMessage() {}
+
+func (x *PrivateStorageReply) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrivateStorageReply.ProtoReflect.Descriptor instead.
+func (*PrivateStorageReply) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *PrivateStorageReply) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *PrivateStorageReply) GetResult() []byte {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
 type AgentDataRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Header  *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
@@ -5265,7 +5490,7 @@ type AgentDataRequest struct {
 
 func (x *AgentDataRequest) Reset() {
 	*x = AgentDataRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[56]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5277,7 +5502,7 @@ func (x *AgentDataRequest) String() string {
 func (*AgentDataRequest) ProtoMessage() {}
 
 func (x *AgentDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[56]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5290,7 +5515,7 @@ func (x *AgentDataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentDataRequest.ProtoReflect.Descriptor instead.
 func (*AgentDataRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{56}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *AgentDataRequest) GetHeader() *Header {
@@ -5337,7 +5562,7 @@ type AgentDataPlan struct {
 
 func (x *AgentDataPlan) Reset() {
 	*x = AgentDataPlan{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[57]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5349,7 +5574,7 @@ func (x *AgentDataPlan) String() string {
 func (*AgentDataPlan) ProtoMessage() {}
 
 func (x *AgentDataPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[57]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5362,7 +5587,7 @@ func (x *AgentDataPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentDataPlan.ProtoReflect.Descriptor instead.
 func (*AgentDataPlan) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{57}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *AgentDataPlan) GetRequestId() string {
@@ -5413,7 +5638,7 @@ type QueryAgentRequest struct {
 
 func (x *QueryAgentRequest) Reset() {
 	*x = QueryAgentRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[58]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5425,7 +5650,7 @@ func (x *QueryAgentRequest) String() string {
 func (*QueryAgentRequest) ProtoMessage() {}
 
 func (x *QueryAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[58]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5438,7 +5663,7 @@ func (x *QueryAgentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryAgentRequest.ProtoReflect.Descriptor instead.
 func (*QueryAgentRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{58}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *QueryAgentRequest) GetHeader() *Header {
@@ -5491,7 +5716,7 @@ type AgentAnswer struct {
 
 func (x *AgentAnswer) Reset() {
 	*x = AgentAnswer{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[59]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5503,7 +5728,7 @@ func (x *AgentAnswer) String() string {
 func (*AgentAnswer) ProtoMessage() {}
 
 func (x *AgentAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[59]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5516,7 +5741,7 @@ func (x *AgentAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentAnswer.ProtoReflect.Descriptor instead.
 func (*AgentAnswer) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{59}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *AgentAnswer) GetRequestId() string {
@@ -5580,7 +5805,7 @@ type CreateProjectRequest struct {
 
 func (x *CreateProjectRequest) Reset() {
 	*x = CreateProjectRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[60]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5592,7 +5817,7 @@ func (x *CreateProjectRequest) String() string {
 func (*CreateProjectRequest) ProtoMessage() {}
 
 func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[60]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5605,7 +5830,7 @@ func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProjectRequest.ProtoReflect.Descriptor instead.
 func (*CreateProjectRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{60}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *CreateProjectRequest) GetHeader() *Header {
@@ -5646,7 +5871,7 @@ type CreateProjectReply struct {
 
 func (x *CreateProjectReply) Reset() {
 	*x = CreateProjectReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[61]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5658,7 +5883,7 @@ func (x *CreateProjectReply) String() string {
 func (*CreateProjectReply) ProtoMessage() {}
 
 func (x *CreateProjectReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[61]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5671,7 +5896,7 @@ func (x *CreateProjectReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProjectReply.ProtoReflect.Descriptor instead.
 func (*CreateProjectReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{61}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *CreateProjectReply) GetDirectory() string {
@@ -5699,7 +5924,7 @@ type OpenOwnerRequest struct {
 
 func (x *OpenOwnerRequest) Reset() {
 	*x = OpenOwnerRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[62]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5711,7 +5936,7 @@ func (x *OpenOwnerRequest) String() string {
 func (*OpenOwnerRequest) ProtoMessage() {}
 
 func (x *OpenOwnerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[62]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5724,7 +5949,7 @@ func (x *OpenOwnerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenOwnerRequest.ProtoReflect.Descriptor instead.
 func (*OpenOwnerRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{62}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *OpenOwnerRequest) GetHeader() *Header {
@@ -5758,7 +5983,7 @@ type OwnerReply struct {
 
 func (x *OwnerReply) Reset() {
 	*x = OwnerReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[63]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5770,7 +5995,7 @@ func (x *OwnerReply) String() string {
 func (*OwnerReply) ProtoMessage() {}
 
 func (x *OwnerReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[63]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5783,7 +6008,7 @@ func (x *OwnerReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OwnerReply.ProtoReflect.Descriptor instead.
 func (*OwnerReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{63}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *OwnerReply) GetRequestId() string {
@@ -5813,7 +6038,7 @@ type OwnerAgentRequest struct {
 
 func (x *OwnerAgentRequest) Reset() {
 	*x = OwnerAgentRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[64]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5825,7 +6050,7 @@ func (x *OwnerAgentRequest) String() string {
 func (*OwnerAgentRequest) ProtoMessage() {}
 
 func (x *OwnerAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[64]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5838,7 +6063,7 @@ func (x *OwnerAgentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OwnerAgentRequest.ProtoReflect.Descriptor instead.
 func (*OwnerAgentRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{64}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *OwnerAgentRequest) GetHeader() *Header {
@@ -5894,7 +6119,7 @@ type BuildAgentRequest struct {
 
 func (x *BuildAgentRequest) Reset() {
 	*x = BuildAgentRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[65]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5906,7 +6131,7 @@ func (x *BuildAgentRequest) String() string {
 func (*BuildAgentRequest) ProtoMessage() {}
 
 func (x *BuildAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[65]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5919,7 +6144,7 @@ func (x *BuildAgentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildAgentRequest.ProtoReflect.Descriptor instead.
 func (*BuildAgentRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{65}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *BuildAgentRequest) GetHeader() *Header {
@@ -5996,7 +6221,7 @@ type BuildAgentReply struct {
 
 func (x *BuildAgentReply) Reset() {
 	*x = BuildAgentReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[66]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6008,7 +6233,7 @@ func (x *BuildAgentReply) String() string {
 func (*BuildAgentReply) ProtoMessage() {}
 
 func (x *BuildAgentReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[66]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6021,7 +6246,7 @@ func (x *BuildAgentReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildAgentReply.ProtoReflect.Descriptor instead.
 func (*BuildAgentReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{66}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *BuildAgentReply) GetRequestId() string {
@@ -6055,7 +6280,7 @@ type InspectBuildRequest struct {
 
 func (x *InspectBuildRequest) Reset() {
 	*x = InspectBuildRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[67]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6067,7 +6292,7 @@ func (x *InspectBuildRequest) String() string {
 func (*InspectBuildRequest) ProtoMessage() {}
 
 func (x *InspectBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[67]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6080,7 +6305,7 @@ func (x *InspectBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InspectBuildRequest.ProtoReflect.Descriptor instead.
 func (*InspectBuildRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{67}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *InspectBuildRequest) GetHeader() *Header {
@@ -6108,7 +6333,7 @@ type BuildReview struct {
 
 func (x *BuildReview) Reset() {
 	*x = BuildReview{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[68]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6120,7 +6345,7 @@ func (x *BuildReview) String() string {
 func (*BuildReview) ProtoMessage() {}
 
 func (x *BuildReview) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[68]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6133,7 +6358,7 @@ func (x *BuildReview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildReview.ProtoReflect.Descriptor instead.
 func (*BuildReview) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{68}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *BuildReview) GetRequestId() string {
@@ -6171,7 +6396,7 @@ type TestBuildRequest struct {
 
 func (x *TestBuildRequest) Reset() {
 	*x = TestBuildRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[69]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6183,7 +6408,7 @@ func (x *TestBuildRequest) String() string {
 func (*TestBuildRequest) ProtoMessage() {}
 
 func (x *TestBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[69]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6196,7 +6421,7 @@ func (x *TestBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestBuildRequest.ProtoReflect.Descriptor instead.
 func (*TestBuildRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{69}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *TestBuildRequest) GetHeader() *Header {
@@ -6252,7 +6477,7 @@ type TestBuildReply struct {
 
 func (x *TestBuildReply) Reset() {
 	*x = TestBuildReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[70]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6264,7 +6489,7 @@ func (x *TestBuildReply) String() string {
 func (*TestBuildReply) ProtoMessage() {}
 
 func (x *TestBuildReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[70]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6277,7 +6502,7 @@ func (x *TestBuildReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestBuildReply.ProtoReflect.Descriptor instead.
 func (*TestBuildReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{70}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *TestBuildReply) GetRequestId() string {
@@ -6314,7 +6539,7 @@ type ProviderControlRequest struct {
 
 func (x *ProviderControlRequest) Reset() {
 	*x = ProviderControlRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[71]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6326,7 +6551,7 @@ func (x *ProviderControlRequest) String() string {
 func (*ProviderControlRequest) ProtoMessage() {}
 
 func (x *ProviderControlRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[71]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6339,7 +6564,7 @@ func (x *ProviderControlRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderControlRequest.ProtoReflect.Descriptor instead.
 func (*ProviderControlRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{71}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *ProviderControlRequest) GetHeader() *Header {
@@ -6393,7 +6618,7 @@ type ProviderControlReply struct {
 
 func (x *ProviderControlReply) Reset() {
 	*x = ProviderControlReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[72]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6405,7 +6630,7 @@ func (x *ProviderControlReply) String() string {
 func (*ProviderControlReply) ProtoMessage() {}
 
 func (x *ProviderControlReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[72]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6418,7 +6643,7 @@ func (x *ProviderControlReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderControlReply.ProtoReflect.Descriptor instead.
 func (*ProviderControlReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{72}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ProviderControlReply) GetProfile() string {
@@ -6487,7 +6712,7 @@ type BuildProjectRequest struct {
 
 func (x *BuildProjectRequest) Reset() {
 	*x = BuildProjectRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[73]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6499,7 +6724,7 @@ func (x *BuildProjectRequest) String() string {
 func (*BuildProjectRequest) ProtoMessage() {}
 
 func (x *BuildProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[73]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6512,7 +6737,7 @@ func (x *BuildProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildProjectRequest.ProtoReflect.Descriptor instead.
 func (*BuildProjectRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{73}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *BuildProjectRequest) GetHeader() *Header {
@@ -6541,7 +6766,7 @@ type ProjectBuildReply struct {
 
 func (x *ProjectBuildReply) Reset() {
 	*x = ProjectBuildReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[74]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6553,7 +6778,7 @@ func (x *ProjectBuildReply) String() string {
 func (*ProjectBuildReply) ProtoMessage() {}
 
 func (x *ProjectBuildReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[74]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6566,7 +6791,7 @@ func (x *ProjectBuildReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectBuildReply.ProtoReflect.Descriptor instead.
 func (*ProjectBuildReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{74}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *ProjectBuildReply) GetDirectory() string {
@@ -6608,7 +6833,7 @@ type BuildGitHubRequest struct {
 
 func (x *BuildGitHubRequest) Reset() {
 	*x = BuildGitHubRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[75]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6620,7 +6845,7 @@ func (x *BuildGitHubRequest) String() string {
 func (*BuildGitHubRequest) ProtoMessage() {}
 
 func (x *BuildGitHubRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[75]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6633,7 +6858,7 @@ func (x *BuildGitHubRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildGitHubRequest.ProtoReflect.Descriptor instead.
 func (*BuildGitHubRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{75}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *BuildGitHubRequest) GetHeader() *Header {
@@ -6669,7 +6894,7 @@ type GitHubProjectReply struct {
 
 func (x *GitHubProjectReply) Reset() {
 	*x = GitHubProjectReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[76]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6681,7 +6906,7 @@ func (x *GitHubProjectReply) String() string {
 func (*GitHubProjectReply) ProtoMessage() {}
 
 func (x *GitHubProjectReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[76]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6694,7 +6919,7 @@ func (x *GitHubProjectReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubProjectReply.ProtoReflect.Descriptor instead.
 func (*GitHubProjectReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{76}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *GitHubProjectReply) GetProject() *ProjectBuildReply {
@@ -6734,7 +6959,7 @@ type CheckFollowsRequest struct {
 
 func (x *CheckFollowsRequest) Reset() {
 	*x = CheckFollowsRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[77]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6746,7 +6971,7 @@ func (x *CheckFollowsRequest) String() string {
 func (*CheckFollowsRequest) ProtoMessage() {}
 
 func (x *CheckFollowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[77]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6759,7 +6984,7 @@ func (x *CheckFollowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckFollowsRequest.ProtoReflect.Descriptor instead.
 func (*CheckFollowsRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{77}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *CheckFollowsRequest) GetHeader() *Header {
@@ -6779,7 +7004,7 @@ type FollowReport struct {
 
 func (x *FollowReport) Reset() {
 	*x = FollowReport{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[78]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6791,7 +7016,7 @@ func (x *FollowReport) String() string {
 func (*FollowReport) ProtoMessage() {}
 
 func (x *FollowReport) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[78]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6804,7 +7029,7 @@ func (x *FollowReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FollowReport.ProtoReflect.Descriptor instead.
 func (*FollowReport) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{78}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *FollowReport) GetResults() []*FollowResult {
@@ -6833,7 +7058,7 @@ type FollowResult struct {
 
 func (x *FollowResult) Reset() {
 	*x = FollowResult{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[79]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6845,7 +7070,7 @@ func (x *FollowResult) String() string {
 func (*FollowResult) ProtoMessage() {}
 
 func (x *FollowResult) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[79]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6858,7 +7083,7 @@ func (x *FollowResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FollowResult.ProtoReflect.Descriptor instead.
 func (*FollowResult) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{79}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *FollowResult) GetName() string {
@@ -6902,7 +7127,7 @@ type RecoveryKitRequest struct {
 
 func (x *RecoveryKitRequest) Reset() {
 	*x = RecoveryKitRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[80]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6914,7 +7139,7 @@ func (x *RecoveryKitRequest) String() string {
 func (*RecoveryKitRequest) ProtoMessage() {}
 
 func (x *RecoveryKitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[80]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6927,7 +7152,7 @@ func (x *RecoveryKitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecoveryKitRequest.ProtoReflect.Descriptor instead.
 func (*RecoveryKitRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{80}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *RecoveryKitRequest) GetHeader() *Header {
@@ -6974,7 +7199,7 @@ type DiagnosticsRequest struct {
 
 func (x *DiagnosticsRequest) Reset() {
 	*x = DiagnosticsRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[81]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6986,7 +7211,7 @@ func (x *DiagnosticsRequest) String() string {
 func (*DiagnosticsRequest) ProtoMessage() {}
 
 func (x *DiagnosticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[81]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6999,7 +7224,7 @@ func (x *DiagnosticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiagnosticsRequest.ProtoReflect.Descriptor instead.
 func (*DiagnosticsRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{81}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *DiagnosticsRequest) GetHeader() *Header {
@@ -7011,30 +7236,32 @@ func (x *DiagnosticsRequest) GetHeader() *Header {
 
 // Authenticated CLI only. No path, command, host name or arbitrary probe.
 type DiagnosticsReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	Profile       string                 `protobuf:"bytes,2,opt,name=profile,proto3" json:"profile,omitempty"`
-	Generation    uint64                 `protobuf:"varint,3,opt,name=generation,proto3" json:"generation,omitempty"`
-	System        string                 `protobuf:"bytes,4,opt,name=system,proto3" json:"system,omitempty"`
-	Architecture  string                 `protobuf:"bytes,5,opt,name=architecture,proto3" json:"architecture,omitempty"`
-	Agents        bool                   `protobuf:"varint,6,opt,name=agents,proto3" json:"agents,omitempty"`
-	MemoryKnown   bool                   `protobuf:"varint,7,opt,name=memory_known,json=memoryKnown,proto3" json:"memory_known,omitempty"`
-	MemoryFree    uint64                 `protobuf:"varint,8,opt,name=memory_free,json=memoryFree,proto3" json:"memory_free,omitempty"`
-	DiskKnown     bool                   `protobuf:"varint,9,opt,name=disk_known,json=diskKnown,proto3" json:"disk_known,omitempty"`
-	DiskFree      uint64                 `protobuf:"varint,10,opt,name=disk_free,json=diskFree,proto3" json:"disk_free,omitempty"`
-	Recipes       []string               `protobuf:"bytes,11,rep,name=recipes,proto3" json:"recipes,omitempty"`
-	Signer        bool                   `protobuf:"varint,12,opt,name=signer,proto3" json:"signer,omitempty"`
-	SandboxKnown  bool                   `protobuf:"varint,13,opt,name=sandbox_known,json=sandboxKnown,proto3" json:"sandbox_known,omitempty"`
-	Namespaces    bool                   `protobuf:"varint,14,opt,name=namespaces,proto3" json:"namespaces,omitempty"`
-	Apparmor      bool                   `protobuf:"varint,15,opt,name=apparmor,proto3" json:"apparmor,omitempty"`
-	Worker        bool                   `protobuf:"varint,16,opt,name=worker,proto3" json:"worker,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RequestId       string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Profile         string                 `protobuf:"bytes,2,opt,name=profile,proto3" json:"profile,omitempty"`
+	Generation      uint64                 `protobuf:"varint,3,opt,name=generation,proto3" json:"generation,omitempty"`
+	System          string                 `protobuf:"bytes,4,opt,name=system,proto3" json:"system,omitempty"`
+	Architecture    string                 `protobuf:"bytes,5,opt,name=architecture,proto3" json:"architecture,omitempty"`
+	Agents          bool                   `protobuf:"varint,6,opt,name=agents,proto3" json:"agents,omitempty"`
+	MemoryKnown     bool                   `protobuf:"varint,7,opt,name=memory_known,json=memoryKnown,proto3" json:"memory_known,omitempty"`
+	MemoryFree      uint64                 `protobuf:"varint,8,opt,name=memory_free,json=memoryFree,proto3" json:"memory_free,omitempty"`
+	DiskKnown       bool                   `protobuf:"varint,9,opt,name=disk_known,json=diskKnown,proto3" json:"disk_known,omitempty"`
+	DiskFree        uint64                 `protobuf:"varint,10,opt,name=disk_free,json=diskFree,proto3" json:"disk_free,omitempty"`
+	Recipes         []string               `protobuf:"bytes,11,rep,name=recipes,proto3" json:"recipes,omitempty"`
+	Signer          bool                   `protobuf:"varint,12,opt,name=signer,proto3" json:"signer,omitempty"`
+	SandboxKnown    bool                   `protobuf:"varint,13,opt,name=sandbox_known,json=sandboxKnown,proto3" json:"sandbox_known,omitempty"`
+	Namespaces      bool                   `protobuf:"varint,14,opt,name=namespaces,proto3" json:"namespaces,omitempty"`
+	Apparmor        bool                   `protobuf:"varint,15,opt,name=apparmor,proto3" json:"apparmor,omitempty"`
+	Worker          bool                   `protobuf:"varint,16,opt,name=worker,proto3" json:"worker,omitempty"`
+	DelegationKnown bool                   `protobuf:"varint,17,opt,name=delegation_known,json=delegationKnown,proto3" json:"delegation_known,omitempty"`
+	Delegated       bool                   `protobuf:"varint,18,opt,name=delegated,proto3" json:"delegated,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *DiagnosticsReply) Reset() {
 	*x = DiagnosticsReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[82]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7046,7 +7273,7 @@ func (x *DiagnosticsReply) String() string {
 func (*DiagnosticsReply) ProtoMessage() {}
 
 func (x *DiagnosticsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[82]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7059,7 +7286,7 @@ func (x *DiagnosticsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiagnosticsReply.ProtoReflect.Descriptor instead.
 func (*DiagnosticsReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{82}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *DiagnosticsReply) GetRequestId() string {
@@ -7174,6 +7401,20 @@ func (x *DiagnosticsReply) GetWorker() bool {
 	return false
 }
 
+func (x *DiagnosticsReply) GetDelegationKnown() bool {
+	if x != nil {
+		return x.DelegationKnown
+	}
+	return false
+}
+
+func (x *DiagnosticsReply) GetDelegated() bool {
+	if x != nil {
+		return x.Delegated
+	}
+	return false
+}
+
 type ReportRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
@@ -7185,7 +7426,7 @@ type ReportRequest struct {
 
 func (x *ReportRequest) Reset() {
 	*x = ReportRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[83]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7197,7 +7438,7 @@ func (x *ReportRequest) String() string {
 func (*ReportRequest) ProtoMessage() {}
 
 func (x *ReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[83]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7210,7 +7451,7 @@ func (x *ReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportRequest.ProtoReflect.Descriptor instead.
 func (*ReportRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{83}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ReportRequest) GetHeader() *Header {
@@ -7250,7 +7491,7 @@ type ReportPage struct {
 
 func (x *ReportPage) Reset() {
 	*x = ReportPage{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[84]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7262,7 +7503,7 @@ func (x *ReportPage) String() string {
 func (*ReportPage) ProtoMessage() {}
 
 func (x *ReportPage) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[84]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7275,7 +7516,7 @@ func (x *ReportPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportPage.ProtoReflect.Descriptor instead.
 func (*ReportPage) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{84}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *ReportPage) GetRequestId() string {
@@ -7346,7 +7587,7 @@ type WasmReleasePeer struct {
 
 func (x *WasmReleasePeer) Reset() {
 	*x = WasmReleasePeer{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[85]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7358,7 +7599,7 @@ func (x *WasmReleasePeer) String() string {
 func (*WasmReleasePeer) ProtoMessage() {}
 
 func (x *WasmReleasePeer) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[85]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7371,7 +7612,7 @@ func (x *WasmReleasePeer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WasmReleasePeer.ProtoReflect.Descriptor instead.
 func (*WasmReleasePeer) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{85}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *WasmReleasePeer) GetSlot() uint32 {
@@ -7417,7 +7658,7 @@ type PrepareWasmReleaseRequest struct {
 
 func (x *PrepareWasmReleaseRequest) Reset() {
 	*x = PrepareWasmReleaseRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[86]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7429,7 +7670,7 @@ func (x *PrepareWasmReleaseRequest) String() string {
 func (*PrepareWasmReleaseRequest) ProtoMessage() {}
 
 func (x *PrepareWasmReleaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[86]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7442,7 +7683,7 @@ func (x *PrepareWasmReleaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareWasmReleaseRequest.ProtoReflect.Descriptor instead.
 func (*PrepareWasmReleaseRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{86}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *PrepareWasmReleaseRequest) GetHeader() *Header {
@@ -7554,7 +7795,7 @@ type WasmReleaseDraft struct {
 
 func (x *WasmReleaseDraft) Reset() {
 	*x = WasmReleaseDraft{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[87]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7566,7 +7807,7 @@ func (x *WasmReleaseDraft) String() string {
 func (*WasmReleaseDraft) ProtoMessage() {}
 
 func (x *WasmReleaseDraft) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[87]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7579,7 +7820,7 @@ func (x *WasmReleaseDraft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WasmReleaseDraft.ProtoReflect.Descriptor instead.
 func (*WasmReleaseDraft) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{87}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *WasmReleaseDraft) GetRequestId() string {
@@ -7627,7 +7868,7 @@ type WasmReaderRequest struct {
 
 func (x *WasmReaderRequest) Reset() {
 	*x = WasmReaderRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[88]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7639,7 +7880,7 @@ func (x *WasmReaderRequest) String() string {
 func (*WasmReaderRequest) ProtoMessage() {}
 
 func (x *WasmReaderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[88]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7652,7 +7893,7 @@ func (x *WasmReaderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WasmReaderRequest.ProtoReflect.Descriptor instead.
 func (*WasmReaderRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{88}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *WasmReaderRequest) GetHeader() *Header {
@@ -7770,7 +8011,7 @@ type WasmReaderReply struct {
 
 func (x *WasmReaderReply) Reset() {
 	*x = WasmReaderReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[89]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7782,7 +8023,7 @@ func (x *WasmReaderReply) String() string {
 func (*WasmReaderReply) ProtoMessage() {}
 
 func (x *WasmReaderReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[89]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7795,7 +8036,7 @@ func (x *WasmReaderReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WasmReaderReply.ProtoReflect.Descriptor instead.
 func (*WasmReaderReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{89}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *WasmReaderReply) GetRequestId() string {
@@ -7863,21 +8104,22 @@ func (x *WasmReaderReply) GetReply() []byte {
 
 // A read-only proposal for a fresh deployment. No approval or extension.
 type DeploymentTermsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
-	Scope         string                 `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"` // deploy, legacy (up to one hour), trial (fixed 15 minutes), or existing
-	Tier          string                 `protobuf:"bytes,3,opt,name=tier,proto3" json:"tier,omitempty"`   // empty requests the default tier
-	Days          uint32                 `protobuf:"varint,4,opt,name=days,proto3" json:"days,omitempty"`
-	Minutes       uint32                 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"` // days and minutes are mutually exclusive
-	Agent         []byte                 `protobuf:"bytes,6,opt,name=agent,proto3" json:"agent,omitempty"`      // existing release only
-	Release       []byte                 `protobuf:"bytes,7,opt,name=release,proto3" json:"release,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Header         *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Scope          string                 `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"` // deploy, legacy (up to one hour), trial (fixed 15 minutes), or existing
+	Tier           string                 `protobuf:"bytes,3,opt,name=tier,proto3" json:"tier,omitempty"`   // empty requests the default tier
+	Days           uint32                 `protobuf:"varint,4,opt,name=days,proto3" json:"days,omitempty"`
+	Minutes        uint32                 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"` // days and minutes are mutually exclusive
+	Agent          []byte                 `protobuf:"bytes,6,opt,name=agent,proto3" json:"agent,omitempty"`      // existing release only
+	Release        []byte                 `protobuf:"bytes,7,opt,name=release,proto3" json:"release,omitempty"`
+	IncludePayload bool                   `protobuf:"varint,8,opt,name=include_payload,json=includePayload,proto3" json:"include_payload,omitempty"` // explicit CLI request to resume an existing release
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeploymentTermsRequest) Reset() {
 	*x = DeploymentTermsRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[90]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7889,7 +8131,7 @@ func (x *DeploymentTermsRequest) String() string {
 func (*DeploymentTermsRequest) ProtoMessage() {}
 
 func (x *DeploymentTermsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[90]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7902,7 +8144,7 @@ func (x *DeploymentTermsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeploymentTermsRequest.ProtoReflect.Descriptor instead.
 func (*DeploymentTermsRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{90}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *DeploymentTermsRequest) GetHeader() *Header {
@@ -7954,24 +8196,35 @@ func (x *DeploymentTermsRequest) GetRelease() []byte {
 	return nil
 }
 
+func (x *DeploymentTermsRequest) GetIncludePayload() bool {
+	if x != nil {
+		return x.IncludePayload
+	}
+	return false
+}
+
 type DeploymentTermsReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	Profile       string                 `protobuf:"bytes,2,opt,name=profile,proto3" json:"profile,omitempty"`
-	Generation    uint64                 `protobuf:"varint,3,opt,name=generation,proto3" json:"generation,omitempty"`
-	Scope         string                 `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
-	Tier          string                 `protobuf:"bytes,5,opt,name=tier,proto3" json:"tier,omitempty"`
-	Seconds       uint32                 `protobuf:"varint,6,opt,name=seconds,proto3" json:"seconds,omitempty"`
-	MemoryBytes   uint64                 `protobuf:"varint,7,opt,name=memory_bytes,json=memoryBytes,proto3" json:"memory_bytes,omitempty"`
-	Agent         []byte                 `protobuf:"bytes,8,opt,name=agent,proto3" json:"agent,omitempty"`
-	Release       []byte                 `protobuf:"bytes,9,opt,name=release,proto3" json:"release,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RequestId       string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Profile         string                 `protobuf:"bytes,2,opt,name=profile,proto3" json:"profile,omitempty"`
+	Generation      uint64                 `protobuf:"varint,3,opt,name=generation,proto3" json:"generation,omitempty"`
+	Scope           string                 `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
+	Tier            string                 `protobuf:"bytes,5,opt,name=tier,proto3" json:"tier,omitempty"`
+	Seconds         uint32                 `protobuf:"varint,6,opt,name=seconds,proto3" json:"seconds,omitempty"`
+	MemoryBytes     uint64                 `protobuf:"varint,7,opt,name=memory_bytes,json=memoryBytes,proto3" json:"memory_bytes,omitempty"`
+	Agent           []byte                 `protobuf:"bytes,8,opt,name=agent,proto3" json:"agent,omitempty"`
+	Release         []byte                 `protobuf:"bytes,9,opt,name=release,proto3" json:"release,omitempty"`
+	LocalEvm        bool                   `protobuf:"varint,10,opt,name=local_evm,json=localEvm,proto3" json:"local_evm,omitempty"`                         // only for hosting on nodes
+	PricePerSlotWei string                 `protobuf:"bytes,11,opt,name=price_per_slot_wei,json=pricePerSlotWei,proto3" json:"price_per_slot_wei,omitempty"` // BUNKER base units per slot per hour
+	Sponsored       bool                   `protobuf:"varint,12,opt,name=sponsored,proto3" json:"sponsored,omitempty"`
+	ReleasePayload  []byte                 `protobuf:"bytes,13,opt,name=release_payload,json=releasePayload,proto3" json:"release_payload,omitempty"` // public unsigned draft, only on request
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *DeploymentTermsReply) Reset() {
 	*x = DeploymentTermsReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[91]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7983,7 +8236,7 @@ func (x *DeploymentTermsReply) String() string {
 func (*DeploymentTermsReply) ProtoMessage() {}
 
 func (x *DeploymentTermsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[91]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7996,7 +8249,7 @@ func (x *DeploymentTermsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeploymentTermsReply.ProtoReflect.Descriptor instead.
 func (*DeploymentTermsReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{91}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *DeploymentTermsReply) GetRequestId() string {
@@ -8062,6 +8315,34 @@ func (x *DeploymentTermsReply) GetRelease() []byte {
 	return nil
 }
 
+func (x *DeploymentTermsReply) GetLocalEvm() bool {
+	if x != nil {
+		return x.LocalEvm
+	}
+	return false
+}
+
+func (x *DeploymentTermsReply) GetPricePerSlotWei() string {
+	if x != nil {
+		return x.PricePerSlotWei
+	}
+	return ""
+}
+
+func (x *DeploymentTermsReply) GetSponsored() bool {
+	if x != nil {
+		return x.Sponsored
+	}
+	return false
+}
+
+func (x *DeploymentTermsReply) GetReleasePayload() []byte {
+	if x != nil {
+		return x.ReleasePayload
+	}
+	return nil
+}
+
 // Inputs are public, bounded text. The authenticated principal selects
 // the actor namespace. There is no tool path, signed packet or shell.
 type HarnessRequest struct {
@@ -8082,7 +8363,7 @@ type HarnessRequest struct {
 
 func (x *HarnessRequest) Reset() {
 	*x = HarnessRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[92]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8094,7 +8375,7 @@ func (x *HarnessRequest) String() string {
 func (*HarnessRequest) ProtoMessage() {}
 
 func (x *HarnessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[92]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8107,7 +8388,7 @@ func (x *HarnessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HarnessRequest.ProtoReflect.Descriptor instead.
 func (*HarnessRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{92}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *HarnessRequest) GetHeader() *Header {
@@ -8212,7 +8493,7 @@ type HarnessReply struct {
 
 func (x *HarnessReply) Reset() {
 	*x = HarnessReply{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[93]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8224,7 +8505,7 @@ func (x *HarnessReply) String() string {
 func (*HarnessReply) ProtoMessage() {}
 
 func (x *HarnessReply) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[93]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8237,7 +8518,7 @@ func (x *HarnessReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HarnessReply.ProtoReflect.Descriptor instead.
 func (*HarnessReply) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{93}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *HarnessReply) GetRequestId() string {
@@ -8419,7 +8700,7 @@ type ValidateManifestRequest struct {
 
 func (x *ValidateManifestRequest) Reset() {
 	*x = ValidateManifestRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[94]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8431,7 +8712,7 @@ func (x *ValidateManifestRequest) String() string {
 func (*ValidateManifestRequest) ProtoMessage() {}
 
 func (x *ValidateManifestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[94]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8444,7 +8725,7 @@ func (x *ValidateManifestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateManifestRequest.ProtoReflect.Descriptor instead.
 func (*ValidateManifestRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{94}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *ValidateManifestRequest) GetHeader() *Header {
@@ -8482,7 +8763,7 @@ type VerifyPlanRequest struct {
 
 func (x *VerifyPlanRequest) Reset() {
 	*x = VerifyPlanRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[95]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8494,7 +8775,7 @@ func (x *VerifyPlanRequest) String() string {
 func (*VerifyPlanRequest) ProtoMessage() {}
 
 func (x *VerifyPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[95]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8507,7 +8788,7 @@ func (x *VerifyPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPlanRequest.ProtoReflect.Descriptor instead.
 func (*VerifyPlanRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{95}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *VerifyPlanRequest) GetHeader() *Header {
@@ -8562,7 +8843,7 @@ type VerifiedPlan struct {
 
 func (x *VerifiedPlan) Reset() {
 	*x = VerifiedPlan{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[96]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8574,7 +8855,7 @@ func (x *VerifiedPlan) String() string {
 func (*VerifiedPlan) ProtoMessage() {}
 
 func (x *VerifiedPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[96]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8587,7 +8868,7 @@ func (x *VerifiedPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifiedPlan.ProtoReflect.Descriptor instead.
 func (*VerifiedPlan) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{96}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *VerifiedPlan) GetPlanSha256() []byte {
@@ -8619,7 +8900,7 @@ type PaperReleasePin struct {
 
 func (x *PaperReleasePin) Reset() {
 	*x = PaperReleasePin{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[97]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8631,7 +8912,7 @@ func (x *PaperReleasePin) String() string {
 func (*PaperReleasePin) ProtoMessage() {}
 
 func (x *PaperReleasePin) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[97]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8644,7 +8925,7 @@ func (x *PaperReleasePin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperReleasePin.ProtoReflect.Descriptor instead.
 func (*PaperReleasePin) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{97}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *PaperReleasePin) GetManifest() []byte {
@@ -8710,7 +8991,7 @@ type VerifyReleaseRequest struct {
 
 func (x *VerifyReleaseRequest) Reset() {
 	*x = VerifyReleaseRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[98]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8722,7 +9003,7 @@ func (x *VerifyReleaseRequest) String() string {
 func (*VerifyReleaseRequest) ProtoMessage() {}
 
 func (x *VerifyReleaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[98]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8735,7 +9016,7 @@ func (x *VerifyReleaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyReleaseRequest.ProtoReflect.Descriptor instead.
 func (*VerifyReleaseRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{98}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *VerifyReleaseRequest) GetHeader() *Header {
@@ -8795,7 +9076,7 @@ type VerifiedRelease struct {
 
 func (x *VerifiedRelease) Reset() {
 	*x = VerifiedRelease{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[99]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8807,7 +9088,7 @@ func (x *VerifiedRelease) String() string {
 func (*VerifiedRelease) ProtoMessage() {}
 
 func (x *VerifiedRelease) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[99]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8820,7 +9101,7 @@ func (x *VerifiedRelease) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifiedRelease.ProtoReflect.Descriptor instead.
 func (*VerifiedRelease) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{99}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *VerifiedRelease) GetRelease() []byte {
@@ -8885,7 +9166,7 @@ type VerifyActivationRequest struct {
 
 func (x *VerifyActivationRequest) Reset() {
 	*x = VerifyActivationRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[100]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8897,7 +9178,7 @@ func (x *VerifyActivationRequest) String() string {
 func (*VerifyActivationRequest) ProtoMessage() {}
 
 func (x *VerifyActivationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[100]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8910,7 +9191,7 @@ func (x *VerifyActivationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyActivationRequest.ProtoReflect.Descriptor instead.
 func (*VerifyActivationRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{100}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *VerifyActivationRequest) GetHeader() *Header {
@@ -8963,7 +9244,7 @@ type VerifiedActivation struct {
 
 func (x *VerifiedActivation) Reset() {
 	*x = VerifiedActivation{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[101]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8975,7 +9256,7 @@ func (x *VerifiedActivation) String() string {
 func (*VerifiedActivation) ProtoMessage() {}
 
 func (x *VerifiedActivation) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[101]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8988,7 +9269,7 @@ func (x *VerifiedActivation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifiedActivation.ProtoReflect.Descriptor instead.
 func (*VerifiedActivation) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{101}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *VerifiedActivation) GetRelease() []byte {
@@ -9063,7 +9344,7 @@ type PaperSources struct {
 
 func (x *PaperSources) Reset() {
 	*x = PaperSources{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[102]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9075,7 +9356,7 @@ func (x *PaperSources) String() string {
 func (*PaperSources) ProtoMessage() {}
 
 func (x *PaperSources) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[102]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9088,7 +9369,7 @@ func (x *PaperSources) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperSources.ProtoReflect.Descriptor instead.
 func (*PaperSources) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{102}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *PaperSources) GetPublic() bool {
@@ -9211,7 +9492,7 @@ type ReviewPaperBuildRequest struct {
 
 func (x *ReviewPaperBuildRequest) Reset() {
 	*x = ReviewPaperBuildRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[103]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9223,7 +9504,7 @@ func (x *ReviewPaperBuildRequest) String() string {
 func (*ReviewPaperBuildRequest) ProtoMessage() {}
 
 func (x *ReviewPaperBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[103]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9236,7 +9517,7 @@ func (x *ReviewPaperBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewPaperBuildRequest.ProtoReflect.Descriptor instead.
 func (*ReviewPaperBuildRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{103}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *ReviewPaperBuildRequest) GetHeader() *Header {
@@ -9310,7 +9591,7 @@ type PaperBuildReview struct {
 
 func (x *PaperBuildReview) Reset() {
 	*x = PaperBuildReview{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[104]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9322,7 +9603,7 @@ func (x *PaperBuildReview) String() string {
 func (*PaperBuildReview) ProtoMessage() {}
 
 func (x *PaperBuildReview) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[104]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9335,7 +9616,7 @@ func (x *PaperBuildReview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperBuildReview.ProtoReflect.Descriptor instead.
 func (*PaperBuildReview) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{104}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *PaperBuildReview) GetRequest() []byte {
@@ -9497,7 +9778,7 @@ type ProposePaperBuildRequest struct {
 
 func (x *ProposePaperBuildRequest) Reset() {
 	*x = ProposePaperBuildRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[105]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9509,7 +9790,7 @@ func (x *ProposePaperBuildRequest) String() string {
 func (*ProposePaperBuildRequest) ProtoMessage() {}
 
 func (x *ProposePaperBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[105]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9522,7 +9803,7 @@ func (x *ProposePaperBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposePaperBuildRequest.ProtoReflect.Descriptor instead.
 func (*ProposePaperBuildRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{105}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *ProposePaperBuildRequest) GetHeader() *Header {
@@ -9564,7 +9845,7 @@ type PaperProposal struct {
 
 func (x *PaperProposal) Reset() {
 	*x = PaperProposal{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[106]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9576,7 +9857,7 @@ func (x *PaperProposal) String() string {
 func (*PaperProposal) ProtoMessage() {}
 
 func (x *PaperProposal) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[106]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9589,7 +9870,7 @@ func (x *PaperProposal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperProposal.ProtoReflect.Descriptor instead.
 func (*PaperProposal) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{106}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *PaperProposal) GetReview() []byte {
@@ -9627,7 +9908,7 @@ type PaperBuildPacket struct {
 
 func (x *PaperBuildPacket) Reset() {
 	*x = PaperBuildPacket{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[107]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9639,7 +9920,7 @@ func (x *PaperBuildPacket) String() string {
 func (*PaperBuildPacket) ProtoMessage() {}
 
 func (x *PaperBuildPacket) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[107]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9652,7 +9933,7 @@ func (x *PaperBuildPacket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperBuildPacket.ProtoReflect.Descriptor instead.
 func (*PaperBuildPacket) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{107}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *PaperBuildPacket) GetSource() *PaperSources {
@@ -9707,7 +9988,7 @@ type VerifyPaperBuildRequest struct {
 
 func (x *VerifyPaperBuildRequest) Reset() {
 	*x = VerifyPaperBuildRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[108]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9719,7 +10000,7 @@ func (x *VerifyPaperBuildRequest) String() string {
 func (*VerifyPaperBuildRequest) ProtoMessage() {}
 
 func (x *VerifyPaperBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[108]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9732,7 +10013,7 @@ func (x *VerifyPaperBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPaperBuildRequest.ProtoReflect.Descriptor instead.
 func (*VerifyPaperBuildRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{108}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *VerifyPaperBuildRequest) GetHeader() *Header {
@@ -9760,7 +10041,7 @@ type VerifiedPaperBuild struct {
 
 func (x *VerifiedPaperBuild) Reset() {
 	*x = VerifiedPaperBuild{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[109]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9772,7 +10053,7 @@ func (x *VerifiedPaperBuild) String() string {
 func (*VerifiedPaperBuild) ProtoMessage() {}
 
 func (x *VerifiedPaperBuild) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[109]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9785,7 +10066,7 @@ func (x *VerifiedPaperBuild) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifiedPaperBuild.ProtoReflect.Descriptor instead.
 func (*VerifiedPaperBuild) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{109}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *VerifiedPaperBuild) GetProposalSha256() []byte {
@@ -9822,7 +10103,7 @@ type BuilderMedia struct {
 
 func (x *BuilderMedia) Reset() {
 	*x = BuilderMedia{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[110]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9834,7 +10115,7 @@ func (x *BuilderMedia) String() string {
 func (*BuilderMedia) ProtoMessage() {}
 
 func (x *BuilderMedia) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[110]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9847,7 +10128,7 @@ func (x *BuilderMedia) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuilderMedia.ProtoReflect.Descriptor instead.
 func (*BuilderMedia) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{110}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *BuilderMedia) GetRoot() string {
@@ -9895,7 +10176,7 @@ type MeasureBuilderRequest struct {
 
 func (x *MeasureBuilderRequest) Reset() {
 	*x = MeasureBuilderRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[111]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9907,7 +10188,7 @@ func (x *MeasureBuilderRequest) String() string {
 func (*MeasureBuilderRequest) ProtoMessage() {}
 
 func (x *MeasureBuilderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[111]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9920,7 +10201,7 @@ func (x *MeasureBuilderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeasureBuilderRequest.ProtoReflect.Descriptor instead.
 func (*MeasureBuilderRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{111}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *MeasureBuilderRequest) GetHeader() *Header {
@@ -9948,7 +10229,7 @@ type BuilderMeasurement struct {
 
 func (x *BuilderMeasurement) Reset() {
 	*x = BuilderMeasurement{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[112]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9960,7 +10241,7 @@ func (x *BuilderMeasurement) String() string {
 func (*BuilderMeasurement) ProtoMessage() {}
 
 func (x *BuilderMeasurement) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[112]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9973,7 +10254,7 @@ func (x *BuilderMeasurement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuilderMeasurement.ProtoReflect.Descriptor instead.
 func (*BuilderMeasurement) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{112}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *BuilderMeasurement) GetImage() []byte {
@@ -10011,7 +10292,7 @@ type ApplyPaperBuildRequest struct {
 
 func (x *ApplyPaperBuildRequest) Reset() {
 	*x = ApplyPaperBuildRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[113]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10023,7 +10304,7 @@ func (x *ApplyPaperBuildRequest) String() string {
 func (*ApplyPaperBuildRequest) ProtoMessage() {}
 
 func (x *ApplyPaperBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[113]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10036,7 +10317,7 @@ func (x *ApplyPaperBuildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyPaperBuildRequest.ProtoReflect.Descriptor instead.
 func (*ApplyPaperBuildRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{113}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *ApplyPaperBuildRequest) GetHeader() *Header {
@@ -10094,7 +10375,7 @@ type PaperBuildResult struct {
 
 func (x *PaperBuildResult) Reset() {
 	*x = PaperBuildResult{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[114]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10106,7 +10387,7 @@ func (x *PaperBuildResult) String() string {
 func (*PaperBuildResult) ProtoMessage() {}
 
 func (x *PaperBuildResult) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[114]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10119,7 +10400,7 @@ func (x *PaperBuildResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperBuildResult.ProtoReflect.Descriptor instead.
 func (*PaperBuildResult) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{114}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *PaperBuildResult) GetHead() []byte {
@@ -10158,19 +10439,21 @@ func (x *PaperBuildResult) GetRecord() []byte {
 }
 
 type PublicReaderRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
-	Generation    uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
-	Uri           string                 `protobuf:"bytes,3,opt,name=uri,proto3" json:"uri,omitempty"`
-	Activation    []byte                 `protobuf:"bytes,4,opt,name=activation,proto3" json:"activation,omitempty"`
-	Public        bool                   `protobuf:"varint,5,opt,name=public,proto3" json:"public,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Header     *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Generation uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	Uri        string                 `protobuf:"bytes,3,opt,name=uri,proto3" json:"uri,omitempty"`
+	Activation []byte                 `protobuf:"bytes,4,opt,name=activation,proto3" json:"activation,omitempty"`
+	Public     bool                   `protobuf:"varint,5,opt,name=public,proto3" json:"public,omitempty"`
+	// Register a disposable onion service with networking disabled.
+	TorOffline    bool `protobuf:"varint,8,opt,name=tor_offline,json=torOffline,proto3" json:"tor_offline,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PublicReaderRequest) Reset() {
 	*x = PublicReaderRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[115]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10182,7 +10465,7 @@ func (x *PublicReaderRequest) String() string {
 func (*PublicReaderRequest) ProtoMessage() {}
 
 func (x *PublicReaderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[115]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10195,7 +10478,7 @@ func (x *PublicReaderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicReaderRequest.ProtoReflect.Descriptor instead.
 func (*PublicReaderRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{115}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *PublicReaderRequest) GetHeader() *Header {
@@ -10233,19 +10516,28 @@ func (x *PublicReaderRequest) GetPublic() bool {
 	return false
 }
 
+func (x *PublicReaderRequest) GetTorOffline() bool {
+	if x != nil {
+		return x.TorOffline
+	}
+	return false
+}
+
 type PublicReaderReady struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	Generation    uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
-	ExpiresMs     int64                  `protobuf:"varint,3,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
-	Url           string                 `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	RequestId  string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Generation uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	ExpiresMs  int64                  `protobuf:"varint,3,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	Url        string                 `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
+	// Offline Tor only. Connect to 127.0.0.1 with the onion Host header.
+	LoopbackPort  uint32 `protobuf:"varint,6,opt,name=loopback_port,json=loopbackPort,proto3" json:"loopback_port,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PublicReaderReady) Reset() {
 	*x = PublicReaderReady{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[116]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10257,7 +10549,7 @@ func (x *PublicReaderReady) String() string {
 func (*PublicReaderReady) ProtoMessage() {}
 
 func (x *PublicReaderReady) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[116]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10270,7 +10562,7 @@ func (x *PublicReaderReady) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicReaderReady.ProtoReflect.Descriptor instead.
 func (*PublicReaderReady) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{116}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *PublicReaderReady) GetRequestId() string {
@@ -10301,6 +10593,13 @@ func (x *PublicReaderReady) GetUrl() string {
 	return ""
 }
 
+func (x *PublicReaderReady) GetLoopbackPort() uint32 {
+	if x != nil {
+		return x.LoopbackPort
+	}
+	return 0
+}
+
 type BuildStatusRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Header *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
@@ -10313,7 +10612,7 @@ type BuildStatusRequest struct {
 
 func (x *BuildStatusRequest) Reset() {
 	*x = BuildStatusRequest{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[117]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10325,7 +10624,7 @@ func (x *BuildStatusRequest) String() string {
 func (*BuildStatusRequest) ProtoMessage() {}
 
 func (x *BuildStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[117]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10338,7 +10637,7 @@ func (x *BuildStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildStatusRequest.ProtoReflect.Descriptor instead.
 func (*BuildStatusRequest) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{117}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *BuildStatusRequest) GetHeader() *Header {
@@ -10379,7 +10678,7 @@ type BuildStatus struct {
 
 func (x *BuildStatus) Reset() {
 	*x = BuildStatus{}
-	mi := &file_bunker_control_v1_control_proto_msgTypes[118]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10391,7 +10690,7 @@ func (x *BuildStatus) String() string {
 func (*BuildStatus) ProtoMessage() {}
 
 func (x *BuildStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_bunker_control_v1_control_proto_msgTypes[118]
+	mi := &file_bunker_control_v1_control_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10404,7 +10703,7 @@ func (x *BuildStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildStatus.ProtoReflect.Descriptor instead.
 func (*BuildStatus) Descriptor() ([]byte, []int) {
-	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{118}
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *BuildStatus) GetRequestId() string {
@@ -10468,6 +10767,1065 @@ func (x *BuildStatus) GetComponentBytes() uint64 {
 		return x.ComponentBytes
 	}
 	return 0
+}
+
+// Unrelated to an agent, a live account or a lease. An operation ID follows
+// one simulated order through each transition across client and daemon restarts.
+type WalletQuery struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	OperationId   string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"` // optional, defaults to the last changed operation
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WalletQuery) Reset() {
+	*x = WalletQuery{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[121]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WalletQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WalletQuery) ProtoMessage() {}
+
+func (x *WalletQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[121]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WalletQuery.ProtoReflect.Descriptor instead.
+func (*WalletQuery) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{121}
+}
+
+func (x *WalletQuery) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *WalletQuery) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+type WalletQuoteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	OperationId   string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	Order         string                 `protobuf:"bytes,3,opt,name=order,proto3" json:"order,omitempty"`
+	Hours         uint32                 `protobuf:"varint,4,opt,name=hours,proto3" json:"hours,omitempty"`
+	SignedOffer   []byte                 `protobuf:"bytes,5,opt,name=signed_offer,json=signedOffer,proto3" json:"signed_offer,omitempty"`
+	MaxUnits      uint64                 `protobuf:"varint,6,opt,name=max_units,json=maxUnits,proto3" json:"max_units,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WalletQuoteRequest) Reset() {
+	*x = WalletQuoteRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[122]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WalletQuoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WalletQuoteRequest) ProtoMessage() {}
+
+func (x *WalletQuoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[122]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WalletQuoteRequest.ProtoReflect.Descriptor instead.
+func (*WalletQuoteRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{122}
+}
+
+func (x *WalletQuoteRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *WalletQuoteRequest) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *WalletQuoteRequest) GetOrder() string {
+	if x != nil {
+		return x.Order
+	}
+	return ""
+}
+
+func (x *WalletQuoteRequest) GetHours() uint32 {
+	if x != nil {
+		return x.Hours
+	}
+	return 0
+}
+
+func (x *WalletQuoteRequest) GetSignedOffer() []byte {
+	if x != nil {
+		return x.SignedOffer
+	}
+	return nil
+}
+
+func (x *WalletQuoteRequest) GetMaxUnits() uint64 {
+	if x != nil {
+		return x.MaxUnits
+	}
+	return 0
+}
+
+type WalletAction struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Header         *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	OperationId    string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	TermsSha256    []byte                 `protobuf:"bytes,3,opt,name=terms_sha256,json=termsSha256,proto3" json:"terms_sha256,omitempty"`
+	PayerSignature []byte                 `protobuf:"bytes,4,opt,name=payer_signature,json=payerSignature,proto3" json:"payer_signature,omitempty"` // only for SubmitSimulatedPayment on a pinned profile
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *WalletAction) Reset() {
+	*x = WalletAction{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[123]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WalletAction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WalletAction) ProtoMessage() {}
+
+func (x *WalletAction) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[123]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WalletAction.ProtoReflect.Descriptor instead.
+func (*WalletAction) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{123}
+}
+
+func (x *WalletAction) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *WalletAction) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *WalletAction) GetTermsSha256() []byte {
+	if x != nil {
+		return x.TermsSha256
+	}
+	return nil
+}
+
+func (x *WalletAction) GetPayerSignature() []byte {
+	if x != nil {
+		return x.PayerSignature
+	}
+	return nil
+}
+
+type WalletRefundRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Header        *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	OperationId   string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	TermsSha256   []byte                 `protobuf:"bytes,3,opt,name=terms_sha256,json=termsSha256,proto3" json:"terms_sha256,omitempty"`
+	ServedHours   uint32                 `protobuf:"varint,4,opt,name=served_hours,json=servedHours,proto3" json:"served_hours,omitempty"` // synthetic evidence for all three slots
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WalletRefundRequest) Reset() {
+	*x = WalletRefundRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[124]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WalletRefundRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WalletRefundRequest) ProtoMessage() {}
+
+func (x *WalletRefundRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[124]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WalletRefundRequest.ProtoReflect.Descriptor instead.
+func (*WalletRefundRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{124}
+}
+
+func (x *WalletRefundRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *WalletRefundRequest) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *WalletRefundRequest) GetTermsSha256() []byte {
+	if x != nil {
+		return x.TermsSha256
+	}
+	return nil
+}
+
+func (x *WalletRefundRequest) GetServedHours() uint32 {
+	if x != nil {
+		return x.ServedHours
+	}
+	return 0
+}
+
+type SimulatedPayment struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	OperationId       string                 `protobuf:"bytes,1,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	Order             string                 `protobuf:"bytes,2,opt,name=order,proto3" json:"order,omitempty"`
+	State             string                 `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	Hours             uint32                 `protobuf:"varint,4,opt,name=hours,proto3" json:"hours,omitempty"`
+	TotalUnits        uint64                 `protobuf:"varint,5,opt,name=total_units,json=totalUnits,proto3" json:"total_units,omitempty"`
+	QuoteExpiresUnix  uint64                 `protobuf:"varint,6,opt,name=quote_expires_unix,json=quoteExpiresUnix,proto3" json:"quote_expires_unix,omitempty"`
+	TermsSha256       []byte                 `protobuf:"bytes,7,opt,name=terms_sha256,json=termsSha256,proto3" json:"terms_sha256,omitempty"`
+	Transaction       string                 `protobuf:"bytes,8,opt,name=transaction,proto3" json:"transaction,omitempty"`
+	ServedHours       uint32                 `protobuf:"varint,9,opt,name=served_hours,json=servedHours,proto3" json:"served_hours,omitempty"`
+	ProviderUnits     uint64                 `protobuf:"varint,10,opt,name=provider_units,json=providerUnits,proto3" json:"provider_units,omitempty"`
+	BurnedUnits       uint64                 `protobuf:"varint,11,opt,name=burned_units,json=burnedUnits,proto3" json:"burned_units,omitempty"`
+	TreasuryUnits     uint64                 `protobuf:"varint,12,opt,name=treasury_units,json=treasuryUnits,proto3" json:"treasury_units,omitempty"`
+	RefundedUnits     uint64                 `protobuf:"varint,13,opt,name=refunded_units,json=refundedUnits,proto3" json:"refunded_units,omitempty"`
+	Nonce             uint64                 `protobuf:"varint,14,opt,name=nonce,proto3" json:"nonce,omitempty"` // reserved at quote, never reused
+	BlockNumber       uint64                 `protobuf:"varint,15,opt,name=block_number,json=blockNumber,proto3" json:"block_number,omitempty"`
+	BlockHash         string                 `protobuf:"bytes,16,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty"`
+	OrphanedBlockHash string                 `protobuf:"bytes,17,opt,name=orphaned_block_hash,json=orphanedBlockHash,proto3" json:"orphaned_block_hash,omitempty"`
+	SignedOffer       []byte                 `protobuf:"bytes,18,opt,name=signed_offer,json=signedOffer,proto3" json:"signed_offer,omitempty"`
+	MaxUnits          uint64                 `protobuf:"varint,19,opt,name=max_units,json=maxUnits,proto3" json:"max_units,omitempty"`
+	Decision          []byte                 `protobuf:"bytes,20,opt,name=decision,proto3" json:"decision,omitempty"` // public canonical SIM decision, only while reserved
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *SimulatedPayment) Reset() {
+	*x = SimulatedPayment{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[125]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SimulatedPayment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SimulatedPayment) ProtoMessage() {}
+
+func (x *SimulatedPayment) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[125]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SimulatedPayment.ProtoReflect.Descriptor instead.
+func (*SimulatedPayment) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{125}
+}
+
+func (x *SimulatedPayment) GetOperationId() string {
+	if x != nil {
+		return x.OperationId
+	}
+	return ""
+}
+
+func (x *SimulatedPayment) GetOrder() string {
+	if x != nil {
+		return x.Order
+	}
+	return ""
+}
+
+func (x *SimulatedPayment) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *SimulatedPayment) GetHours() uint32 {
+	if x != nil {
+		return x.Hours
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetTotalUnits() uint64 {
+	if x != nil {
+		return x.TotalUnits
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetQuoteExpiresUnix() uint64 {
+	if x != nil {
+		return x.QuoteExpiresUnix
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetTermsSha256() []byte {
+	if x != nil {
+		return x.TermsSha256
+	}
+	return nil
+}
+
+func (x *SimulatedPayment) GetTransaction() string {
+	if x != nil {
+		return x.Transaction
+	}
+	return ""
+}
+
+func (x *SimulatedPayment) GetServedHours() uint32 {
+	if x != nil {
+		return x.ServedHours
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetProviderUnits() uint64 {
+	if x != nil {
+		return x.ProviderUnits
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetBurnedUnits() uint64 {
+	if x != nil {
+		return x.BurnedUnits
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetTreasuryUnits() uint64 {
+	if x != nil {
+		return x.TreasuryUnits
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetRefundedUnits() uint64 {
+	if x != nil {
+		return x.RefundedUnits
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetNonce() uint64 {
+	if x != nil {
+		return x.Nonce
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetBlockNumber() uint64 {
+	if x != nil {
+		return x.BlockNumber
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetBlockHash() string {
+	if x != nil {
+		return x.BlockHash
+	}
+	return ""
+}
+
+func (x *SimulatedPayment) GetOrphanedBlockHash() string {
+	if x != nil {
+		return x.OrphanedBlockHash
+	}
+	return ""
+}
+
+func (x *SimulatedPayment) GetSignedOffer() []byte {
+	if x != nil {
+		return x.SignedOffer
+	}
+	return nil
+}
+
+func (x *SimulatedPayment) GetMaxUnits() uint64 {
+	if x != nil {
+		return x.MaxUnits
+	}
+	return 0
+}
+
+func (x *SimulatedPayment) GetDecision() []byte {
+	if x != nil {
+		return x.Decision
+	}
+	return nil
+}
+
+type WalletSnapshot struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	RequestId           string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Generation          uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	Profile             string                 `protobuf:"bytes,3,opt,name=profile,proto3" json:"profile,omitempty"`
+	Revision            uint64                 `protobuf:"varint,4,opt,name=revision,proto3" json:"revision,omitempty"`
+	ObservedUnix        uint64                 `protobuf:"varint,5,opt,name=observed_unix,json=observedUnix,proto3" json:"observed_unix,omitempty"`
+	Network             string                 `protobuf:"bytes,6,opt,name=network,proto3" json:"network,omitempty"`
+	Account             string                 `protobuf:"bytes,7,opt,name=account,proto3" json:"account,omitempty"`
+	Asset               string                 `protobuf:"bytes,8,opt,name=asset,proto3" json:"asset,omitempty"`
+	HourlyUnits         uint64                 `protobuf:"varint,9,opt,name=hourly_units,json=hourlyUnits,proto3" json:"hourly_units,omitempty"` // full price for three simulated slots
+	InitialUnits        uint64                 `protobuf:"varint,10,opt,name=initial_units,json=initialUnits,proto3" json:"initial_units,omitempty"`
+	AvailableUnits      uint64                 `protobuf:"varint,11,opt,name=available_units,json=availableUnits,proto3" json:"available_units,omitempty"`
+	ReservedUnits       uint64                 `protobuf:"varint,12,opt,name=reserved_units,json=reservedUnits,proto3" json:"reserved_units,omitempty"`
+	PendingUnits        uint64                 `protobuf:"varint,13,opt,name=pending_units,json=pendingUnits,proto3" json:"pending_units,omitempty"`
+	EscrowUnits         uint64                 `protobuf:"varint,14,opt,name=escrow_units,json=escrowUnits,proto3" json:"escrow_units,omitempty"`
+	ProviderUnits       uint64                 `protobuf:"varint,15,opt,name=provider_units,json=providerUnits,proto3" json:"provider_units,omitempty"`
+	BurnedUnits         uint64                 `protobuf:"varint,16,opt,name=burned_units,json=burnedUnits,proto3" json:"burned_units,omitempty"`
+	TreasuryUnits       uint64                 `protobuf:"varint,17,opt,name=treasury_units,json=treasuryUnits,proto3" json:"treasury_units,omitempty"`
+	RefundedUnits       uint64                 `protobuf:"varint,18,opt,name=refunded_units,json=refundedUnits,proto3" json:"refunded_units,omitempty"` // cumulative, already credited to available
+	Payment             *SimulatedPayment      `protobuf:"bytes,19,opt,name=payment,proto3" json:"payment,omitempty"`
+	DisputedOperationId string                 `protobuf:"bytes,20,opt,name=disputed_operation_id,json=disputedOperationId,proto3" json:"disputed_operation_id,omitempty"`
+	HeadNumber          uint64                 `protobuf:"varint,21,opt,name=head_number,json=headNumber,proto3" json:"head_number,omitempty"`
+	HeadHash            string                 `protobuf:"bytes,22,opt,name=head_hash,json=headHash,proto3" json:"head_hash,omitempty"`
+	DisputedUnits       uint64                 `protobuf:"varint,23,opt,name=disputed_units,json=disputedUnits,proto3" json:"disputed_units,omitempty"` // excluded from both pending and available
+	OfferIssuer         []byte                 `protobuf:"bytes,24,opt,name=offer_issuer,json=offerIssuer,proto3" json:"offer_issuer,omitempty"`
+	Payer               []byte                 `protobuf:"bytes,25,opt,name=payer,proto3" json:"payer,omitempty"` // optional simulation-only Ed25519 public key
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *WalletSnapshot) Reset() {
+	*x = WalletSnapshot{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[126]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WalletSnapshot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WalletSnapshot) ProtoMessage() {}
+
+func (x *WalletSnapshot) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[126]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WalletSnapshot.ProtoReflect.Descriptor instead.
+func (*WalletSnapshot) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{126}
+}
+
+func (x *WalletSnapshot) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *WalletSnapshot) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *WalletSnapshot) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetObservedUnix() uint64 {
+	if x != nil {
+		return x.ObservedUnix
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *WalletSnapshot) GetAccount() string {
+	if x != nil {
+		return x.Account
+	}
+	return ""
+}
+
+func (x *WalletSnapshot) GetAsset() string {
+	if x != nil {
+		return x.Asset
+	}
+	return ""
+}
+
+func (x *WalletSnapshot) GetHourlyUnits() uint64 {
+	if x != nil {
+		return x.HourlyUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetInitialUnits() uint64 {
+	if x != nil {
+		return x.InitialUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetAvailableUnits() uint64 {
+	if x != nil {
+		return x.AvailableUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetReservedUnits() uint64 {
+	if x != nil {
+		return x.ReservedUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetPendingUnits() uint64 {
+	if x != nil {
+		return x.PendingUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetEscrowUnits() uint64 {
+	if x != nil {
+		return x.EscrowUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetProviderUnits() uint64 {
+	if x != nil {
+		return x.ProviderUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetBurnedUnits() uint64 {
+	if x != nil {
+		return x.BurnedUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetTreasuryUnits() uint64 {
+	if x != nil {
+		return x.TreasuryUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetRefundedUnits() uint64 {
+	if x != nil {
+		return x.RefundedUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetPayment() *SimulatedPayment {
+	if x != nil {
+		return x.Payment
+	}
+	return nil
+}
+
+func (x *WalletSnapshot) GetDisputedOperationId() string {
+	if x != nil {
+		return x.DisputedOperationId
+	}
+	return ""
+}
+
+func (x *WalletSnapshot) GetHeadNumber() uint64 {
+	if x != nil {
+		return x.HeadNumber
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetHeadHash() string {
+	if x != nil {
+		return x.HeadHash
+	}
+	return ""
+}
+
+func (x *WalletSnapshot) GetDisputedUnits() uint64 {
+	if x != nil {
+		return x.DisputedUnits
+	}
+	return 0
+}
+
+func (x *WalletSnapshot) GetOfferIssuer() []byte {
+	if x != nil {
+		return x.OfferIssuer
+	}
+	return nil
+}
+
+func (x *WalletSnapshot) GetPayer() []byte {
+	if x != nil {
+		return x.Payer
+	}
+	return nil
+}
+
+type LocalPaymentRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Header          *Header                `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Action          string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"` // balance, challenge, pair, disconnect, prepare, authorize, quote, fund, status, extend or refund
+	Agent           []byte                 `protobuf:"bytes,3,opt,name=agent,proto3" json:"agent,omitempty"`
+	Release         []byte                 `protobuf:"bytes,4,opt,name=release,proto3" json:"release,omitempty"`
+	Hours           uint32                 `protobuf:"varint,5,opt,name=hours,proto3" json:"hours,omitempty"`                // target total for quote, fund or extend
+	MaxWei          string                 `protobuf:"bytes,6,opt,name=max_wei,json=maxWei,proto3" json:"max_wei,omitempty"` // maximum additional BUNKER units for fund or extend
+	Purpose         string                 `protobuf:"bytes,7,opt,name=purpose,proto3" json:"purpose,omitempty"`             // prepare only, fund, activate, extend or refund
+	Signature       []byte                 `protobuf:"bytes,8,opt,name=signature,proto3" json:"signature,omitempty"`         // canonical wallet r || s || v, never key material
+	PermitSignature []byte                 `protobuf:"bytes,9,opt,name=permit_signature,json=permitSignature,proto3" json:"permit_signature,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *LocalPaymentRequest) Reset() {
+	*x = LocalPaymentRequest{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[127]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LocalPaymentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LocalPaymentRequest) ProtoMessage() {}
+
+func (x *LocalPaymentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[127]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LocalPaymentRequest.ProtoReflect.Descriptor instead.
+func (*LocalPaymentRequest) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{127}
+}
+
+func (x *LocalPaymentRequest) GetHeader() *Header {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
+func (x *LocalPaymentRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *LocalPaymentRequest) GetAgent() []byte {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *LocalPaymentRequest) GetRelease() []byte {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *LocalPaymentRequest) GetHours() uint32 {
+	if x != nil {
+		return x.Hours
+	}
+	return 0
+}
+
+func (x *LocalPaymentRequest) GetMaxWei() string {
+	if x != nil {
+		return x.MaxWei
+	}
+	return ""
+}
+
+func (x *LocalPaymentRequest) GetPurpose() string {
+	if x != nil {
+		return x.Purpose
+	}
+	return ""
+}
+
+func (x *LocalPaymentRequest) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
+	}
+	return nil
+}
+
+func (x *LocalPaymentRequest) GetPermitSignature() []byte {
+	if x != nil {
+		return x.PermitSignature
+	}
+	return nil
+}
+
+type LocalPaymentReply struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	RequestId    string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Generation   uint64                 `protobuf:"varint,2,opt,name=generation,proto3" json:"generation,omitempty"`
+	Profile      string                 `protobuf:"bytes,3,opt,name=profile,proto3" json:"profile,omitempty"`
+	Action       string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	Agent        string                 `protobuf:"bytes,5,opt,name=agent,proto3" json:"agent,omitempty"`
+	Release      string                 `protobuf:"bytes,6,opt,name=release,proto3" json:"release,omitempty"`
+	Hours        uint32                 `protobuf:"varint,7,opt,name=hours,proto3" json:"hours,omitempty"`
+	State        string                 `protobuf:"bytes,8,opt,name=state,proto3" json:"state,omitempty"` // missing, funded, active or refunded
+	BalanceWei   string                 `protobuf:"bytes,9,opt,name=balance_wei,json=balanceWei,proto3" json:"balance_wei,omitempty"`
+	AllowanceWei string                 `protobuf:"bytes,10,opt,name=allowance_wei,json=allowanceWei,proto3" json:"allowance_wei,omitempty"`
+	CostWei      string                 `protobuf:"bytes,11,opt,name=cost_wei,json=costWei,proto3" json:"cost_wei,omitempty"`
+	DepositedWei string                 `protobuf:"bytes,12,opt,name=deposited_wei,json=depositedWei,proto3" json:"deposited_wei,omitempty"`
+	SpentWei     string                 `protobuf:"bytes,13,opt,name=spent_wei,json=spentWei,proto3" json:"spent_wei,omitempty"`
+	RefundedWei  string                 `protobuf:"bytes,14,opt,name=refunded_wei,json=refundedWei,proto3" json:"refunded_wei,omitempty"`
+	Payer        string                 `protobuf:"bytes,15,opt,name=payer,proto3" json:"payer,omitempty"`
+	Token        string                 `protobuf:"bytes,16,opt,name=token,proto3" json:"token,omitempty"`
+	Escrow       string                 `protobuf:"bytes,17,opt,name=escrow,proto3" json:"escrow,omitempty"`
+	TxHash       string                 `protobuf:"bytes,18,opt,name=tx_hash,json=txHash,proto3" json:"tx_hash,omitempty"`
+	ChainId      uint64                 `protobuf:"varint,19,opt,name=chain_id,json=chainId,proto3" json:"chain_id,omitempty"`
+	Sponsor      string                 `protobuf:"bytes,20,opt,name=sponsor,proto3" json:"sponsor,omitempty"`
+	Paired       bool                   `protobuf:"varint,21,opt,name=paired,proto3" json:"paired,omitempty"`
+	Decision     string                 `protobuf:"bytes,22,opt,name=decision,proto3" json:"decision,omitempty"` // exact local challenge or payment terms, without signatures
+	Digest       string                 `protobuf:"bytes,23,opt,name=digest,proto3" json:"digest,omitempty"`
+	PermitDigest string                 `protobuf:"bytes,24,opt,name=permit_digest,json=permitDigest,proto3" json:"permit_digest,omitempty"`
+	// Canonical EIP-712 JSON, present only for a sponsored desktop prepare.
+	TypedData       []byte `protobuf:"bytes,25,opt,name=typed_data,json=typedData,proto3,oneof" json:"typed_data,omitempty"`
+	PermitTypedData []byte `protobuf:"bytes,26,opt,name=permit_typed_data,json=permitTypedData,proto3,oneof" json:"permit_typed_data,omitempty"` // only for fund and extend
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *LocalPaymentReply) Reset() {
+	*x = LocalPaymentReply{}
+	mi := &file_bunker_control_v1_control_proto_msgTypes[128]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LocalPaymentReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LocalPaymentReply) ProtoMessage() {}
+
+func (x *LocalPaymentReply) ProtoReflect() protoreflect.Message {
+	mi := &file_bunker_control_v1_control_proto_msgTypes[128]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LocalPaymentReply.ProtoReflect.Descriptor instead.
+func (*LocalPaymentReply) Descriptor() ([]byte, []int) {
+	return file_bunker_control_v1_control_proto_rawDescGZIP(), []int{128}
+}
+
+func (x *LocalPaymentReply) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *LocalPaymentReply) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetAgent() string {
+	if x != nil {
+		return x.Agent
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetRelease() string {
+	if x != nil {
+		return x.Release
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetHours() uint32 {
+	if x != nil {
+		return x.Hours
+	}
+	return 0
+}
+
+func (x *LocalPaymentReply) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetBalanceWei() string {
+	if x != nil {
+		return x.BalanceWei
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetAllowanceWei() string {
+	if x != nil {
+		return x.AllowanceWei
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetCostWei() string {
+	if x != nil {
+		return x.CostWei
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetDepositedWei() string {
+	if x != nil {
+		return x.DepositedWei
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetSpentWei() string {
+	if x != nil {
+		return x.SpentWei
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetRefundedWei() string {
+	if x != nil {
+		return x.RefundedWei
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetPayer() string {
+	if x != nil {
+		return x.Payer
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetEscrow() string {
+	if x != nil {
+		return x.Escrow
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetTxHash() string {
+	if x != nil {
+		return x.TxHash
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetChainId() uint64 {
+	if x != nil {
+		return x.ChainId
+	}
+	return 0
+}
+
+func (x *LocalPaymentReply) GetSponsor() string {
+	if x != nil {
+		return x.Sponsor
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetPaired() bool {
+	if x != nil {
+		return x.Paired
+	}
+	return false
+}
+
+func (x *LocalPaymentReply) GetDecision() string {
+	if x != nil {
+		return x.Decision
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetPermitDigest() string {
+	if x != nil {
+		return x.PermitDigest
+	}
+	return ""
+}
+
+func (x *LocalPaymentReply) GetTypedData() []byte {
+	if x != nil {
+		return x.TypedData
+	}
+	return nil
+}
+
+func (x *LocalPaymentReply) GetPermitTypedData() []byte {
+	if x != nil {
+		return x.PermitTypedData
+	}
+	return nil
 }
 
 var File_bunker_control_v1_control_proto protoreflect.FileDescriptor
@@ -10895,7 +12253,7 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\x13KIND_DAEMON_STARTED\x10\b\x12\x17\n" +
 	"\x13KIND_DAEMON_STOPPED\x10\t\x12\x14\n" +
 	"\x10KIND_DAEMON_LOST\x10\n" +
-	"\"\xef\x05\n" +
+	"\"\x90\x06\n" +
 	"\x05Agent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -10920,7 +12278,8 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\fdata_holders\x18\x11 \x01(\rR\vdataHolders\x12\x1b\n" +
 	"\tdata_told\x18\x12 \x01(\rR\bdataTold\x12\x1d\n" +
 	"\n" +
-	"data_nodes\x18\x13 \x01(\rR\tdataNodes\"\xa4\x01\n" +
+	"data_nodes\x18\x13 \x01(\rR\tdataNodes\x12\x19\n" +
+	"\bsite_url\x18\x14 \x01(\tR\asiteUrl\"\xa4\x01\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSTATE_PREPARED\x10\x01\x12\x11\n" +
@@ -10929,7 +12288,7 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\vSTATE_READY\x10\x04\x12\x11\n" +
 	"\rSTATE_SERVING\x10\x05\x12\x12\n" +
 	"\x0eSTATE_DEGRADED\x10\x06\x12\x11\n" +
-	"\rSTATE_EXPIRED\x10\a\"\x90\x04\n" +
+	"\rSTATE_EXPIRED\x10\aJ\x04\b\x15\x10\x16\"\x90\x04\n" +
 	"\x05Clone\x12\x12\n" +
 	"\x04slot\x18\x01 \x01(\rR\x04slot\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\fR\bprovider\x12\x14\n" +
@@ -10952,7 +12311,7 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\aProblem\x12\x17\n" +
 	"\x13PROBLEM_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10PROBLEM_CAPACITY\x10\x01\x12\x11\n" +
-	"\rPROBLEM_OTHER\x10\x02\"\xb8\x03\n" +
+	"\rPROBLEM_OTHER\x10\x02\"\xbe\x03\n" +
 	"\x13PrepareAgentRequest\x121\n" +
 	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
@@ -10968,7 +12327,7 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\tplacement\x18\v \x01(\x0e20.bunker.control.v1.PrepareAgentRequest.PlacementR\tplacement\"4\n" +
 	"\tPlacement\x12\x12\n" +
 	"\x0ePLACEMENT_HERE\x10\x00\x12\x13\n" +
-	"\x0fPLACEMENT_NODES\x10\x01\"\x87\x01\n" +
+	"\x0fPLACEMENT_NODES\x10\x01J\x04\b\f\x10\r\"\x87\x01\n" +
 	"\rPreparedAgent\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12.\n" +
@@ -11016,7 +12375,29 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\rCHANGE_REMOVE\x10\x04\x12\x11\n" +
 	"\rCHANGE_FOLLOW\x10\x05\x12\x12\n" +
 	"\x0eCHANGE_VERSION\x10\x06\x12\x0f\n" +
-	"\vCHANGE_DATA\x10\a\"\x89\x01\n" +
+	"\vCHANGE_DATA\x10\a\"\xb1\x03\n" +
+	"\x15PrivateStorageRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x16\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\x12\x14\n" +
+	"\x05owner\x18\x03 \x01(\fR\x05owner\x12\x14\n" +
+	"\x05agent\x18\x04 \x01(\fR\x05agent\x12 \n" +
+	"\vcertificate\x18\x05 \x01(\fR\vcertificate\x12\x12\n" +
+	"\x04seed\x18\x06 \x01(\fR\x04seed\x12\x12\n" +
+	"\x04data\x18\a \x01(\fR\x04data\x12\x14\n" +
+	"\x05local\x18\b \x01(\fR\x05local\x12\x12\n" +
+	"\x04name\x18\t \x01(\tR\x04name\x12\x12\n" +
+	"\x04file\x18\n" +
+	" \x01(\tR\x04file\x12\x12\n" +
+	"\x04node\x18\v \x01(\tR\x04node\x12\x18\n" +
+	"\abinding\x18\f \x01(\tR\abinding\x12\x18\n" +
+	"\aseconds\x18\r \x01(\x03R\aseconds\x12\x1a\n" +
+	"\brevision\x18\x0e \x01(\x04R\brevision\x12\x17\n" +
+	"\ais_file\x18\x0f \x01(\bR\x06isFile\x12\x1c\n" +
+	"\tcomponent\x18\x10 \x01(\fR\tcomponent\"L\n" +
+	"\x13PrivateStorageReply\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x16\n" +
+	"\x06result\x18\x02 \x01(\fR\x06result\"\x89\x01\n" +
 	"\x10AgentDataRequest\x121\n" +
 	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x14\n" +
 	"\x05agent\x18\x02 \x01(\fR\x05agent\x12\x18\n" +
@@ -11176,7 +12557,7 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\fACTION_CHECK\x10\x02\x12\x12\n" +
 	"\x0eACTION_RESTORE\x10\x03\"G\n" +
 	"\x12DiagnosticsRequest\x121\n" +
-	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\"\xea\x03\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\"\xb3\x04\n" +
 	"\x10DiagnosticsReply\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x18\n" +
@@ -11201,7 +12582,9 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"namespaces\x18\x0e \x01(\bR\n" +
 	"namespaces\x12\x1a\n" +
 	"\bapparmor\x18\x0f \x01(\bR\bapparmor\x12\x16\n" +
-	"\x06worker\x18\x10 \x01(\bR\x06worker\"r\n" +
+	"\x06worker\x18\x10 \x01(\bR\x06worker\x12)\n" +
+	"\x10delegation_known\x18\x11 \x01(\bR\x0fdelegationKnown\x12\x1c\n" +
+	"\tdelegated\x18\x12 \x01(\bR\tdelegated\"r\n" +
 	"\rReportRequest\x121\n" +
 	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\rR\x04page\x12\x1a\n" +
@@ -11278,7 +12661,7 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\bevidence\x18\x06 \x01(\fR\bevidence\x12\x1a\n" +
 	"\bprovider\x18\a \x01(\fR\bprovider\x12\x12\n" +
 	"\x04slot\x18\b \x01(\rR\x04slot\x12\x14\n" +
-	"\x05reply\x18\t \x01(\fR\x05reply\"\xd3\x01\n" +
+	"\x05reply\x18\t \x01(\fR\x05reply\"\x82\x02\n" +
 	"\x16DeploymentTermsRequest\x121\n" +
 	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x14\n" +
 	"\x05scope\x18\x02 \x01(\tR\x05scope\x12\x12\n" +
@@ -11286,7 +12669,9 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\x04days\x18\x04 \x01(\rR\x04days\x12\x18\n" +
 	"\aminutes\x18\x05 \x01(\rR\aminutes\x12\x14\n" +
 	"\x05agent\x18\x06 \x01(\fR\x05agent\x12\x18\n" +
-	"\arelease\x18\a \x01(\fR\arelease\"\x86\x02\n" +
+	"\arelease\x18\a \x01(\fR\arelease\x12'\n" +
+	"\x0finclude_payload\x18\b \x01(\bR\x0eincludePayloadJ\x04\b\t\x10\n" +
+	"\"\xa3\x03\n" +
 	"\x14DeploymentTermsReply\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x18\n" +
@@ -11299,7 +12684,12 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\aseconds\x18\x06 \x01(\rR\aseconds\x12!\n" +
 	"\fmemory_bytes\x18\a \x01(\x04R\vmemoryBytes\x12\x14\n" +
 	"\x05agent\x18\b \x01(\fR\x05agent\x12\x18\n" +
-	"\arelease\x18\t \x01(\fR\arelease\"\xd9\x02\n" +
+	"\arelease\x18\t \x01(\fR\arelease\x12\x1b\n" +
+	"\tlocal_evm\x18\n" +
+	" \x01(\bR\blocalEvm\x12+\n" +
+	"\x12price_per_slot_wei\x18\v \x01(\tR\x0fpricePerSlotWei\x12\x1c\n" +
+	"\tsponsored\x18\f \x01(\bR\tsponsored\x12'\n" +
+	"\x0frelease_payload\x18\r \x01(\fR\x0ereleasePayloadJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10\"\xd9\x02\n" +
 	"\x0eHarnessRequest\x121\n" +
 	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x1c\n" +
 	"\toperation\x18\x02 \x01(\tR\toperation\x12!\n" +
@@ -11511,7 +12901,7 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"generation\x12\x1c\n" +
 	"\tdirectory\x18\x03 \x01(\tR\tdirectory\x12\x1c\n" +
 	"\tcomponent\x18\x04 \x01(\fR\tcomponent\x12\x16\n" +
-	"\x06record\x18\x05 \x01(\fR\x06record\"\xcb\x01\n" +
+	"\x06record\x18\x05 \x01(\fR\x06record\"\xec\x01\n" +
 	"\x13PublicReaderRequest\x121\n" +
 	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x1e\n" +
 	"\n" +
@@ -11521,7 +12911,9 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\n" +
 	"activation\x18\x04 \x01(\fR\n" +
 	"activation\x12\x16\n" +
-	"\x06public\x18\x05 \x01(\bR\x06publicJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x06socketR\x03pin\"\x91\x01\n" +
+	"\x06public\x18\x05 \x01(\bR\x06public\x12\x1f\n" +
+	"\vtor_offline\x18\b \x01(\bR\n" +
+	"torOfflineJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x06socketR\x03pin\"\xb6\x01\n" +
 	"\x11PublicReaderReady\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x1e\n" +
@@ -11530,7 +12922,8 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"generation\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x03 \x01(\x03R\texpiresMs\x12\x10\n" +
-	"\x03url\x18\x04 \x01(\tR\x03urlJ\x04\b\x05\x10\x06R\x06socket\"\x88\x01\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\x12#\n" +
+	"\rloopback_port\x18\x06 \x01(\rR\floopbackPortJ\x04\b\x05\x10\x06R\x06socket\"\x88\x01\n" +
 	"\x12BuildStatusRequest\x121\n" +
 	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x1c\n" +
@@ -11547,7 +12940,127 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\x05state\x18\x06 \x01(\tR\x05state\x12\x16\n" +
 	"\x06output\x18\a \x01(\tR\x06output\x12\x18\n" +
 	"\areceipt\x18\b \x01(\fR\areceipt\x12'\n" +
-	"\x0fcomponent_bytes\x18\t \x01(\x04R\x0ecomponentBytes2\xf2+\n" +
+	"\x0fcomponent_bytes\x18\t \x01(\x04R\x0ecomponentBytes\"c\n" +
+	"\vWalletQuery\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12!\n" +
+	"\foperation_id\x18\x02 \x01(\tR\voperationId\"\xd6\x01\n" +
+	"\x12WalletQuoteRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12!\n" +
+	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x14\n" +
+	"\x05order\x18\x03 \x01(\tR\x05order\x12\x14\n" +
+	"\x05hours\x18\x04 \x01(\rR\x05hours\x12!\n" +
+	"\fsigned_offer\x18\x05 \x01(\fR\vsignedOffer\x12\x1b\n" +
+	"\tmax_units\x18\x06 \x01(\x04R\bmaxUnits\"\xb0\x01\n" +
+	"\fWalletAction\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12!\n" +
+	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12!\n" +
+	"\fterms_sha256\x18\x03 \x01(\fR\vtermsSha256\x12'\n" +
+	"\x0fpayer_signature\x18\x04 \x01(\fR\x0epayerSignature\"\xb1\x01\n" +
+	"\x13WalletRefundRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12!\n" +
+	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12!\n" +
+	"\fterms_sha256\x18\x03 \x01(\fR\vtermsSha256\x12!\n" +
+	"\fserved_hours\x18\x04 \x01(\rR\vservedHours\"\xaa\x05\n" +
+	"\x10SimulatedPayment\x12!\n" +
+	"\foperation_id\x18\x01 \x01(\tR\voperationId\x12\x14\n" +
+	"\x05order\x18\x02 \x01(\tR\x05order\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12\x14\n" +
+	"\x05hours\x18\x04 \x01(\rR\x05hours\x12\x1f\n" +
+	"\vtotal_units\x18\x05 \x01(\x04R\n" +
+	"totalUnits\x12,\n" +
+	"\x12quote_expires_unix\x18\x06 \x01(\x04R\x10quoteExpiresUnix\x12!\n" +
+	"\fterms_sha256\x18\a \x01(\fR\vtermsSha256\x12 \n" +
+	"\vtransaction\x18\b \x01(\tR\vtransaction\x12!\n" +
+	"\fserved_hours\x18\t \x01(\rR\vservedHours\x12%\n" +
+	"\x0eprovider_units\x18\n" +
+	" \x01(\x04R\rproviderUnits\x12!\n" +
+	"\fburned_units\x18\v \x01(\x04R\vburnedUnits\x12%\n" +
+	"\x0etreasury_units\x18\f \x01(\x04R\rtreasuryUnits\x12%\n" +
+	"\x0erefunded_units\x18\r \x01(\x04R\rrefundedUnits\x12\x14\n" +
+	"\x05nonce\x18\x0e \x01(\x04R\x05nonce\x12!\n" +
+	"\fblock_number\x18\x0f \x01(\x04R\vblockNumber\x12\x1d\n" +
+	"\n" +
+	"block_hash\x18\x10 \x01(\tR\tblockHash\x12.\n" +
+	"\x13orphaned_block_hash\x18\x11 \x01(\tR\x11orphanedBlockHash\x12!\n" +
+	"\fsigned_offer\x18\x12 \x01(\fR\vsignedOffer\x12\x1b\n" +
+	"\tmax_units\x18\x13 \x01(\x04R\bmaxUnits\x12\x1a\n" +
+	"\bdecision\x18\x14 \x01(\fR\bdecision\"\xfd\x06\n" +
+	"\x0eWalletSnapshot\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x02 \x01(\x04R\n" +
+	"generation\x12\x18\n" +
+	"\aprofile\x18\x03 \x01(\tR\aprofile\x12\x1a\n" +
+	"\brevision\x18\x04 \x01(\x04R\brevision\x12#\n" +
+	"\robserved_unix\x18\x05 \x01(\x04R\fobservedUnix\x12\x18\n" +
+	"\anetwork\x18\x06 \x01(\tR\anetwork\x12\x18\n" +
+	"\aaccount\x18\a \x01(\tR\aaccount\x12\x14\n" +
+	"\x05asset\x18\b \x01(\tR\x05asset\x12!\n" +
+	"\fhourly_units\x18\t \x01(\x04R\vhourlyUnits\x12#\n" +
+	"\rinitial_units\x18\n" +
+	" \x01(\x04R\finitialUnits\x12'\n" +
+	"\x0favailable_units\x18\v \x01(\x04R\x0eavailableUnits\x12%\n" +
+	"\x0ereserved_units\x18\f \x01(\x04R\rreservedUnits\x12#\n" +
+	"\rpending_units\x18\r \x01(\x04R\fpendingUnits\x12!\n" +
+	"\fescrow_units\x18\x0e \x01(\x04R\vescrowUnits\x12%\n" +
+	"\x0eprovider_units\x18\x0f \x01(\x04R\rproviderUnits\x12!\n" +
+	"\fburned_units\x18\x10 \x01(\x04R\vburnedUnits\x12%\n" +
+	"\x0etreasury_units\x18\x11 \x01(\x04R\rtreasuryUnits\x12%\n" +
+	"\x0erefunded_units\x18\x12 \x01(\x04R\rrefundedUnits\x12=\n" +
+	"\apayment\x18\x13 \x01(\v2#.bunker.control.v1.SimulatedPaymentR\apayment\x122\n" +
+	"\x15disputed_operation_id\x18\x14 \x01(\tR\x13disputedOperationId\x12\x1f\n" +
+	"\vhead_number\x18\x15 \x01(\x04R\n" +
+	"headNumber\x12\x1b\n" +
+	"\thead_hash\x18\x16 \x01(\tR\bheadHash\x12%\n" +
+	"\x0edisputed_units\x18\x17 \x01(\x04R\rdisputedUnits\x12!\n" +
+	"\foffer_issuer\x18\x18 \x01(\fR\vofferIssuer\x12\x14\n" +
+	"\x05payer\x18\x19 \x01(\fR\x05payer\"\xa2\x02\n" +
+	"\x13LocalPaymentRequest\x121\n" +
+	"\x06header\x18\x01 \x01(\v2\x19.bunker.control.v1.HeaderR\x06header\x12\x16\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\x12\x14\n" +
+	"\x05agent\x18\x03 \x01(\fR\x05agent\x12\x18\n" +
+	"\arelease\x18\x04 \x01(\fR\arelease\x12\x14\n" +
+	"\x05hours\x18\x05 \x01(\rR\x05hours\x12\x17\n" +
+	"\amax_wei\x18\x06 \x01(\tR\x06maxWei\x12\x18\n" +
+	"\apurpose\x18\a \x01(\tR\apurpose\x12\x1c\n" +
+	"\tsignature\x18\b \x01(\fR\tsignature\x12)\n" +
+	"\x10permit_signature\x18\t \x01(\fR\x0fpermitSignature\"\xa3\x06\n" +
+	"\x11LocalPaymentReply\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x02 \x01(\x04R\n" +
+	"generation\x12\x18\n" +
+	"\aprofile\x18\x03 \x01(\tR\aprofile\x12\x16\n" +
+	"\x06action\x18\x04 \x01(\tR\x06action\x12\x14\n" +
+	"\x05agent\x18\x05 \x01(\tR\x05agent\x12\x18\n" +
+	"\arelease\x18\x06 \x01(\tR\arelease\x12\x14\n" +
+	"\x05hours\x18\a \x01(\rR\x05hours\x12\x14\n" +
+	"\x05state\x18\b \x01(\tR\x05state\x12\x1f\n" +
+	"\vbalance_wei\x18\t \x01(\tR\n" +
+	"balanceWei\x12#\n" +
+	"\rallowance_wei\x18\n" +
+	" \x01(\tR\fallowanceWei\x12\x19\n" +
+	"\bcost_wei\x18\v \x01(\tR\acostWei\x12#\n" +
+	"\rdeposited_wei\x18\f \x01(\tR\fdepositedWei\x12\x1b\n" +
+	"\tspent_wei\x18\r \x01(\tR\bspentWei\x12!\n" +
+	"\frefunded_wei\x18\x0e \x01(\tR\vrefundedWei\x12\x14\n" +
+	"\x05payer\x18\x0f \x01(\tR\x05payer\x12\x14\n" +
+	"\x05token\x18\x10 \x01(\tR\x05token\x12\x16\n" +
+	"\x06escrow\x18\x11 \x01(\tR\x06escrow\x12\x17\n" +
+	"\atx_hash\x18\x12 \x01(\tR\x06txHash\x12\x19\n" +
+	"\bchain_id\x18\x13 \x01(\x04R\achainId\x12\x18\n" +
+	"\asponsor\x18\x14 \x01(\tR\asponsor\x12\x16\n" +
+	"\x06paired\x18\x15 \x01(\bR\x06paired\x12\x1a\n" +
+	"\bdecision\x18\x16 \x01(\tR\bdecision\x12\x16\n" +
+	"\x06digest\x18\x17 \x01(\tR\x06digest\x12#\n" +
+	"\rpermit_digest\x18\x18 \x01(\tR\fpermitDigest\x12\"\n" +
+	"\n" +
+	"typed_data\x18\x19 \x01(\fH\x00R\ttypedData\x88\x01\x01\x12/\n" +
+	"\x11permit_typed_data\x18\x1a \x01(\fH\x01R\x0fpermitTypedData\x88\x01\x01B\r\n" +
+	"\v_typed_dataB\x14\n" +
+	"\x12_permit_typed_data2\xed3\n" +
 	"\aControl\x12V\n" +
 	"\tChallenge\x12#.bunker.control.v1.ChallengeRequest\x1a$.bunker.control.v1.ChallengeResponse\x12H\n" +
 	"\tGetStatus\x12 .bunker.control.v1.StatusRequest\x1a\x19.bunker.control.v1.Status\x12E\n" +
@@ -11583,7 +13096,8 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"ProveAgent\x12\x1f.bunker.control.v1.AgentRequest\x1a\x1d.bunker.control.v1.AgentProof\x12U\n" +
 	"\rActivateAgent\x12%.bunker.control.v1.SignedAgentRequest\x1a\x1d.bunker.control.v1.AgentReply\x12S\n" +
 	"\vChangeAgent\x12%.bunker.control.v1.ChangeAgentRequest\x1a\x1d.bunker.control.v1.AgentReply\x12V\n" +
-	"\rPlanAgentData\x12#.bunker.control.v1.AgentDataRequest\x1a .bunker.control.v1.AgentDataPlan\x12R\n" +
+	"\rPlanAgentData\x12#.bunker.control.v1.AgentDataRequest\x1a .bunker.control.v1.AgentDataPlan\x12b\n" +
+	"\x0ePrivateStorage\x12(.bunker.control.v1.PrivateStorageRequest\x1a&.bunker.control.v1.PrivateStorageReply\x12R\n" +
 	"\n" +
 	"QueryAgent\x12$.bunker.control.v1.QueryAgentRequest\x1a\x1e.bunker.control.v1.AgentAnswer\x12\\\n" +
 	"\x0eGetDiagnostics\x12%.bunker.control.v1.DiagnosticsRequest\x1a#.bunker.control.v1.DiagnosticsReply\x12P\n" +
@@ -11617,7 +13131,17 @@ const file_bunker_control_v1_control_proto_rawDesc = "" +
 	"\x0eMeasureBuilder\x12(.bunker.control.v1.MeasureBuilderRequest\x1a%.bunker.control.v1.BuilderMeasurement\x12a\n" +
 	"\x0fApplyPaperBuild\x12).bunker.control.v1.ApplyPaperBuildRequest\x1a#.bunker.control.v1.PaperBuildResult\x12c\n" +
 	"\x11ServePublicReader\x12&.bunker.control.v1.PublicReaderRequest\x1a$.bunker.control.v1.PublicReaderReady0\x01\x12W\n" +
-	"\x0eGetBuildStatus\x12%.bunker.control.v1.BuildStatusRequest\x1a\x1e.bunker.control.v1.BuildStatusB*Z(bunker.local/node/internal/rpc/controlv1b\x06proto3"
+	"\x0eGetBuildStatus\x12%.bunker.control.v1.BuildStatusRequest\x1a\x1e.bunker.control.v1.BuildStatus\x12\\\n" +
+	"\fLocalPayment\x12&.bunker.control.v1.LocalPaymentRequest\x1a$.bunker.control.v1.LocalPaymentReply\x12N\n" +
+	"\tGetWallet\x12\x1e.bunker.control.v1.WalletQuery\x1a!.bunker.control.v1.WalletSnapshot\x12X\n" +
+	"\fQuotePayment\x12%.bunker.control.v1.WalletQuoteRequest\x1a!.bunker.control.v1.WalletSnapshot\x12T\n" +
+	"\x0eRequestPayment\x12\x1f.bunker.control.v1.WalletAction\x1a!.bunker.control.v1.WalletSnapshot\x12S\n" +
+	"\rCancelPayment\x12\x1f.bunker.control.v1.WalletAction\x1a!.bunker.control.v1.WalletSnapshot\x12\\\n" +
+	"\x16SubmitSimulatedPayment\x12\x1f.bunker.control.v1.WalletAction\x1a!.bunker.control.v1.WalletSnapshot\x12\\\n" +
+	"\x16SettleSimulatedPayment\x12\x1f.bunker.control.v1.WalletAction\x1a!.bunker.control.v1.WalletSnapshot\x12c\n" +
+	"\x16RefundSimulatedPayment\x12&.bunker.control.v1.WalletRefundRequest\x1a!.bunker.control.v1.WalletSnapshot\x12`\n" +
+	"\x1aReorganizeSimulatedPayment\x12\x1f.bunker.control.v1.WalletAction\x1a!.bunker.control.v1.WalletSnapshot\x12_\n" +
+	"\x19ReconcileSimulatedPayment\x12\x1f.bunker.control.v1.WalletAction\x1a!.bunker.control.v1.WalletSnapshotB*Z(bunker.local/node/internal/rpc/controlv1b\x06proto3"
 
 var (
 	file_bunker_control_v1_control_proto_rawDescOnce sync.Once
@@ -11632,7 +13156,7 @@ func file_bunker_control_v1_control_proto_rawDescGZIP() []byte {
 }
 
 var file_bunker_control_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_bunker_control_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 119)
+var file_bunker_control_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 129)
 var file_bunker_control_v1_control_proto_goTypes = []any{
 	(Status_State)(0),                  // 0: bunker.control.v1.Status.State
 	(InvokeRequest_Route)(0),           // 1: bunker.control.v1.InvokeRequest.Route
@@ -11703,69 +13227,79 @@ var file_bunker_control_v1_control_proto_goTypes = []any{
 	(*AgentReply)(nil),                 // 66: bunker.control.v1.AgentReply
 	(*AgentProof)(nil),                 // 67: bunker.control.v1.AgentProof
 	(*ChangeAgentRequest)(nil),         // 68: bunker.control.v1.ChangeAgentRequest
-	(*AgentDataRequest)(nil),           // 69: bunker.control.v1.AgentDataRequest
-	(*AgentDataPlan)(nil),              // 70: bunker.control.v1.AgentDataPlan
-	(*QueryAgentRequest)(nil),          // 71: bunker.control.v1.QueryAgentRequest
-	(*AgentAnswer)(nil),                // 72: bunker.control.v1.AgentAnswer
-	(*CreateProjectRequest)(nil),       // 73: bunker.control.v1.CreateProjectRequest
-	(*CreateProjectReply)(nil),         // 74: bunker.control.v1.CreateProjectReply
-	(*OpenOwnerRequest)(nil),           // 75: bunker.control.v1.OpenOwnerRequest
-	(*OwnerReply)(nil),                 // 76: bunker.control.v1.OwnerReply
-	(*OwnerAgentRequest)(nil),          // 77: bunker.control.v1.OwnerAgentRequest
-	(*BuildAgentRequest)(nil),          // 78: bunker.control.v1.BuildAgentRequest
-	(*BuildAgentReply)(nil),            // 79: bunker.control.v1.BuildAgentReply
-	(*InspectBuildRequest)(nil),        // 80: bunker.control.v1.InspectBuildRequest
-	(*BuildReview)(nil),                // 81: bunker.control.v1.BuildReview
-	(*TestBuildRequest)(nil),           // 82: bunker.control.v1.TestBuildRequest
-	(*TestBuildReply)(nil),             // 83: bunker.control.v1.TestBuildReply
-	(*ProviderControlRequest)(nil),     // 84: bunker.control.v1.ProviderControlRequest
-	(*ProviderControlReply)(nil),       // 85: bunker.control.v1.ProviderControlReply
-	(*BuildProjectRequest)(nil),        // 86: bunker.control.v1.BuildProjectRequest
-	(*ProjectBuildReply)(nil),          // 87: bunker.control.v1.ProjectBuildReply
-	(*BuildGitHubRequest)(nil),         // 88: bunker.control.v1.BuildGitHubRequest
-	(*GitHubProjectReply)(nil),         // 89: bunker.control.v1.GitHubProjectReply
-	(*CheckFollowsRequest)(nil),        // 90: bunker.control.v1.CheckFollowsRequest
-	(*FollowReport)(nil),               // 91: bunker.control.v1.FollowReport
-	(*FollowResult)(nil),               // 92: bunker.control.v1.FollowResult
-	(*RecoveryKitRequest)(nil),         // 93: bunker.control.v1.RecoveryKitRequest
-	(*DiagnosticsRequest)(nil),         // 94: bunker.control.v1.DiagnosticsRequest
-	(*DiagnosticsReply)(nil),           // 95: bunker.control.v1.DiagnosticsReply
-	(*ReportRequest)(nil),              // 96: bunker.control.v1.ReportRequest
-	(*ReportPage)(nil),                 // 97: bunker.control.v1.ReportPage
-	(*WasmReleasePeer)(nil),            // 98: bunker.control.v1.WasmReleasePeer
-	(*PrepareWasmReleaseRequest)(nil),  // 99: bunker.control.v1.PrepareWasmReleaseRequest
-	(*WasmReleaseDraft)(nil),           // 100: bunker.control.v1.WasmReleaseDraft
-	(*WasmReaderRequest)(nil),          // 101: bunker.control.v1.WasmReaderRequest
-	(*WasmReaderReply)(nil),            // 102: bunker.control.v1.WasmReaderReply
-	(*DeploymentTermsRequest)(nil),     // 103: bunker.control.v1.DeploymentTermsRequest
-	(*DeploymentTermsReply)(nil),       // 104: bunker.control.v1.DeploymentTermsReply
-	(*HarnessRequest)(nil),             // 105: bunker.control.v1.HarnessRequest
-	(*HarnessReply)(nil),               // 106: bunker.control.v1.HarnessReply
-	(*ValidateManifestRequest)(nil),    // 107: bunker.control.v1.ValidateManifestRequest
-	(*VerifyPlanRequest)(nil),          // 108: bunker.control.v1.VerifyPlanRequest
-	(*VerifiedPlan)(nil),               // 109: bunker.control.v1.VerifiedPlan
-	(*PaperReleasePin)(nil),            // 110: bunker.control.v1.PaperReleasePin
-	(*VerifyReleaseRequest)(nil),       // 111: bunker.control.v1.VerifyReleaseRequest
-	(*VerifiedRelease)(nil),            // 112: bunker.control.v1.VerifiedRelease
-	(*VerifyActivationRequest)(nil),    // 113: bunker.control.v1.VerifyActivationRequest
-	(*VerifiedActivation)(nil),         // 114: bunker.control.v1.VerifiedActivation
-	(*PaperSources)(nil),               // 115: bunker.control.v1.PaperSources
-	(*ReviewPaperBuildRequest)(nil),    // 116: bunker.control.v1.ReviewPaperBuildRequest
-	(*PaperBuildReview)(nil),           // 117: bunker.control.v1.PaperBuildReview
-	(*ProposePaperBuildRequest)(nil),   // 118: bunker.control.v1.ProposePaperBuildRequest
-	(*PaperProposal)(nil),              // 119: bunker.control.v1.PaperProposal
-	(*PaperBuildPacket)(nil),           // 120: bunker.control.v1.PaperBuildPacket
-	(*VerifyPaperBuildRequest)(nil),    // 121: bunker.control.v1.VerifyPaperBuildRequest
-	(*VerifiedPaperBuild)(nil),         // 122: bunker.control.v1.VerifiedPaperBuild
-	(*BuilderMedia)(nil),               // 123: bunker.control.v1.BuilderMedia
-	(*MeasureBuilderRequest)(nil),      // 124: bunker.control.v1.MeasureBuilderRequest
-	(*BuilderMeasurement)(nil),         // 125: bunker.control.v1.BuilderMeasurement
-	(*ApplyPaperBuildRequest)(nil),     // 126: bunker.control.v1.ApplyPaperBuildRequest
-	(*PaperBuildResult)(nil),           // 127: bunker.control.v1.PaperBuildResult
-	(*PublicReaderRequest)(nil),        // 128: bunker.control.v1.PublicReaderRequest
-	(*PublicReaderReady)(nil),          // 129: bunker.control.v1.PublicReaderReady
-	(*BuildStatusRequest)(nil),         // 130: bunker.control.v1.BuildStatusRequest
-	(*BuildStatus)(nil),                // 131: bunker.control.v1.BuildStatus
+	(*PrivateStorageRequest)(nil),      // 69: bunker.control.v1.PrivateStorageRequest
+	(*PrivateStorageReply)(nil),        // 70: bunker.control.v1.PrivateStorageReply
+	(*AgentDataRequest)(nil),           // 71: bunker.control.v1.AgentDataRequest
+	(*AgentDataPlan)(nil),              // 72: bunker.control.v1.AgentDataPlan
+	(*QueryAgentRequest)(nil),          // 73: bunker.control.v1.QueryAgentRequest
+	(*AgentAnswer)(nil),                // 74: bunker.control.v1.AgentAnswer
+	(*CreateProjectRequest)(nil),       // 75: bunker.control.v1.CreateProjectRequest
+	(*CreateProjectReply)(nil),         // 76: bunker.control.v1.CreateProjectReply
+	(*OpenOwnerRequest)(nil),           // 77: bunker.control.v1.OpenOwnerRequest
+	(*OwnerReply)(nil),                 // 78: bunker.control.v1.OwnerReply
+	(*OwnerAgentRequest)(nil),          // 79: bunker.control.v1.OwnerAgentRequest
+	(*BuildAgentRequest)(nil),          // 80: bunker.control.v1.BuildAgentRequest
+	(*BuildAgentReply)(nil),            // 81: bunker.control.v1.BuildAgentReply
+	(*InspectBuildRequest)(nil),        // 82: bunker.control.v1.InspectBuildRequest
+	(*BuildReview)(nil),                // 83: bunker.control.v1.BuildReview
+	(*TestBuildRequest)(nil),           // 84: bunker.control.v1.TestBuildRequest
+	(*TestBuildReply)(nil),             // 85: bunker.control.v1.TestBuildReply
+	(*ProviderControlRequest)(nil),     // 86: bunker.control.v1.ProviderControlRequest
+	(*ProviderControlReply)(nil),       // 87: bunker.control.v1.ProviderControlReply
+	(*BuildProjectRequest)(nil),        // 88: bunker.control.v1.BuildProjectRequest
+	(*ProjectBuildReply)(nil),          // 89: bunker.control.v1.ProjectBuildReply
+	(*BuildGitHubRequest)(nil),         // 90: bunker.control.v1.BuildGitHubRequest
+	(*GitHubProjectReply)(nil),         // 91: bunker.control.v1.GitHubProjectReply
+	(*CheckFollowsRequest)(nil),        // 92: bunker.control.v1.CheckFollowsRequest
+	(*FollowReport)(nil),               // 93: bunker.control.v1.FollowReport
+	(*FollowResult)(nil),               // 94: bunker.control.v1.FollowResult
+	(*RecoveryKitRequest)(nil),         // 95: bunker.control.v1.RecoveryKitRequest
+	(*DiagnosticsRequest)(nil),         // 96: bunker.control.v1.DiagnosticsRequest
+	(*DiagnosticsReply)(nil),           // 97: bunker.control.v1.DiagnosticsReply
+	(*ReportRequest)(nil),              // 98: bunker.control.v1.ReportRequest
+	(*ReportPage)(nil),                 // 99: bunker.control.v1.ReportPage
+	(*WasmReleasePeer)(nil),            // 100: bunker.control.v1.WasmReleasePeer
+	(*PrepareWasmReleaseRequest)(nil),  // 101: bunker.control.v1.PrepareWasmReleaseRequest
+	(*WasmReleaseDraft)(nil),           // 102: bunker.control.v1.WasmReleaseDraft
+	(*WasmReaderRequest)(nil),          // 103: bunker.control.v1.WasmReaderRequest
+	(*WasmReaderReply)(nil),            // 104: bunker.control.v1.WasmReaderReply
+	(*DeploymentTermsRequest)(nil),     // 105: bunker.control.v1.DeploymentTermsRequest
+	(*DeploymentTermsReply)(nil),       // 106: bunker.control.v1.DeploymentTermsReply
+	(*HarnessRequest)(nil),             // 107: bunker.control.v1.HarnessRequest
+	(*HarnessReply)(nil),               // 108: bunker.control.v1.HarnessReply
+	(*ValidateManifestRequest)(nil),    // 109: bunker.control.v1.ValidateManifestRequest
+	(*VerifyPlanRequest)(nil),          // 110: bunker.control.v1.VerifyPlanRequest
+	(*VerifiedPlan)(nil),               // 111: bunker.control.v1.VerifiedPlan
+	(*PaperReleasePin)(nil),            // 112: bunker.control.v1.PaperReleasePin
+	(*VerifyReleaseRequest)(nil),       // 113: bunker.control.v1.VerifyReleaseRequest
+	(*VerifiedRelease)(nil),            // 114: bunker.control.v1.VerifiedRelease
+	(*VerifyActivationRequest)(nil),    // 115: bunker.control.v1.VerifyActivationRequest
+	(*VerifiedActivation)(nil),         // 116: bunker.control.v1.VerifiedActivation
+	(*PaperSources)(nil),               // 117: bunker.control.v1.PaperSources
+	(*ReviewPaperBuildRequest)(nil),    // 118: bunker.control.v1.ReviewPaperBuildRequest
+	(*PaperBuildReview)(nil),           // 119: bunker.control.v1.PaperBuildReview
+	(*ProposePaperBuildRequest)(nil),   // 120: bunker.control.v1.ProposePaperBuildRequest
+	(*PaperProposal)(nil),              // 121: bunker.control.v1.PaperProposal
+	(*PaperBuildPacket)(nil),           // 122: bunker.control.v1.PaperBuildPacket
+	(*VerifyPaperBuildRequest)(nil),    // 123: bunker.control.v1.VerifyPaperBuildRequest
+	(*VerifiedPaperBuild)(nil),         // 124: bunker.control.v1.VerifiedPaperBuild
+	(*BuilderMedia)(nil),               // 125: bunker.control.v1.BuilderMedia
+	(*MeasureBuilderRequest)(nil),      // 126: bunker.control.v1.MeasureBuilderRequest
+	(*BuilderMeasurement)(nil),         // 127: bunker.control.v1.BuilderMeasurement
+	(*ApplyPaperBuildRequest)(nil),     // 128: bunker.control.v1.ApplyPaperBuildRequest
+	(*PaperBuildResult)(nil),           // 129: bunker.control.v1.PaperBuildResult
+	(*PublicReaderRequest)(nil),        // 130: bunker.control.v1.PublicReaderRequest
+	(*PublicReaderReady)(nil),          // 131: bunker.control.v1.PublicReaderReady
+	(*BuildStatusRequest)(nil),         // 132: bunker.control.v1.BuildStatusRequest
+	(*BuildStatus)(nil),                // 133: bunker.control.v1.BuildStatus
+	(*WalletQuery)(nil),                // 134: bunker.control.v1.WalletQuery
+	(*WalletQuoteRequest)(nil),         // 135: bunker.control.v1.WalletQuoteRequest
+	(*WalletAction)(nil),               // 136: bunker.control.v1.WalletAction
+	(*WalletRefundRequest)(nil),        // 137: bunker.control.v1.WalletRefundRequest
+	(*SimulatedPayment)(nil),           // 138: bunker.control.v1.SimulatedPayment
+	(*WalletSnapshot)(nil),             // 139: bunker.control.v1.WalletSnapshot
+	(*LocalPaymentRequest)(nil),        // 140: bunker.control.v1.LocalPaymentRequest
+	(*LocalPaymentReply)(nil),          // 141: bunker.control.v1.LocalPaymentReply
 }
 var file_bunker_control_v1_control_proto_depIdxs = []int32{
 	13,  // 0: bunker.control.v1.ChallengeRequest.header:type_name -> bunker.control.v1.Header
@@ -11817,181 +13351,210 @@ var file_bunker_control_v1_control_proto_depIdxs = []int32{
 	60,  // 46: bunker.control.v1.AgentReply.agent:type_name -> bunker.control.v1.Agent
 	13,  // 47: bunker.control.v1.ChangeAgentRequest.header:type_name -> bunker.control.v1.Header
 	10,  // 48: bunker.control.v1.ChangeAgentRequest.change:type_name -> bunker.control.v1.ChangeAgentRequest.Change
-	13,  // 49: bunker.control.v1.AgentDataRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 50: bunker.control.v1.QueryAgentRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 51: bunker.control.v1.CreateProjectRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 52: bunker.control.v1.OpenOwnerRequest.header:type_name -> bunker.control.v1.Header
-	11,  // 53: bunker.control.v1.OpenOwnerRequest.action:type_name -> bunker.control.v1.OpenOwnerRequest.Action
-	13,  // 54: bunker.control.v1.OwnerAgentRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 55: bunker.control.v1.BuildAgentRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 56: bunker.control.v1.InspectBuildRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 57: bunker.control.v1.TestBuildRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 58: bunker.control.v1.ProviderControlRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 59: bunker.control.v1.BuildProjectRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 60: bunker.control.v1.BuildGitHubRequest.header:type_name -> bunker.control.v1.Header
-	87,  // 61: bunker.control.v1.GitHubProjectReply.project:type_name -> bunker.control.v1.ProjectBuildReply
-	13,  // 62: bunker.control.v1.CheckFollowsRequest.header:type_name -> bunker.control.v1.Header
-	92,  // 63: bunker.control.v1.FollowReport.results:type_name -> bunker.control.v1.FollowResult
-	13,  // 64: bunker.control.v1.RecoveryKitRequest.header:type_name -> bunker.control.v1.Header
-	12,  // 65: bunker.control.v1.RecoveryKitRequest.action:type_name -> bunker.control.v1.RecoveryKitRequest.Action
-	13,  // 66: bunker.control.v1.DiagnosticsRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 67: bunker.control.v1.ReportRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 68: bunker.control.v1.PrepareWasmReleaseRequest.header:type_name -> bunker.control.v1.Header
-	98,  // 69: bunker.control.v1.PrepareWasmReleaseRequest.providers:type_name -> bunker.control.v1.WasmReleasePeer
-	98,  // 70: bunker.control.v1.PrepareWasmReleaseRequest.spares:type_name -> bunker.control.v1.WasmReleasePeer
-	13,  // 71: bunker.control.v1.WasmReaderRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 72: bunker.control.v1.DeploymentTermsRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 73: bunker.control.v1.HarnessRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 74: bunker.control.v1.ValidateManifestRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 75: bunker.control.v1.VerifyPlanRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 76: bunker.control.v1.VerifyReleaseRequest.header:type_name -> bunker.control.v1.Header
-	110, // 77: bunker.control.v1.VerifyReleaseRequest.pin:type_name -> bunker.control.v1.PaperReleasePin
-	13,  // 78: bunker.control.v1.VerifyActivationRequest.header:type_name -> bunker.control.v1.Header
-	110, // 79: bunker.control.v1.VerifyActivationRequest.pin:type_name -> bunker.control.v1.PaperReleasePin
-	13,  // 80: bunker.control.v1.ReviewPaperBuildRequest.header:type_name -> bunker.control.v1.Header
-	115, // 81: bunker.control.v1.ReviewPaperBuildRequest.source:type_name -> bunker.control.v1.PaperSources
-	13,  // 82: bunker.control.v1.ProposePaperBuildRequest.header:type_name -> bunker.control.v1.Header
-	115, // 83: bunker.control.v1.PaperBuildPacket.source:type_name -> bunker.control.v1.PaperSources
-	13,  // 84: bunker.control.v1.VerifyPaperBuildRequest.header:type_name -> bunker.control.v1.Header
-	120, // 85: bunker.control.v1.VerifyPaperBuildRequest.packet:type_name -> bunker.control.v1.PaperBuildPacket
-	13,  // 86: bunker.control.v1.MeasureBuilderRequest.header:type_name -> bunker.control.v1.Header
-	123, // 87: bunker.control.v1.MeasureBuilderRequest.media:type_name -> bunker.control.v1.BuilderMedia
-	13,  // 88: bunker.control.v1.ApplyPaperBuildRequest.header:type_name -> bunker.control.v1.Header
-	120, // 89: bunker.control.v1.ApplyPaperBuildRequest.packet:type_name -> bunker.control.v1.PaperBuildPacket
-	123, // 90: bunker.control.v1.ApplyPaperBuildRequest.media:type_name -> bunker.control.v1.BuilderMedia
-	13,  // 91: bunker.control.v1.PublicReaderRequest.header:type_name -> bunker.control.v1.Header
-	13,  // 92: bunker.control.v1.BuildStatusRequest.header:type_name -> bunker.control.v1.Header
-	14,  // 93: bunker.control.v1.Control.Challenge:input_type -> bunker.control.v1.ChallengeRequest
-	16,  // 94: bunker.control.v1.Control.GetStatus:input_type -> bunker.control.v1.StatusRequest
-	19,  // 95: bunker.control.v1.Control.Watch:input_type -> bunker.control.v1.WatchRequest
-	22,  // 96: bunker.control.v1.Control.Plan:input_type -> bunker.control.v1.PlanRequest
-	24,  // 97: bunker.control.v1.Control.Approve:input_type -> bunker.control.v1.ApprovalRequest
-	26,  // 98: bunker.control.v1.Control.Deploy:input_type -> bunker.control.v1.DeployRequest
-	30,  // 99: bunker.control.v1.Control.Inspect:input_type -> bunker.control.v1.InspectRequest
-	31,  // 100: bunker.control.v1.Control.Cancel:input_type -> bunker.control.v1.CancelRequest
-	32,  // 101: bunker.control.v1.Control.Drain:input_type -> bunker.control.v1.DrainRequest
-	33,  // 102: bunker.control.v1.Control.Stop:input_type -> bunker.control.v1.StopRequest
-	35,  // 103: bunker.control.v1.Control.Invoke:input_type -> bunker.control.v1.InvokeRequest
-	37,  // 104: bunker.control.v1.Control.CancelInvocation:input_type -> bunker.control.v1.CancelInvocationRequest
-	38,  // 105: bunker.control.v1.Control.QueryPublic:input_type -> bunker.control.v1.QueryPublicRequest
-	16,  // 106: bunker.control.v1.Control.GetActivity:input_type -> bunker.control.v1.StatusRequest
-	19,  // 107: bunker.control.v1.Control.WatchActivity:input_type -> bunker.control.v1.WatchRequest
-	41,  // 108: bunker.control.v1.Control.LockPlacement:input_type -> bunker.control.v1.LockPlacementRequest
-	43,  // 109: bunker.control.v1.Control.ReservePlacement:input_type -> bunker.control.v1.ReservePlacementRequest
-	45,  // 110: bunker.control.v1.Control.PrepareLaunch:input_type -> bunker.control.v1.PrepareLaunchRequest
-	47,  // 111: bunker.control.v1.Control.CommitLaunch:input_type -> bunker.control.v1.CommitLaunchRequest
-	28,  // 112: bunker.control.v1.Control.GetLaunchSnapshot:input_type -> bunker.control.v1.LaunchSnapshotRequest
-	49,  // 113: bunker.control.v1.Control.GetAvailability:input_type -> bunker.control.v1.AvailabilityRequest
-	35,  // 114: bunker.control.v1.Control.QueryLocalPaper:input_type -> bunker.control.v1.InvokeRequest
-	17,  // 115: bunker.control.v1.Control.Workflow:input_type -> bunker.control.v1.WorkflowRequest
-	16,  // 116: bunker.control.v1.Control.GetNodeReview:input_type -> bunker.control.v1.StatusRequest
-	16,  // 117: bunker.control.v1.Control.GetProviderStatus:input_type -> bunker.control.v1.StatusRequest
-	16,  // 118: bunker.control.v1.Control.ListAgents:input_type -> bunker.control.v1.StatusRequest
-	19,  // 119: bunker.control.v1.Control.WatchAgents:input_type -> bunker.control.v1.WatchRequest
-	62,  // 120: bunker.control.v1.Control.PrepareAgent:input_type -> bunker.control.v1.PrepareAgentRequest
-	65,  // 121: bunker.control.v1.Control.EnrollAgent:input_type -> bunker.control.v1.SignedAgentRequest
-	64,  // 122: bunker.control.v1.Control.ProveAgent:input_type -> bunker.control.v1.AgentRequest
-	65,  // 123: bunker.control.v1.Control.ActivateAgent:input_type -> bunker.control.v1.SignedAgentRequest
-	68,  // 124: bunker.control.v1.Control.ChangeAgent:input_type -> bunker.control.v1.ChangeAgentRequest
-	69,  // 125: bunker.control.v1.Control.PlanAgentData:input_type -> bunker.control.v1.AgentDataRequest
-	71,  // 126: bunker.control.v1.Control.QueryAgent:input_type -> bunker.control.v1.QueryAgentRequest
-	94,  // 127: bunker.control.v1.Control.GetDiagnostics:input_type -> bunker.control.v1.DiagnosticsRequest
-	96,  // 128: bunker.control.v1.Control.GetReportPage:input_type -> bunker.control.v1.ReportRequest
-	73,  // 129: bunker.control.v1.Control.CreateProject:input_type -> bunker.control.v1.CreateProjectRequest
-	78,  // 130: bunker.control.v1.Control.BuildAgent:input_type -> bunker.control.v1.BuildAgentRequest
-	80,  // 131: bunker.control.v1.Control.InspectBuild:input_type -> bunker.control.v1.InspectBuildRequest
-	82,  // 132: bunker.control.v1.Control.TestBuild:input_type -> bunker.control.v1.TestBuildRequest
-	75,  // 133: bunker.control.v1.Control.OpenOwner:input_type -> bunker.control.v1.OpenOwnerRequest
-	77,  // 134: bunker.control.v1.Control.ApproveAgentRelease:input_type -> bunker.control.v1.OwnerAgentRequest
-	77,  // 135: bunker.control.v1.Control.ApproveAgentActivation:input_type -> bunker.control.v1.OwnerAgentRequest
-	84,  // 136: bunker.control.v1.Control.ProviderControl:input_type -> bunker.control.v1.ProviderControlRequest
-	86,  // 137: bunker.control.v1.Control.BuildProject:input_type -> bunker.control.v1.BuildProjectRequest
-	88,  // 138: bunker.control.v1.Control.BuildGitHub:input_type -> bunker.control.v1.BuildGitHubRequest
-	90,  // 139: bunker.control.v1.Control.CheckFollows:input_type -> bunker.control.v1.CheckFollowsRequest
-	93,  // 140: bunker.control.v1.Control.RecoveryKit:input_type -> bunker.control.v1.RecoveryKitRequest
-	99,  // 141: bunker.control.v1.Control.PrepareWasmRelease:input_type -> bunker.control.v1.PrepareWasmReleaseRequest
-	101, // 142: bunker.control.v1.Control.ReadWasm:input_type -> bunker.control.v1.WasmReaderRequest
-	103, // 143: bunker.control.v1.Control.GetDeploymentTerms:input_type -> bunker.control.v1.DeploymentTermsRequest
-	105, // 144: bunker.control.v1.Control.RunHarness:input_type -> bunker.control.v1.HarnessRequest
-	107, // 145: bunker.control.v1.Control.ValidateManifest:input_type -> bunker.control.v1.ValidateManifestRequest
-	108, // 146: bunker.control.v1.Control.VerifyPlan:input_type -> bunker.control.v1.VerifyPlanRequest
-	111, // 147: bunker.control.v1.Control.VerifyRelease:input_type -> bunker.control.v1.VerifyReleaseRequest
-	113, // 148: bunker.control.v1.Control.VerifyActivation:input_type -> bunker.control.v1.VerifyActivationRequest
-	116, // 149: bunker.control.v1.Control.ReviewPaperBuild:input_type -> bunker.control.v1.ReviewPaperBuildRequest
-	118, // 150: bunker.control.v1.Control.ProposePaperBuild:input_type -> bunker.control.v1.ProposePaperBuildRequest
-	121, // 151: bunker.control.v1.Control.VerifyPaperBuild:input_type -> bunker.control.v1.VerifyPaperBuildRequest
-	124, // 152: bunker.control.v1.Control.MeasureBuilder:input_type -> bunker.control.v1.MeasureBuilderRequest
-	126, // 153: bunker.control.v1.Control.ApplyPaperBuild:input_type -> bunker.control.v1.ApplyPaperBuildRequest
-	128, // 154: bunker.control.v1.Control.ServePublicReader:input_type -> bunker.control.v1.PublicReaderRequest
-	130, // 155: bunker.control.v1.Control.GetBuildStatus:input_type -> bunker.control.v1.BuildStatusRequest
-	15,  // 156: bunker.control.v1.Control.Challenge:output_type -> bunker.control.v1.ChallengeResponse
-	20,  // 157: bunker.control.v1.Control.GetStatus:output_type -> bunker.control.v1.Status
-	20,  // 158: bunker.control.v1.Control.Watch:output_type -> bunker.control.v1.Status
-	23,  // 159: bunker.control.v1.Control.Plan:output_type -> bunker.control.v1.PlanResponse
-	25,  // 160: bunker.control.v1.Control.Approve:output_type -> bunker.control.v1.Approval
-	27,  // 161: bunker.control.v1.Control.Deploy:output_type -> bunker.control.v1.Deployment
-	27,  // 162: bunker.control.v1.Control.Inspect:output_type -> bunker.control.v1.Deployment
-	34,  // 163: bunker.control.v1.Control.Cancel:output_type -> bunker.control.v1.Acknowledgement
-	34,  // 164: bunker.control.v1.Control.Drain:output_type -> bunker.control.v1.Acknowledgement
-	34,  // 165: bunker.control.v1.Control.Stop:output_type -> bunker.control.v1.Acknowledgement
-	36,  // 166: bunker.control.v1.Control.Invoke:output_type -> bunker.control.v1.InvokeResponse
-	34,  // 167: bunker.control.v1.Control.CancelInvocation:output_type -> bunker.control.v1.Acknowledgement
-	39,  // 168: bunker.control.v1.Control.QueryPublic:output_type -> bunker.control.v1.QueryPublicResponse
-	21,  // 169: bunker.control.v1.Control.GetActivity:output_type -> bunker.control.v1.Activity
-	21,  // 170: bunker.control.v1.Control.WatchActivity:output_type -> bunker.control.v1.Activity
-	42,  // 171: bunker.control.v1.Control.LockPlacement:output_type -> bunker.control.v1.LockPlacementResponse
-	44,  // 172: bunker.control.v1.Control.ReservePlacement:output_type -> bunker.control.v1.ReservePlacementResponse
-	46,  // 173: bunker.control.v1.Control.PrepareLaunch:output_type -> bunker.control.v1.PrepareLaunchResponse
-	48,  // 174: bunker.control.v1.Control.CommitLaunch:output_type -> bunker.control.v1.CommitLaunchResponse
-	29,  // 175: bunker.control.v1.Control.GetLaunchSnapshot:output_type -> bunker.control.v1.LaunchSnapshot
-	50,  // 176: bunker.control.v1.Control.GetAvailability:output_type -> bunker.control.v1.Availability
-	36,  // 177: bunker.control.v1.Control.QueryLocalPaper:output_type -> bunker.control.v1.InvokeResponse
-	18,  // 178: bunker.control.v1.Control.Workflow:output_type -> bunker.control.v1.WorkflowReply
-	55,  // 179: bunker.control.v1.Control.GetNodeReview:output_type -> bunker.control.v1.NodeReview
-	54,  // 180: bunker.control.v1.Control.GetProviderStatus:output_type -> bunker.control.v1.ProviderStatus
-	58,  // 181: bunker.control.v1.Control.ListAgents:output_type -> bunker.control.v1.AgentList
-	58,  // 182: bunker.control.v1.Control.WatchAgents:output_type -> bunker.control.v1.AgentList
-	63,  // 183: bunker.control.v1.Control.PrepareAgent:output_type -> bunker.control.v1.PreparedAgent
-	66,  // 184: bunker.control.v1.Control.EnrollAgent:output_type -> bunker.control.v1.AgentReply
-	67,  // 185: bunker.control.v1.Control.ProveAgent:output_type -> bunker.control.v1.AgentProof
-	66,  // 186: bunker.control.v1.Control.ActivateAgent:output_type -> bunker.control.v1.AgentReply
-	66,  // 187: bunker.control.v1.Control.ChangeAgent:output_type -> bunker.control.v1.AgentReply
-	70,  // 188: bunker.control.v1.Control.PlanAgentData:output_type -> bunker.control.v1.AgentDataPlan
-	72,  // 189: bunker.control.v1.Control.QueryAgent:output_type -> bunker.control.v1.AgentAnswer
-	95,  // 190: bunker.control.v1.Control.GetDiagnostics:output_type -> bunker.control.v1.DiagnosticsReply
-	97,  // 191: bunker.control.v1.Control.GetReportPage:output_type -> bunker.control.v1.ReportPage
-	74,  // 192: bunker.control.v1.Control.CreateProject:output_type -> bunker.control.v1.CreateProjectReply
-	79,  // 193: bunker.control.v1.Control.BuildAgent:output_type -> bunker.control.v1.BuildAgentReply
-	81,  // 194: bunker.control.v1.Control.InspectBuild:output_type -> bunker.control.v1.BuildReview
-	83,  // 195: bunker.control.v1.Control.TestBuild:output_type -> bunker.control.v1.TestBuildReply
-	76,  // 196: bunker.control.v1.Control.OpenOwner:output_type -> bunker.control.v1.OwnerReply
-	66,  // 197: bunker.control.v1.Control.ApproveAgentRelease:output_type -> bunker.control.v1.AgentReply
-	66,  // 198: bunker.control.v1.Control.ApproveAgentActivation:output_type -> bunker.control.v1.AgentReply
-	85,  // 199: bunker.control.v1.Control.ProviderControl:output_type -> bunker.control.v1.ProviderControlReply
-	87,  // 200: bunker.control.v1.Control.BuildProject:output_type -> bunker.control.v1.ProjectBuildReply
-	89,  // 201: bunker.control.v1.Control.BuildGitHub:output_type -> bunker.control.v1.GitHubProjectReply
-	91,  // 202: bunker.control.v1.Control.CheckFollows:output_type -> bunker.control.v1.FollowReport
-	76,  // 203: bunker.control.v1.Control.RecoveryKit:output_type -> bunker.control.v1.OwnerReply
-	100, // 204: bunker.control.v1.Control.PrepareWasmRelease:output_type -> bunker.control.v1.WasmReleaseDraft
-	102, // 205: bunker.control.v1.Control.ReadWasm:output_type -> bunker.control.v1.WasmReaderReply
-	104, // 206: bunker.control.v1.Control.GetDeploymentTerms:output_type -> bunker.control.v1.DeploymentTermsReply
-	106, // 207: bunker.control.v1.Control.RunHarness:output_type -> bunker.control.v1.HarnessReply
-	23,  // 208: bunker.control.v1.Control.ValidateManifest:output_type -> bunker.control.v1.PlanResponse
-	109, // 209: bunker.control.v1.Control.VerifyPlan:output_type -> bunker.control.v1.VerifiedPlan
-	112, // 210: bunker.control.v1.Control.VerifyRelease:output_type -> bunker.control.v1.VerifiedRelease
-	114, // 211: bunker.control.v1.Control.VerifyActivation:output_type -> bunker.control.v1.VerifiedActivation
-	117, // 212: bunker.control.v1.Control.ReviewPaperBuild:output_type -> bunker.control.v1.PaperBuildReview
-	119, // 213: bunker.control.v1.Control.ProposePaperBuild:output_type -> bunker.control.v1.PaperProposal
-	122, // 214: bunker.control.v1.Control.VerifyPaperBuild:output_type -> bunker.control.v1.VerifiedPaperBuild
-	125, // 215: bunker.control.v1.Control.MeasureBuilder:output_type -> bunker.control.v1.BuilderMeasurement
-	127, // 216: bunker.control.v1.Control.ApplyPaperBuild:output_type -> bunker.control.v1.PaperBuildResult
-	129, // 217: bunker.control.v1.Control.ServePublicReader:output_type -> bunker.control.v1.PublicReaderReady
-	131, // 218: bunker.control.v1.Control.GetBuildStatus:output_type -> bunker.control.v1.BuildStatus
-	156, // [156:219] is the sub-list for method output_type
-	93,  // [93:156] is the sub-list for method input_type
-	93,  // [93:93] is the sub-list for extension type_name
-	93,  // [93:93] is the sub-list for extension extendee
-	0,   // [0:93] is the sub-list for field type_name
+	13,  // 49: bunker.control.v1.PrivateStorageRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 50: bunker.control.v1.AgentDataRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 51: bunker.control.v1.QueryAgentRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 52: bunker.control.v1.CreateProjectRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 53: bunker.control.v1.OpenOwnerRequest.header:type_name -> bunker.control.v1.Header
+	11,  // 54: bunker.control.v1.OpenOwnerRequest.action:type_name -> bunker.control.v1.OpenOwnerRequest.Action
+	13,  // 55: bunker.control.v1.OwnerAgentRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 56: bunker.control.v1.BuildAgentRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 57: bunker.control.v1.InspectBuildRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 58: bunker.control.v1.TestBuildRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 59: bunker.control.v1.ProviderControlRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 60: bunker.control.v1.BuildProjectRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 61: bunker.control.v1.BuildGitHubRequest.header:type_name -> bunker.control.v1.Header
+	89,  // 62: bunker.control.v1.GitHubProjectReply.project:type_name -> bunker.control.v1.ProjectBuildReply
+	13,  // 63: bunker.control.v1.CheckFollowsRequest.header:type_name -> bunker.control.v1.Header
+	94,  // 64: bunker.control.v1.FollowReport.results:type_name -> bunker.control.v1.FollowResult
+	13,  // 65: bunker.control.v1.RecoveryKitRequest.header:type_name -> bunker.control.v1.Header
+	12,  // 66: bunker.control.v1.RecoveryKitRequest.action:type_name -> bunker.control.v1.RecoveryKitRequest.Action
+	13,  // 67: bunker.control.v1.DiagnosticsRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 68: bunker.control.v1.ReportRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 69: bunker.control.v1.PrepareWasmReleaseRequest.header:type_name -> bunker.control.v1.Header
+	100, // 70: bunker.control.v1.PrepareWasmReleaseRequest.providers:type_name -> bunker.control.v1.WasmReleasePeer
+	100, // 71: bunker.control.v1.PrepareWasmReleaseRequest.spares:type_name -> bunker.control.v1.WasmReleasePeer
+	13,  // 72: bunker.control.v1.WasmReaderRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 73: bunker.control.v1.DeploymentTermsRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 74: bunker.control.v1.HarnessRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 75: bunker.control.v1.ValidateManifestRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 76: bunker.control.v1.VerifyPlanRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 77: bunker.control.v1.VerifyReleaseRequest.header:type_name -> bunker.control.v1.Header
+	112, // 78: bunker.control.v1.VerifyReleaseRequest.pin:type_name -> bunker.control.v1.PaperReleasePin
+	13,  // 79: bunker.control.v1.VerifyActivationRequest.header:type_name -> bunker.control.v1.Header
+	112, // 80: bunker.control.v1.VerifyActivationRequest.pin:type_name -> bunker.control.v1.PaperReleasePin
+	13,  // 81: bunker.control.v1.ReviewPaperBuildRequest.header:type_name -> bunker.control.v1.Header
+	117, // 82: bunker.control.v1.ReviewPaperBuildRequest.source:type_name -> bunker.control.v1.PaperSources
+	13,  // 83: bunker.control.v1.ProposePaperBuildRequest.header:type_name -> bunker.control.v1.Header
+	117, // 84: bunker.control.v1.PaperBuildPacket.source:type_name -> bunker.control.v1.PaperSources
+	13,  // 85: bunker.control.v1.VerifyPaperBuildRequest.header:type_name -> bunker.control.v1.Header
+	122, // 86: bunker.control.v1.VerifyPaperBuildRequest.packet:type_name -> bunker.control.v1.PaperBuildPacket
+	13,  // 87: bunker.control.v1.MeasureBuilderRequest.header:type_name -> bunker.control.v1.Header
+	125, // 88: bunker.control.v1.MeasureBuilderRequest.media:type_name -> bunker.control.v1.BuilderMedia
+	13,  // 89: bunker.control.v1.ApplyPaperBuildRequest.header:type_name -> bunker.control.v1.Header
+	122, // 90: bunker.control.v1.ApplyPaperBuildRequest.packet:type_name -> bunker.control.v1.PaperBuildPacket
+	125, // 91: bunker.control.v1.ApplyPaperBuildRequest.media:type_name -> bunker.control.v1.BuilderMedia
+	13,  // 92: bunker.control.v1.PublicReaderRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 93: bunker.control.v1.BuildStatusRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 94: bunker.control.v1.WalletQuery.header:type_name -> bunker.control.v1.Header
+	13,  // 95: bunker.control.v1.WalletQuoteRequest.header:type_name -> bunker.control.v1.Header
+	13,  // 96: bunker.control.v1.WalletAction.header:type_name -> bunker.control.v1.Header
+	13,  // 97: bunker.control.v1.WalletRefundRequest.header:type_name -> bunker.control.v1.Header
+	138, // 98: bunker.control.v1.WalletSnapshot.payment:type_name -> bunker.control.v1.SimulatedPayment
+	13,  // 99: bunker.control.v1.LocalPaymentRequest.header:type_name -> bunker.control.v1.Header
+	14,  // 100: bunker.control.v1.Control.Challenge:input_type -> bunker.control.v1.ChallengeRequest
+	16,  // 101: bunker.control.v1.Control.GetStatus:input_type -> bunker.control.v1.StatusRequest
+	19,  // 102: bunker.control.v1.Control.Watch:input_type -> bunker.control.v1.WatchRequest
+	22,  // 103: bunker.control.v1.Control.Plan:input_type -> bunker.control.v1.PlanRequest
+	24,  // 104: bunker.control.v1.Control.Approve:input_type -> bunker.control.v1.ApprovalRequest
+	26,  // 105: bunker.control.v1.Control.Deploy:input_type -> bunker.control.v1.DeployRequest
+	30,  // 106: bunker.control.v1.Control.Inspect:input_type -> bunker.control.v1.InspectRequest
+	31,  // 107: bunker.control.v1.Control.Cancel:input_type -> bunker.control.v1.CancelRequest
+	32,  // 108: bunker.control.v1.Control.Drain:input_type -> bunker.control.v1.DrainRequest
+	33,  // 109: bunker.control.v1.Control.Stop:input_type -> bunker.control.v1.StopRequest
+	35,  // 110: bunker.control.v1.Control.Invoke:input_type -> bunker.control.v1.InvokeRequest
+	37,  // 111: bunker.control.v1.Control.CancelInvocation:input_type -> bunker.control.v1.CancelInvocationRequest
+	38,  // 112: bunker.control.v1.Control.QueryPublic:input_type -> bunker.control.v1.QueryPublicRequest
+	16,  // 113: bunker.control.v1.Control.GetActivity:input_type -> bunker.control.v1.StatusRequest
+	19,  // 114: bunker.control.v1.Control.WatchActivity:input_type -> bunker.control.v1.WatchRequest
+	41,  // 115: bunker.control.v1.Control.LockPlacement:input_type -> bunker.control.v1.LockPlacementRequest
+	43,  // 116: bunker.control.v1.Control.ReservePlacement:input_type -> bunker.control.v1.ReservePlacementRequest
+	45,  // 117: bunker.control.v1.Control.PrepareLaunch:input_type -> bunker.control.v1.PrepareLaunchRequest
+	47,  // 118: bunker.control.v1.Control.CommitLaunch:input_type -> bunker.control.v1.CommitLaunchRequest
+	28,  // 119: bunker.control.v1.Control.GetLaunchSnapshot:input_type -> bunker.control.v1.LaunchSnapshotRequest
+	49,  // 120: bunker.control.v1.Control.GetAvailability:input_type -> bunker.control.v1.AvailabilityRequest
+	35,  // 121: bunker.control.v1.Control.QueryLocalPaper:input_type -> bunker.control.v1.InvokeRequest
+	17,  // 122: bunker.control.v1.Control.Workflow:input_type -> bunker.control.v1.WorkflowRequest
+	16,  // 123: bunker.control.v1.Control.GetNodeReview:input_type -> bunker.control.v1.StatusRequest
+	16,  // 124: bunker.control.v1.Control.GetProviderStatus:input_type -> bunker.control.v1.StatusRequest
+	16,  // 125: bunker.control.v1.Control.ListAgents:input_type -> bunker.control.v1.StatusRequest
+	19,  // 126: bunker.control.v1.Control.WatchAgents:input_type -> bunker.control.v1.WatchRequest
+	62,  // 127: bunker.control.v1.Control.PrepareAgent:input_type -> bunker.control.v1.PrepareAgentRequest
+	65,  // 128: bunker.control.v1.Control.EnrollAgent:input_type -> bunker.control.v1.SignedAgentRequest
+	64,  // 129: bunker.control.v1.Control.ProveAgent:input_type -> bunker.control.v1.AgentRequest
+	65,  // 130: bunker.control.v1.Control.ActivateAgent:input_type -> bunker.control.v1.SignedAgentRequest
+	68,  // 131: bunker.control.v1.Control.ChangeAgent:input_type -> bunker.control.v1.ChangeAgentRequest
+	71,  // 132: bunker.control.v1.Control.PlanAgentData:input_type -> bunker.control.v1.AgentDataRequest
+	69,  // 133: bunker.control.v1.Control.PrivateStorage:input_type -> bunker.control.v1.PrivateStorageRequest
+	73,  // 134: bunker.control.v1.Control.QueryAgent:input_type -> bunker.control.v1.QueryAgentRequest
+	96,  // 135: bunker.control.v1.Control.GetDiagnostics:input_type -> bunker.control.v1.DiagnosticsRequest
+	98,  // 136: bunker.control.v1.Control.GetReportPage:input_type -> bunker.control.v1.ReportRequest
+	75,  // 137: bunker.control.v1.Control.CreateProject:input_type -> bunker.control.v1.CreateProjectRequest
+	80,  // 138: bunker.control.v1.Control.BuildAgent:input_type -> bunker.control.v1.BuildAgentRequest
+	82,  // 139: bunker.control.v1.Control.InspectBuild:input_type -> bunker.control.v1.InspectBuildRequest
+	84,  // 140: bunker.control.v1.Control.TestBuild:input_type -> bunker.control.v1.TestBuildRequest
+	77,  // 141: bunker.control.v1.Control.OpenOwner:input_type -> bunker.control.v1.OpenOwnerRequest
+	79,  // 142: bunker.control.v1.Control.ApproveAgentRelease:input_type -> bunker.control.v1.OwnerAgentRequest
+	79,  // 143: bunker.control.v1.Control.ApproveAgentActivation:input_type -> bunker.control.v1.OwnerAgentRequest
+	86,  // 144: bunker.control.v1.Control.ProviderControl:input_type -> bunker.control.v1.ProviderControlRequest
+	88,  // 145: bunker.control.v1.Control.BuildProject:input_type -> bunker.control.v1.BuildProjectRequest
+	90,  // 146: bunker.control.v1.Control.BuildGitHub:input_type -> bunker.control.v1.BuildGitHubRequest
+	92,  // 147: bunker.control.v1.Control.CheckFollows:input_type -> bunker.control.v1.CheckFollowsRequest
+	95,  // 148: bunker.control.v1.Control.RecoveryKit:input_type -> bunker.control.v1.RecoveryKitRequest
+	101, // 149: bunker.control.v1.Control.PrepareWasmRelease:input_type -> bunker.control.v1.PrepareWasmReleaseRequest
+	103, // 150: bunker.control.v1.Control.ReadWasm:input_type -> bunker.control.v1.WasmReaderRequest
+	105, // 151: bunker.control.v1.Control.GetDeploymentTerms:input_type -> bunker.control.v1.DeploymentTermsRequest
+	107, // 152: bunker.control.v1.Control.RunHarness:input_type -> bunker.control.v1.HarnessRequest
+	109, // 153: bunker.control.v1.Control.ValidateManifest:input_type -> bunker.control.v1.ValidateManifestRequest
+	110, // 154: bunker.control.v1.Control.VerifyPlan:input_type -> bunker.control.v1.VerifyPlanRequest
+	113, // 155: bunker.control.v1.Control.VerifyRelease:input_type -> bunker.control.v1.VerifyReleaseRequest
+	115, // 156: bunker.control.v1.Control.VerifyActivation:input_type -> bunker.control.v1.VerifyActivationRequest
+	118, // 157: bunker.control.v1.Control.ReviewPaperBuild:input_type -> bunker.control.v1.ReviewPaperBuildRequest
+	120, // 158: bunker.control.v1.Control.ProposePaperBuild:input_type -> bunker.control.v1.ProposePaperBuildRequest
+	123, // 159: bunker.control.v1.Control.VerifyPaperBuild:input_type -> bunker.control.v1.VerifyPaperBuildRequest
+	126, // 160: bunker.control.v1.Control.MeasureBuilder:input_type -> bunker.control.v1.MeasureBuilderRequest
+	128, // 161: bunker.control.v1.Control.ApplyPaperBuild:input_type -> bunker.control.v1.ApplyPaperBuildRequest
+	130, // 162: bunker.control.v1.Control.ServePublicReader:input_type -> bunker.control.v1.PublicReaderRequest
+	132, // 163: bunker.control.v1.Control.GetBuildStatus:input_type -> bunker.control.v1.BuildStatusRequest
+	140, // 164: bunker.control.v1.Control.LocalPayment:input_type -> bunker.control.v1.LocalPaymentRequest
+	134, // 165: bunker.control.v1.Control.GetWallet:input_type -> bunker.control.v1.WalletQuery
+	135, // 166: bunker.control.v1.Control.QuotePayment:input_type -> bunker.control.v1.WalletQuoteRequest
+	136, // 167: bunker.control.v1.Control.RequestPayment:input_type -> bunker.control.v1.WalletAction
+	136, // 168: bunker.control.v1.Control.CancelPayment:input_type -> bunker.control.v1.WalletAction
+	136, // 169: bunker.control.v1.Control.SubmitSimulatedPayment:input_type -> bunker.control.v1.WalletAction
+	136, // 170: bunker.control.v1.Control.SettleSimulatedPayment:input_type -> bunker.control.v1.WalletAction
+	137, // 171: bunker.control.v1.Control.RefundSimulatedPayment:input_type -> bunker.control.v1.WalletRefundRequest
+	136, // 172: bunker.control.v1.Control.ReorganizeSimulatedPayment:input_type -> bunker.control.v1.WalletAction
+	136, // 173: bunker.control.v1.Control.ReconcileSimulatedPayment:input_type -> bunker.control.v1.WalletAction
+	15,  // 174: bunker.control.v1.Control.Challenge:output_type -> bunker.control.v1.ChallengeResponse
+	20,  // 175: bunker.control.v1.Control.GetStatus:output_type -> bunker.control.v1.Status
+	20,  // 176: bunker.control.v1.Control.Watch:output_type -> bunker.control.v1.Status
+	23,  // 177: bunker.control.v1.Control.Plan:output_type -> bunker.control.v1.PlanResponse
+	25,  // 178: bunker.control.v1.Control.Approve:output_type -> bunker.control.v1.Approval
+	27,  // 179: bunker.control.v1.Control.Deploy:output_type -> bunker.control.v1.Deployment
+	27,  // 180: bunker.control.v1.Control.Inspect:output_type -> bunker.control.v1.Deployment
+	34,  // 181: bunker.control.v1.Control.Cancel:output_type -> bunker.control.v1.Acknowledgement
+	34,  // 182: bunker.control.v1.Control.Drain:output_type -> bunker.control.v1.Acknowledgement
+	34,  // 183: bunker.control.v1.Control.Stop:output_type -> bunker.control.v1.Acknowledgement
+	36,  // 184: bunker.control.v1.Control.Invoke:output_type -> bunker.control.v1.InvokeResponse
+	34,  // 185: bunker.control.v1.Control.CancelInvocation:output_type -> bunker.control.v1.Acknowledgement
+	39,  // 186: bunker.control.v1.Control.QueryPublic:output_type -> bunker.control.v1.QueryPublicResponse
+	21,  // 187: bunker.control.v1.Control.GetActivity:output_type -> bunker.control.v1.Activity
+	21,  // 188: bunker.control.v1.Control.WatchActivity:output_type -> bunker.control.v1.Activity
+	42,  // 189: bunker.control.v1.Control.LockPlacement:output_type -> bunker.control.v1.LockPlacementResponse
+	44,  // 190: bunker.control.v1.Control.ReservePlacement:output_type -> bunker.control.v1.ReservePlacementResponse
+	46,  // 191: bunker.control.v1.Control.PrepareLaunch:output_type -> bunker.control.v1.PrepareLaunchResponse
+	48,  // 192: bunker.control.v1.Control.CommitLaunch:output_type -> bunker.control.v1.CommitLaunchResponse
+	29,  // 193: bunker.control.v1.Control.GetLaunchSnapshot:output_type -> bunker.control.v1.LaunchSnapshot
+	50,  // 194: bunker.control.v1.Control.GetAvailability:output_type -> bunker.control.v1.Availability
+	36,  // 195: bunker.control.v1.Control.QueryLocalPaper:output_type -> bunker.control.v1.InvokeResponse
+	18,  // 196: bunker.control.v1.Control.Workflow:output_type -> bunker.control.v1.WorkflowReply
+	55,  // 197: bunker.control.v1.Control.GetNodeReview:output_type -> bunker.control.v1.NodeReview
+	54,  // 198: bunker.control.v1.Control.GetProviderStatus:output_type -> bunker.control.v1.ProviderStatus
+	58,  // 199: bunker.control.v1.Control.ListAgents:output_type -> bunker.control.v1.AgentList
+	58,  // 200: bunker.control.v1.Control.WatchAgents:output_type -> bunker.control.v1.AgentList
+	63,  // 201: bunker.control.v1.Control.PrepareAgent:output_type -> bunker.control.v1.PreparedAgent
+	66,  // 202: bunker.control.v1.Control.EnrollAgent:output_type -> bunker.control.v1.AgentReply
+	67,  // 203: bunker.control.v1.Control.ProveAgent:output_type -> bunker.control.v1.AgentProof
+	66,  // 204: bunker.control.v1.Control.ActivateAgent:output_type -> bunker.control.v1.AgentReply
+	66,  // 205: bunker.control.v1.Control.ChangeAgent:output_type -> bunker.control.v1.AgentReply
+	72,  // 206: bunker.control.v1.Control.PlanAgentData:output_type -> bunker.control.v1.AgentDataPlan
+	70,  // 207: bunker.control.v1.Control.PrivateStorage:output_type -> bunker.control.v1.PrivateStorageReply
+	74,  // 208: bunker.control.v1.Control.QueryAgent:output_type -> bunker.control.v1.AgentAnswer
+	97,  // 209: bunker.control.v1.Control.GetDiagnostics:output_type -> bunker.control.v1.DiagnosticsReply
+	99,  // 210: bunker.control.v1.Control.GetReportPage:output_type -> bunker.control.v1.ReportPage
+	76,  // 211: bunker.control.v1.Control.CreateProject:output_type -> bunker.control.v1.CreateProjectReply
+	81,  // 212: bunker.control.v1.Control.BuildAgent:output_type -> bunker.control.v1.BuildAgentReply
+	83,  // 213: bunker.control.v1.Control.InspectBuild:output_type -> bunker.control.v1.BuildReview
+	85,  // 214: bunker.control.v1.Control.TestBuild:output_type -> bunker.control.v1.TestBuildReply
+	78,  // 215: bunker.control.v1.Control.OpenOwner:output_type -> bunker.control.v1.OwnerReply
+	66,  // 216: bunker.control.v1.Control.ApproveAgentRelease:output_type -> bunker.control.v1.AgentReply
+	66,  // 217: bunker.control.v1.Control.ApproveAgentActivation:output_type -> bunker.control.v1.AgentReply
+	87,  // 218: bunker.control.v1.Control.ProviderControl:output_type -> bunker.control.v1.ProviderControlReply
+	89,  // 219: bunker.control.v1.Control.BuildProject:output_type -> bunker.control.v1.ProjectBuildReply
+	91,  // 220: bunker.control.v1.Control.BuildGitHub:output_type -> bunker.control.v1.GitHubProjectReply
+	93,  // 221: bunker.control.v1.Control.CheckFollows:output_type -> bunker.control.v1.FollowReport
+	78,  // 222: bunker.control.v1.Control.RecoveryKit:output_type -> bunker.control.v1.OwnerReply
+	102, // 223: bunker.control.v1.Control.PrepareWasmRelease:output_type -> bunker.control.v1.WasmReleaseDraft
+	104, // 224: bunker.control.v1.Control.ReadWasm:output_type -> bunker.control.v1.WasmReaderReply
+	106, // 225: bunker.control.v1.Control.GetDeploymentTerms:output_type -> bunker.control.v1.DeploymentTermsReply
+	108, // 226: bunker.control.v1.Control.RunHarness:output_type -> bunker.control.v1.HarnessReply
+	23,  // 227: bunker.control.v1.Control.ValidateManifest:output_type -> bunker.control.v1.PlanResponse
+	111, // 228: bunker.control.v1.Control.VerifyPlan:output_type -> bunker.control.v1.VerifiedPlan
+	114, // 229: bunker.control.v1.Control.VerifyRelease:output_type -> bunker.control.v1.VerifiedRelease
+	116, // 230: bunker.control.v1.Control.VerifyActivation:output_type -> bunker.control.v1.VerifiedActivation
+	119, // 231: bunker.control.v1.Control.ReviewPaperBuild:output_type -> bunker.control.v1.PaperBuildReview
+	121, // 232: bunker.control.v1.Control.ProposePaperBuild:output_type -> bunker.control.v1.PaperProposal
+	124, // 233: bunker.control.v1.Control.VerifyPaperBuild:output_type -> bunker.control.v1.VerifiedPaperBuild
+	127, // 234: bunker.control.v1.Control.MeasureBuilder:output_type -> bunker.control.v1.BuilderMeasurement
+	129, // 235: bunker.control.v1.Control.ApplyPaperBuild:output_type -> bunker.control.v1.PaperBuildResult
+	131, // 236: bunker.control.v1.Control.ServePublicReader:output_type -> bunker.control.v1.PublicReaderReady
+	133, // 237: bunker.control.v1.Control.GetBuildStatus:output_type -> bunker.control.v1.BuildStatus
+	141, // 238: bunker.control.v1.Control.LocalPayment:output_type -> bunker.control.v1.LocalPaymentReply
+	139, // 239: bunker.control.v1.Control.GetWallet:output_type -> bunker.control.v1.WalletSnapshot
+	139, // 240: bunker.control.v1.Control.QuotePayment:output_type -> bunker.control.v1.WalletSnapshot
+	139, // 241: bunker.control.v1.Control.RequestPayment:output_type -> bunker.control.v1.WalletSnapshot
+	139, // 242: bunker.control.v1.Control.CancelPayment:output_type -> bunker.control.v1.WalletSnapshot
+	139, // 243: bunker.control.v1.Control.SubmitSimulatedPayment:output_type -> bunker.control.v1.WalletSnapshot
+	139, // 244: bunker.control.v1.Control.SettleSimulatedPayment:output_type -> bunker.control.v1.WalletSnapshot
+	139, // 245: bunker.control.v1.Control.RefundSimulatedPayment:output_type -> bunker.control.v1.WalletSnapshot
+	139, // 246: bunker.control.v1.Control.ReorganizeSimulatedPayment:output_type -> bunker.control.v1.WalletSnapshot
+	139, // 247: bunker.control.v1.Control.ReconcileSimulatedPayment:output_type -> bunker.control.v1.WalletSnapshot
+	174, // [174:248] is the sub-list for method output_type
+	100, // [100:174] is the sub-list for method input_type
+	100, // [100:100] is the sub-list for extension type_name
+	100, // [100:100] is the sub-list for extension extendee
+	0,   // [0:100] is the sub-list for field type_name
 }
 
 func init() { file_bunker_control_v1_control_proto_init() }
@@ -12002,16 +13565,17 @@ func file_bunker_control_v1_control_proto_init() {
 	file_bunker_control_v1_control_proto_msgTypes[14].OneofWrappers = []any{}
 	file_bunker_control_v1_control_proto_msgTypes[23].OneofWrappers = []any{}
 	file_bunker_control_v1_control_proto_msgTypes[26].OneofWrappers = []any{}
-	file_bunker_control_v1_control_proto_msgTypes[59].OneofWrappers = []any{}
-	file_bunker_control_v1_control_proto_msgTypes[92].OneofWrappers = []any{}
-	file_bunker_control_v1_control_proto_msgTypes[93].OneofWrappers = []any{}
+	file_bunker_control_v1_control_proto_msgTypes[61].OneofWrappers = []any{}
+	file_bunker_control_v1_control_proto_msgTypes[94].OneofWrappers = []any{}
+	file_bunker_control_v1_control_proto_msgTypes[95].OneofWrappers = []any{}
+	file_bunker_control_v1_control_proto_msgTypes[128].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_bunker_control_v1_control_proto_rawDesc), len(file_bunker_control_v1_control_proto_rawDesc)),
 			NumEnums:      13,
-			NumMessages:   119,
+			NumMessages:   129,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

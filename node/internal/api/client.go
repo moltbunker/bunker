@@ -255,10 +255,24 @@ func (c *Client) unary(ctx context.Context, method string, req, reply any, cc *g
 	if err != nil {
 		return err
 	}
+	if q, ok := signed.ControlRequest.(*v1.PrivateStorageRequest); ok {
+		defer clearStorageKeys(q)
+	}
 	if err := invoke(ctx, method, signed.ControlRequest, reply, cc, opts...); err != nil {
 		return err
 	}
 	switch request := signed.ControlRequest.(type) {
+	case *v1.PrivateStorageRequest:
+		r, _ := reply.(*v1.PrivateStorageReply)
+		if rpc.CheckPrivateStorageReply(r) != nil || r.RequestId != request.Header.RequestId {
+			err = denied
+		}
+	case *v1.LocalPaymentRequest:
+		r, _ := reply.(*v1.LocalPaymentReply)
+		err = checkLocalPaymentReply(request, r, signed.generation, c.role)
+	case *v1.WalletQuery, *v1.WalletQuoteRequest, *v1.WalletAction, *v1.WalletRefundRequest:
+		r, _ := reply.(*v1.WalletSnapshot)
+		err = checkWalletReply(walletAction(method), request, r, signed.generation)
 	case *v1.DeploymentTermsRequest:
 		r, _ := reply.(*v1.DeploymentTermsReply)
 		err = checkDeploymentTermsReply(request, r, signed.generation)

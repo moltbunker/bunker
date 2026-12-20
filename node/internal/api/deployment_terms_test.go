@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"testing"
 
 	"bunker.local/node/internal/rpc"
@@ -96,6 +97,50 @@ func TestDeploymentTermsAccess(t *testing.T) {
 }
 
 type originalTerms struct{ *fakeAgents }
+
+func (originalTerms) ExistingDeploymentDraft(context.Context, [32]byte, [32]byte) (uint32, uint64, []byte, error) {
+	return 901, 513 << 20, []byte("public release"), nil
+}
+
+func TestDeploymentTermsPriceAndResume(t *testing.T) {
+	f := authSetup(t)
+	c := &control{auth: f.server, cfg: Config{Agents: originalTerms{newFakeAgents()}, LocalPaymentSponsored: true,
+		LocalPricePerSlotWei: "100000000000000000000", LocalPayment: func(context.Context, *v1.LocalPaymentRequest) (*v1.LocalPaymentReply, error) {
+			t.Fatal("a preview must never initiate a payment")
+			return nil, nil
+		}}}
+	hash := sha256.Sum256([]byte("public release"))
+	q := &v1.DeploymentTermsRequest{Header: f.header(), Scope: "existing", Agent: agentPin(1), Release: hash[:], IncludePayload: true}
+	r, err := c.GetDeploymentTerms(t.Context(), q)
+	if err != nil || !r.Sponsored || !r.LocalEvm || r.PricePerSlotWei != c.cfg.LocalPricePerSlotWei || string(r.ReleasePayload) != "public release" {
+		t.Fatal("missing paid draft", err)
+	}
+	for _, change := range []func(*v1.DeploymentTermsReply){
+		func(r *v1.DeploymentTermsReply) { r.LocalEvm = false },
+		func(r *v1.DeploymentTermsReply) { r.PricePerSlotWei = "0" },
+		func(r *v1.DeploymentTermsReply) { r.PricePerSlotWei = "01" },
+		func(r *v1.DeploymentTermsReply) { r.ReleasePayload = nil },
+		func(r *v1.DeploymentTermsReply) { r.ReleasePayload[0] ^= 1 },
+	} {
+		bad := proto.Clone(r).(*v1.DeploymentTermsReply)
+		change(bad)
+		if checkDeploymentTermsReply(q, bad, c.auth.generation) == nil {
+			t.Fatal("accepted inconsistent draft or price")
+		}
+	}
+	q.IncludePayload = false
+	if checkDeploymentTermsReply(q, r, c.auth.generation) == nil {
+		t.Fatal("unsolicited draft")
+	}
+	r, err = c.GetDeploymentTerms(t.Context(), q)
+	if err != nil || len(r.ReleasePayload) > 0 || !r.LocalEvm {
+		t.Fatal("existing terms without a payload")
+	}
+	q.Scope, q.Agent, q.Release, q.IncludePayload = "deploy", nil, nil, true
+	if _, err := c.GetDeploymentTerms(t.Context(), q); err == nil {
+		t.Fatal("draft on a new deployment")
+	}
+}
 
 func (originalTerms) ExistingDeploymentTerms(context.Context, [32]byte, [32]byte) (uint32, uint64, error) {
 	return 901, 513 << 20, nil

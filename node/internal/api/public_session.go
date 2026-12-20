@@ -19,7 +19,8 @@ import (
 const readerLifetime = 15 * time.Minute
 
 func checkPublicReader(q *v1.PublicReaderRequest, r *v1.PublicReaderReady) error {
-	if q == nil || rpc.CheckPublicReaderReady(r) != nil || r.RequestId != q.Header.GetRequestId() || r.Generation != q.Generation {
+	if q == nil || rpc.CheckPublicReaderReady(r) != nil || r.RequestId != q.Header.GetRequestId() || r.Generation != q.Generation ||
+		q.TorOffline != (r.LoopbackPort != 0) {
 		return denied
 	}
 	if left := time.Until(time.UnixMilli(r.ExpiresMs)); left <= 0 || left > readerLifetime {
@@ -84,8 +85,8 @@ func (c *control) ServePublicReader(q *v1.PublicReaderRequest, stream grpc.Serve
 		case <-ctx.Done():
 		}
 	}()
-	announce := func(url string) error {
-		r := &v1.PublicReaderReady{RequestId: q.Header.RequestId, Generation: q.Generation, ExpiresMs: until.UnixMilli(), Url: url}
+	announce := func(url string, port uint32) error {
+		r := &v1.PublicReaderReady{RequestId: q.Header.RequestId, Generation: q.Generation, ExpiresMs: until.UnixMilli(), Url: url, LoopbackPort: port}
 		if checkPublicReader(q, r) != nil || ctx.Err() != nil {
 			return unavailable
 		}
@@ -120,7 +121,12 @@ func (c *control) ServePublicReader(q *v1.PublicReaderRequest, stream grpc.Serve
 		}
 		return "", unavailable
 	}
-	if err := gateway.Serve(ctx, query, announce); err != nil && ctx.Err() == nil {
+	if q.TorOffline {
+		err = gateway.ServeOfflineTor(ctx, query, announce)
+	} else {
+		err = gateway.Serve(ctx, query, func(url string) error { return announce(url, 0) })
+	}
+	if err != nil && ctx.Err() == nil {
 		return unavailable
 	}
 	return nil

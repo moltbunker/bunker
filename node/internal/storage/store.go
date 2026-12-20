@@ -79,6 +79,10 @@ func open(ctx context.Context, dir string, migrations fs.FS) (*Store, error) {
 }
 
 func connectForBoot(ctx context.Context, dir string, migrations fs.FS) (*sql.DB, error) {
+	return connectProfile(ctx, dir, migrations, false)
+}
+
+func connectProfile(ctx context.Context, dir string, migrations fs.FS, simulation bool) (*sql.DB, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -87,6 +91,9 @@ func connectForBoot(ctx context.Context, dir string, migrations fs.FS) (*sql.DB,
 	}
 	if _, err := checkPath(dir, true); err != nil {
 		return nil, err
+	}
+	if !simulation && !ordinaryProfile(dir) {
+		return nil, ErrState
 	}
 	path := filepath.Join(dir, stateFile)
 	if err := prepare(ctx, path, migrations); err != nil {

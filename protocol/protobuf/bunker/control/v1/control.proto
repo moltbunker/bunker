@@ -53,6 +53,8 @@ service Control {
   // What the owner would sign to let an agent open its own data, or to take
   // that back. Nothing changes until ChangeAgent brings the signed answer.
   rpc PlanAgentData(AgentDataRequest) returns (AgentDataPlan);
+  // Owner device only. Storage subkeys never travel to a replica.
+  rpc PrivateStorage(PrivateStorageRequest) returns (PrivateStorageReply);
   // Send one public request through the agent's own reader.
   rpc QueryAgent(QueryAgentRequest) returns (AgentAnswer);
   // Bounded host checks and diagnostic records for the CLI.
@@ -95,6 +97,19 @@ service Control {
   rpc ServePublicReader(PublicReaderRequest) returns (stream PublicReaderReady);
   // Only for the local authoring principals. No inputs or signatures are returned.
   rpc GetBuildStatus(BuildStatusRequest) returns (BuildStatus);
+  // Disposable local EVM. The paired desktop may only read balance and status.
+  rpc LocalPayment(LocalPaymentRequest) returns (LocalPaymentReply);
+  // Disposable simulator only. No signing material, destination or network input.
+  rpc GetWallet(WalletQuery) returns (WalletSnapshot);
+  rpc QuotePayment(WalletQuoteRequest) returns (WalletSnapshot);
+  rpc RequestPayment(WalletAction) returns (WalletSnapshot);
+  rpc CancelPayment(WalletAction) returns (WalletSnapshot);
+  rpc SubmitSimulatedPayment(WalletAction) returns (WalletSnapshot);
+  rpc SettleSimulatedPayment(WalletAction) returns (WalletSnapshot);
+  rpc RefundSimulatedPayment(WalletRefundRequest) returns (WalletSnapshot);
+  // Exercise a one-block fork and restore its original deposit on the new tip.
+  rpc ReorganizeSimulatedPayment(WalletAction) returns (WalletSnapshot);
+  rpc ReconcileSimulatedPayment(WalletAction) returns (WalletSnapshot);
 }
 
 message Header {
@@ -629,6 +644,9 @@ message Agent {
   uint32 data_holders = 17;
   uint32 data_told = 18;
   uint32 data_nodes = 19;
+  // Derived from the owner and agent. This says nothing about DNS or uptime.
+  string site_url = 20;
+  reserved 21;
 }
 
 message Clone {
@@ -679,6 +697,7 @@ message PrepareAgentRequest {
     PLACEMENT_NODES = 1;
   }
   Placement placement = 11;
+  reserved 12;
 }
 
 message PreparedAgent {
@@ -740,6 +759,30 @@ message ChangeAgentRequest {
   // CHANGE_DATA only: the signer's answer, a signed record of who holds the
   // agent's data key and one wrapped copy for each holder.
   bytes approval = 9;
+}
+
+message PrivateStorageRequest {
+  Header header = 1;
+  string action = 2;
+  bytes owner = 3;
+  bytes agent = 4;
+  bytes certificate = 5;
+  bytes seed = 6;
+  bytes data = 7;
+  bytes local = 8;
+  string name = 9;
+  string file = 10;
+  string node = 11;
+  string binding = 12;
+  int64 seconds = 13;
+  uint64 revision = 14;
+  bool is_file = 15;
+  bytes component = 16; // SHA-256 of the owner-selected local program, for run only
+}
+
+message PrivateStorageReply {
+  string request_id = 1;
+  bytes result = 2; // bounded owner metadata only
 }
 
 message AgentDataRequest {
@@ -958,6 +1001,8 @@ message DiagnosticsReply {
   bool namespaces = 14;
   bool apparmor = 15;
   bool worker = 16;
+  bool delegation_known = 17;
+  bool delegated = 18;
 }
 
 message ReportRequest {
@@ -1047,6 +1092,8 @@ message DeploymentTermsRequest {
   uint32 minutes = 5; // days and minutes are mutually exclusive
   bytes agent = 6; // existing release only
   bytes release = 7;
+  bool include_payload = 8; // explicit CLI request to resume an existing release
+  reserved 9;
 }
 
 message DeploymentTermsReply {
@@ -1059,6 +1106,11 @@ message DeploymentTermsReply {
   uint64 memory_bytes = 7;
   bytes agent = 8;
   bytes release = 9;
+  bool local_evm = 10; // only for hosting on nodes
+  string price_per_slot_wei = 11; // BUNKER base units per slot per hour
+  bool sponsored = 12;
+  bytes release_payload = 13; // public unsigned draft, only on request
+  reserved 14, 15;
 }
 
 // Inputs are public, bounded text. The authenticated principal selects
@@ -1279,6 +1331,8 @@ message PublicReaderRequest {
   bool public = 5;
   reserved 6, 7;
   reserved "socket", "pin";
+  // Register a disposable onion service with networking disabled.
+  bool tor_offline = 8;
 }
 
 message PublicReaderReady {
@@ -1288,6 +1342,8 @@ message PublicReaderReady {
   string url = 4;
   reserved 5;
   reserved "socket";
+  // Offline Tor only. Connect to 127.0.0.1 with the onion Host header.
+  uint32 loopback_port = 6;
 }
 
 message BuildStatusRequest {
@@ -1307,4 +1363,121 @@ message BuildStatus {
   string output = 7;
   bytes receipt = 8;
   uint64 component_bytes = 9;
+}
+
+// Unrelated to an agent, a live account or a lease. An operation ID follows
+// one simulated order through each transition across client and daemon restarts.
+message WalletQuery {
+  Header header = 1;
+  string operation_id = 2; // optional, defaults to the last changed operation
+}
+message WalletQuoteRequest {
+  Header header = 1;
+  string operation_id = 2;
+  string order = 3;
+  uint32 hours = 4;
+  bytes signed_offer = 5;
+  uint64 max_units = 6;
+}
+message WalletAction {
+  Header header = 1;
+  string operation_id = 2;
+  bytes terms_sha256 = 3;
+  bytes payer_signature = 4; // only for SubmitSimulatedPayment on a pinned profile
+}
+message WalletRefundRequest {
+  Header header = 1;
+  string operation_id = 2;
+  bytes terms_sha256 = 3;
+  uint32 served_hours = 4; // synthetic evidence for all three slots
+}
+message SimulatedPayment {
+  string operation_id = 1;
+  string order = 2;
+  string state = 3;
+  uint32 hours = 4;
+  uint64 total_units = 5;
+  uint64 quote_expires_unix = 6;
+  bytes terms_sha256 = 7;
+  string transaction = 8;
+  uint32 served_hours = 9;
+  uint64 provider_units = 10;
+  uint64 burned_units = 11;
+  uint64 treasury_units = 12;
+  uint64 refunded_units = 13;
+  uint64 nonce = 14; // reserved at quote, never reused
+  uint64 block_number = 15;
+  string block_hash = 16;
+  string orphaned_block_hash = 17;
+  bytes signed_offer = 18;
+  uint64 max_units = 19;
+  bytes decision = 20; // public canonical SIM decision, only while reserved
+}
+message WalletSnapshot {
+  string request_id = 1;
+  uint64 generation = 2;
+  string profile = 3;
+  uint64 revision = 4;
+  uint64 observed_unix = 5;
+  string network = 6;
+  string account = 7;
+  string asset = 8;
+  uint64 hourly_units = 9; // full price for three simulated slots
+  uint64 initial_units = 10;
+  uint64 available_units = 11;
+  uint64 reserved_units = 12;
+  uint64 pending_units = 13;
+  uint64 escrow_units = 14;
+  uint64 provider_units = 15;
+  uint64 burned_units = 16;
+  uint64 treasury_units = 17;
+  uint64 refunded_units = 18; // cumulative, already credited to available
+  SimulatedPayment payment = 19;
+  string disputed_operation_id = 20;
+  uint64 head_number = 21;
+  string head_hash = 22;
+  uint64 disputed_units = 23; // excluded from both pending and available
+  bytes offer_issuer = 24;
+  bytes payer = 25; // optional simulation-only Ed25519 public key
+}
+
+message LocalPaymentRequest {
+  Header header = 1;
+  string action = 2; // balance, challenge, pair, disconnect, prepare, authorize, quote, fund, status, extend or refund
+  bytes agent = 3;
+  bytes release = 4;
+  uint32 hours = 5; // target total for quote, fund or extend
+  string max_wei = 6; // maximum additional BUNKER units for fund or extend
+  string purpose = 7; // prepare only, fund, activate, extend or refund
+  bytes signature = 8; // canonical wallet r || s || v, never key material
+  bytes permit_signature = 9;
+}
+message LocalPaymentReply {
+  string request_id = 1;
+  uint64 generation = 2;
+  string profile = 3;
+  string action = 4;
+  string agent = 5;
+  string release = 6;
+  uint32 hours = 7;
+  string state = 8; // missing, funded, active or refunded
+  string balance_wei = 9;
+  string allowance_wei = 10;
+  string cost_wei = 11;
+  string deposited_wei = 12;
+  string spent_wei = 13;
+  string refunded_wei = 14;
+  string payer = 15;
+  string token = 16;
+  string escrow = 17;
+  string tx_hash = 18;
+  uint64 chain_id = 19;
+  string sponsor = 20;
+  bool paired = 21;
+  string decision = 22; // exact local challenge or payment terms, without signatures
+  string digest = 23;
+  string permit_digest = 24;
+  // Canonical EIP-712 JSON, present only for a sponsored desktop prepare.
+  optional bytes typed_data = 25;
+  optional bytes permit_typed_data = 26; // only for fund and extend
 }

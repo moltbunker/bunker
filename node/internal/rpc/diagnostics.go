@@ -15,7 +15,8 @@ func CheckDiagnosticsReply(r *v1.DiagnosticsReply) error {
 	if r == nil || r.Generation == 0 || len(r.Profile) > 64 || !identifier.MatchString(r.Profile) ||
 		len(r.RequestId) > 128 || !identifier.MatchString(r.RequestId) ||
 		!r.MemoryKnown && r.MemoryFree != 0 || !r.DiskKnown && r.DiskFree != 0 ||
-		r.MemoryFree > 1<<60 || r.DiskFree > 1<<63 {
+		r.MemoryFree > 1<<60 || r.DiskFree > 1<<63 ||
+		r.Delegated && !r.DelegationKnown || r.DelegationKnown && !r.SandboxKnown {
 		return ErrControl
 	}
 	switch r.Architecture {

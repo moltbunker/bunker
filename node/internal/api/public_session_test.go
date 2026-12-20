@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -39,8 +40,12 @@ func sessionAvailability(now time.Time) routing.Availability {
 // Use a disposable control profile and a fake enrolled reader. The real
 // authenticated stream and loopback listener run without contacting any peers.
 func TestPublicReaderSession(t *testing.T) {
-	for _, kind := range []string{"browser", "browser-short"} {
+	for _, kind := range []string{"browser", "browser-short", "tor-offline"} {
 		t.Run(kind, func(t *testing.T) {
+			offline := kind == "tor-offline"
+			if offline && os.Getenv("BUNKER_TEST_TOR_OFFLINE") != "1" {
+				t.Skip("set BUNKER_TEST_TOR_OFFLINE=1 to run the installed Tor binary without networking")
+			}
 			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 			defer cancel()
 			dir, err := os.MkdirTemp("", "bk-reader-")
@@ -102,7 +107,7 @@ func TestPublicReaderSession(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer cli.Close()
-			q := &v1.PublicReaderRequest{Header: cli.Header("session"), Generation: db.Generation(), Public: true, Uri: uri, Activation: a.Activation[:]}
+			q := &v1.PublicReaderRequest{Header: cli.Header("session"), Generation: db.Generation(), Public: true, Uri: uri, Activation: a.Activation[:], TorOffline: offline}
 			refuse := func(c *Client, alter func(*v1.PublicReaderRequest)) {
 				t.Helper()
 				other := proto.Clone(q).(*v1.PublicReaderRequest)
@@ -147,6 +152,11 @@ func TestPublicReaderSession(t *testing.T) {
 			if err != nil || checkPublicReader(q, ready) != nil {
 				t.Fatal("listener unavailable", err)
 			}
+			otherMode := proto.Clone(q).(*v1.PublicReaderRequest)
+			otherMode.TorOffline = !offline
+			if checkPublicReader(otherMode, ready) == nil {
+				t.Fatal("reader accepted a change of transport")
+			}
 			if kind == "browser-short" {
 				if ready.ExpiresMs > start.Add(16*time.Second).UnixMilli() {
 					t.Fatal("browser ignored the caller's shorter deadline")
@@ -160,6 +170,12 @@ func TestPublicReaderSession(t *testing.T) {
 			}
 			// Never resolve browser origins or consult a system proxy.
 			address := net.JoinHostPort("127.0.0.1", u.Port())
+			if offline {
+				if u.Port() != "" || !strings.HasSuffix(u.Host, ".onion") || ready.LoopbackPort == 0 {
+					t.Fatal("missing offline onion mapping")
+				}
+				address = net.JoinHostPort("127.0.0.1", strconv.Itoa(int(ready.LoopbackPort)))
+			}
 			transport := &http.Transport{DisableKeepAlives: true, DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 				return (&net.Dialer{}).DialContext(ctx, "tcp4", address)
 			}}
