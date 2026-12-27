@@ -154,13 +154,28 @@ bunker site serve atlas
 
 **One name follows the site.** Each site gets a stable `moltbunker.dev` address, even when a spare takes over. The address alone doesn’t publish anything. Preview and serve stay on loopback.
 
+## Creations
+
+Open **Creations** in the [Mac app](apps/desktop/README.md#creations) or press <kbd>c</kbd> in the terminal dashboard. Start an agent, pack a website or prepare a token for an existing agent. **Agents** shows what is running. **Creations** keeps your drafts, tokens, earnings and recent activity together.
+
+```sh
+bunker create token --agent pulsar --name "Pulsar Scout" --symbol PULS --category Research
+bunker creations drafts
+```
+
+**An agent can draft a token. You approve the launch.** Save the draft offline, [configure a V3 Launcher](docs/creations.md#base-sepolia-v3) and run `bunker creations launch ID --account "$ACCOUNT"`. Review the issuer, symbol and fees in the browser. After wallet approval, `bunker creations launch-status ID --account "$ACCOUNT"` tracks the Base Sepolia market from first observation to finality.
+
+The [Creations guide](docs/creations.md) also covers the separate local chain, BUNKER earnings, fee claims, [host SDKs](sdk/creations.md) and [MCP tools](tools/harness/README.md#creations).
+
 ## CLI reference
 
 Use the CLI bundled with the [Mac app](apps/desktop/README.md#local-apple-silicon-app) or [install the Linux bundle](docs/linux.md). The Mac builder accepts source projects. Linux deploys reviewed WASM builds with their receipts. Run `bunker deploy --help` for your platform's options.
 
 | Command | What it does |
 | --- | --- |
-| `bunker` | Open the read-only dashboard in an interactive terminal. |
+| `bunker` | Open the dashboard in an interactive terminal. |
+| `bunker create` | Choose an agent, website, token draft or creator action. |
+| `bunker creations list --account ADDRESS` | Read a public wallet's tokens from the local test market. |
 | `bunker setup` | Start the daemon and create owner keys if needed. |
 | `bunker daemon status` | Check the selected node. Use `start`, `restart` or `stop` for a CLI-managed node. |
 | `bunker status` | Check the daemon and count live agents and clones. |
@@ -200,7 +215,7 @@ For Linux and macOS, see [independent agent approvals](docs/external-agent.md). 
 
 If you lose the terminal during a build, the daemon keeps working once it has accepted the request. For a GitHub build, use `bunker wasm resume --operation-id ID --wait` with the **Build ID** printed by `deploy`. See [build and release recovery](docs/interfaces.md#resume-a-build-or-release) for the other lookup options.
 
-In the dashboard, switch between **Agents** and **This computer** with <kbd>←</kbd> <kbd>→</kbd>. Select an agent with <kbd>↑</kbd> <kbd>↓</kbd>, press <kbd>Enter</kbd> to inspect it and <kbd>Esc</kbd> to go back.
+In the dashboard, switch between **Agents**, **This computer** and **Creations** with <kbd>←</kbd> <kbd>→</kbd>. Press <kbd>c</kbd> for Creations. Select a row with <kbd>↑</kbd> <kbd>↓</kbd>, press <kbd>Enter</kbd> to open it and <kbd>Esc</kbd> to go back.
 
 <details>
 <summary><strong>Choose a name, language, runtime and memory limit</strong></summary>

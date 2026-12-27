@@ -15,6 +15,7 @@ import { Developer } from "./developer";
 import { census, clock } from "./agent-history";
 import { type Daemon, Home } from "./home";
 import { type AgentWatch, WasmFleetPage } from "./wasm-fleet";
+import { Creations } from "./v2/creations";
 import { Splash, Welcome } from "./v2/first-run";
 import { KitPage } from "./v2/kit-screens";
 import { MenuBar } from "./v2/menubar";
@@ -29,7 +30,7 @@ const version = typeof __BUNKER_VERSION__ === "string" ? __BUNKER_VERSION__ : ""
 
 // The screen each menu entry opens.
 const mains: Record<ShellPage, ScreenId> = {
-  home: "home", agents: "agents", network: "network", provide: "provide", wallet: "wallet", settings: "settings",
+  home: "home", agents: "agents", creations: "creations", network: "network", provide: "provide", wallet: "wallet", settings: "settings",
 };
 
 declare global {
@@ -64,7 +65,8 @@ function App() {
   const [watch, setWatch] = useState<AgentWatch>({ fleets: [], events: [], checked: 0, failed: false });
   const [focus, setFocus] = useState<{ agent: string; n: number }>();
   const [screen, setScreen] = useState<ScreenId>(fleet ? "home" : "settings");
-  const [openWay, setOpenWay] = useState<{ way: "site" | "github"; n: number }>();
+  const [openWay, setOpenWay] = useState<{ way: "site" | "github" | "deploy"; n: number }>();
+  const [sourceAgent, setSourceAgent] = useState<string>();
   // What covers the window as it opens: the splash, then on a Mac that
   // never ran a daemon the welcome.
   const [cover, setCover] = useState<"" | "splash" | "welcome">(fleet ? "splash" : "");
@@ -79,7 +81,8 @@ function App() {
   }, [played]);
   const show = useCallback((next: ScreenId) => {
     setCover(next === "welcome" ? "welcome" : "");
-    if (next === "site" || next === "github") setOpenWay((old) => ({ way: next, n: (old?.n ?? 0) + 1 }));
+    if (next === "site" || next === "github" || next === "deploy")
+      setOpenWay((old) => ({ way: next, n: (old?.n ?? 0) + 1 }));
     setScreen(next);
   }, []);
   useEffect(() => bridge?.onShowScreen?.(show), [show]);
@@ -138,7 +141,8 @@ function App() {
   return (
     <NodeConsole
       route={fleet ? page : undefined}
-      onPage={(next) => setScreen(mains[next])}
+      onPage={(next) => { setSourceAgent(undefined); setScreen(mains[next]); }}
+      creations={fleet && bridge?.creations && <Creations view={view} go={show} call={bridge.creations} sourceAgent={sourceAgent} />}
       network={fleet && <NetworkPage screen={at("network")} go={show} view={view} />}
       provide={fleet && bridge && <ProvidePage screen={at("provide")} go={show} view={view} />}
       wallet={fleet && <WalletPage screen={at("wallet")} go={show} view={view} />}
@@ -172,6 +176,7 @@ function App() {
       developer={bridge?.platform === "darwin" && <Developer client={bridge} />}
       wasm={fleet && ((visible, create) =>
         <WasmFleetPage invoke={fleet} setup={bridge?.wasmSetup} privateAction={bridge?.privateAction} askAgent={bridge?.askAgent}
+          launchToken={bridge?.creations ? (agent) => { setSourceAgent(agent); show("creations"); } : undefined}
           active={visible} createAgent={create}
           focus={focus} openWay={openWay} onWatch={hear} />)}
       agents={bridge && ((create) => <Agents client={bridge} connection={snapshot}

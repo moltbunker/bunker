@@ -4,10 +4,11 @@ The Electron application displays node status, previews public deployment plans 
 
 ## Screens
 
-The menu on the left has six entries. The line at its foot shows the daemon's state.
+The menu on the left has seven entries. The line at its foot shows the daemon's state.
 
 - **Bunker** tells what happened to your agents, newest first: an agent came alive, a clone went dark, the agent escaped onto a spare, you deployed or stopped one, the daemon started or stopped. The daemon records these events and sends them with every agent list.
 - **Agents** lists every agent on this node with a lifeline for each clone. Open one to stop, start or retire it, or to restart a clone. **Deploy agent** starts a new one.
+- **[Creations](#creations)** starts an agent or website, saves token drafts and opens a launch review on Base Sepolia V3 or the local test market.
 - **Network** shows a public launch and the reader or standby view.
 - **Provide** shows the limits and held resources of this node as a provider.
 - **Wallet** checks the built-in address and manages sponsored purchases on a configured local test chain.
@@ -87,6 +88,33 @@ Expand **Connection details** to compare the profile ID, boot generation and eve
 The Node menu and tray show the connection state and the same job and slot counts. Closing a window leaves the tray running. Choose **Show Bunker** to reopen the window or **Reconnect** to restart the authenticated status stream. **Quit Bunker** removes the tray and exits Electron. The daemon keeps running across each of these actions. Supported systems can display rate-limited notifications on connection loss, recovery and drain.
 
 To authorize native menu controls for a separately started daemon, use `bunkerd run --profile /absolute/path --desktop-lifecycle`. This permission must be granted on each daemon launch. **Drain node** refuses new work while local jobs finish. It stops provider work and frees local reservations, preserving durable lease records. **Stop node** requires a draining node with zero jobs and zero reserved slots, or a zero combined count on an older daemon. Both actions require separate native confirmations. The default button cancels. Before approving, check the profile ID and boot generation. An unconfirmed operation may have reached the daemon. Recheck status before deciding whether to retry.
+
+## Creations
+
+Open **Creations → New agent** for the [deployment options](#create-and-test-an-agent) or **Website** to [package a site](#pack-and-run-a-static-website). An in-progress build or review takes precedence.
+
+1. Choose **Launch token** in Creations or on an agent's detail page. The selected agent name is a local label. It stays out of the browser link and grants no control over the agent or market.
+2. Enter public token details. **Save draft** works offline in the installed app. Up to 100 drafts are shared with `bunker creations drafts` for this Mac account. Save before leaving Creations. **Discard** asks for native confirmation and removes only that local draft.
+3. Choose the network below. Drafts use the [bundled CLI](src/main-creations.ts) through a [typed bridge](src/creations-bridge.ts). Each request needs a matching user click. Public details can remain in browser history. Opening a review does not send a transaction. Never enter private keys or recovery words here.
+
+### Base Sepolia V3
+
+1. Verify the Launcher's HTTPS origin and deployment digest independently. Save them once with `bunker creations launcher --origin "$ORIGIN" --deployment "$DEPLOYMENT"`. The app reads this setting when opened from Finder. Run `bunker creations launcher` to inspect it.
+2. In the saved draft's **Base Sepolia · V3** panel, enter the public **Issuer wallet** address and choose **Review V3 launch**. To reopen a draft, choose **Drafts → Base Sepolia**. Check the name, symbol, issuer, network (84532), origin and deployment in the Mac confirmation dialog. Only these public token and network details go into the review link.
+3. Check terms and costs in the browser. Approve issuance in the issuer wallet. Return to the draft and choose **Check status** for the listing, token address and pool ID. A recent listing can still change. If no listing appears, check the wallet receipt before retrying.
+
+### Local test market
+
+Run the local Launcher at `127.0.0.1:4350`. Launch the app with `BUNKER_CREATIONS_PORT=4310` for an older installation or `BUNKER_CREATIONS_PORT=14310` for an isolated test market. Use disposable wallets on chain 31337.
+
+- Choose **Review local launch** on a saved draft. If the Launcher opens a blank form, use the copy buttons to enter the fields manually.
+- Enter a public test address in **My tokens**, **Earnings** or **Activity** and choose **Load**. These tabs read the local market. Earnings shows exact test BUNKER amounts. **Review claim** checks the creator and positive balance again before opening that market in the browser. Refresh after wallet confirmation.
+
+### Check the desktop handoff
+
+With the [desktop test host](#local-integration-checks) installed and the local test service running, run `node apps/desktop/tests/creations.mjs /absolute/path/to/Bunker.app` from the runtime root. It opens a temporary Electron profile, exercises both creation shortcuts, round-trips a disposable draft, checks wallet reads and verifies the handoff without opening the browser. For the isolated market set `BUNKER_CREATIONS_PORT=14310` and `BUNKER_TEST_CREATOR` to a disposable public address with claimable fees. This also compares exact amounts, the claim review destination and the latest event with the CLI.
+
+The test expects automatic form filling by default. To check an older installation, set `BUNKER_CREATIONS_PORT=4310` and `BUNKER_TEST_LEGACY_LAUNCHER=1`. To exercise direct V3 review, also start a local rehearsal service with a finalized test listing and pass `BUNKER_CREATIONS_ORIGIN=http://127.0.0.1:14532` and `BUNKER_CREATIONS_DEPLOYMENT` set to its test digest. The test verifies cancellation, the exact review link and the listing without signing.
 
 ## Pack and run a static website
 

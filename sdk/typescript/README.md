@@ -2,6 +2,8 @@
 
 Use `@bunker/sdk/local` from a trusted Node.js application with a TypeScript-aware bundler or runner. It calls the installed CLI and never accepts a vault passphrase. For the separate Wasm example, see [TypeScript guest compatibility](guest/README.md).
 
+Use [`@bunker/sdk/creations`](../creations.md#typescript) to draft a token, request a Base Sepolia V3 wallet review, track issuance or read a public wallet's local markets, earnings and activity.
+
 ## Local Node controller
 
 The `@bunker/sdk/local` entry point requires a trusted local process with operator permission to run the installed CLI. Supply an absolute CLI path and an absolute enrolled profile directory. Keep both out of browsers, guest code and untrusted input. The adapter starts only fixed commands with an empty environment. It never uses a shell.

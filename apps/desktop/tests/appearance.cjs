@@ -30,9 +30,9 @@ async function check(win) {
   assert.deepEqual(win.getWindowButtonPosition(), { x: 16, y: 19 });
   assert(win.isMovable() && win.isResizable());
   const count = await js("document.querySelectorAll('.workspace-nav button').length");
-  assert.equal(count, 5);
+  assert.equal(count, 7);
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.workspace-nav button'), b => b.textContent)"),
-    ["Bunker", "Agents", "Network", "Provide", "Settings"]);
+    ["Bunker", "Agents", "Creations", "Network", "Provide", "Wallet", "Settings"]);
   // Headings use the normal width, and nothing draws a line beside the menu.
   assert.equal(await js("getComputedStyle(document.querySelector('h1')).fontStretch"), "100%");
   assert.equal(await js("getComputedStyle(document.querySelector('.side')).borderRightWidth"), "0px");

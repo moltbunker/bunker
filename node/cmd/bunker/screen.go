@@ -21,16 +21,17 @@ import (
 )
 
 // screen is the full-screen view that bunker opens without a command. It only
-// reads: it asks the node every two seconds and shows what it last confirmed.
+// reads: choosing a creation exits the dashboard before starting the prompt.
 type screen struct {
-	p    *product
-	l    look
-	out  *os.File
-	tab  int
-	pick [32]byte // the selected agent
-	open bool     // its detail is shown
-	keys bool     // the list of keys is shown
-	shut bool     // the eyes of the logo are closed
+	p        *product
+	l        look
+	out      *os.File
+	tab      int
+	creation int
+	pick     [32]byte // the selected agent
+	open     bool     // its detail is shown
+	keys     bool     // the list of keys is shown
+	shut     bool     // the eyes of the logo are closed
 
 	asked     bool // the node has been asked at least once
 	state     nodeView
@@ -150,6 +151,14 @@ func (l look) choice(label string, selected bool) string {
 }
 
 func runScreen(cmd *cobra.Command, p *product, in, out *os.File) error {
+	selected := -1
+	if err := showScreen(cmd, p, in, out, &selected); err != nil || selected < 0 {
+		return err
+	}
+	return creationPrompt(cmd, p, in, out, selected)
+}
+
+func showScreen(cmd *cobra.Command, p *product, in, out *os.File, selected *int) error {
 	restore, err := rawMode(in)
 	if err != nil {
 		return cmd.Help()
@@ -161,9 +170,13 @@ func runScreen(cmd *cobra.Command, p *product, in, out *os.File) error {
 		restore()
 	}()
 	ctx, cancel := context.WithCancel(cmd.Context())
-	defer cancel()
-
 	keys := make(chan string)
+	// Restore canonical input only after the key reader has stopped.
+	defer func() {
+		cancel()
+		for range keys {
+		}
+	}()
 	go func() {
 		defer close(keys)
 		input := newKeyReader(ctx, in)
@@ -268,6 +281,10 @@ func runScreen(cmd *cobra.Command, p *product, in, out *os.File) error {
 				return nil
 			}
 			started = true
+			if key == "enter" && s.tab == 2 && !s.keys {
+				*selected = s.creation
+				return nil
+			}
 			if s.press(key) {
 				return nil
 			}
@@ -312,12 +329,24 @@ func (s *screen) press(key string) (quit bool) {
 		}
 	case "?":
 		s.keys = !s.keys
-	case "1", "2":
+	case "c":
+		s.tab, s.open, s.keys = 2, false, false
+	case "1", "2", "3":
 		s.tab, s.open, s.keys = int(key[0]-'1'), false, false
 	case "left", "right":
-		// With two views, either direction wraps to the other one.
-		s.tab, s.open, s.keys = 1-s.tab, false, false
+		step := 1
+		if key == "left" {
+			step = -1
+		}
+		s.tab, s.open, s.keys = (s.tab+step+3)%3, false, false
 	case "up", "down":
+		if s.tab == 2 && !s.keys {
+			step := 1
+			if key == "up" {
+				step = -1
+			}
+			s.creation = (s.creation + len(creationChoices) + step) % len(creationChoices)
+		}
 		if s.tab == 0 && !s.open && !s.keys && len(list) > 0 {
 			if key == "up" {
 				at = (at + len(list) - 1) % len(list)
@@ -402,8 +431,16 @@ func (s *screen) body(now time.Time, rows int) []string {
 	l := s.l
 	if s.keys {
 		lines := []string{l.bold("Keys"), ""}
-		for _, k := range [][2]string{{"← →", "Switch view"}, {"↑ ↓", "Select agent"}, {"Enter", "Open"}, {"Esc", "Back"}, {"q", "Close. Your agents keep running"}} {
+		for _, k := range [][2]string{{"← →", "Switch view"}, {"↑ ↓", "Select a row"}, {"c", "Creations"}, {"Enter", "Open"}, {"Esc", "Back"}, {"q", "Close. Your agents keep running"}} {
 			lines = append(lines, "  "+l.red(pad(k[0], 10))+l.soft(k[1]))
+		}
+		return lines
+	}
+	if s.tab == 2 {
+		var lines []string
+		start := max(0, s.creation-max(1, rows)+1)
+		for i := start; i < len(creationChoices) && len(lines) < rows; i++ {
+			lines = append(lines, "  "+l.choice(creationChoices[i], i == s.creation))
 		}
 		return lines
 	}
@@ -485,7 +522,7 @@ func (s *screen) draw() {
 		lines = append(lines, top...)
 	}
 	lines = append(lines, "")
-	tabs := l.choice("Agents", s.tab == 0) + "    " + l.choice("This computer", s.tab == 1)
+	tabs := l.choice("Agents", s.tab == 0) + "    " + l.choice("This computer", s.tab == 1) + "    " + l.choice("Creations", s.tab == 2)
 	lines = append(lines, tabs, "")
 	lines = append(lines, s.body(now, height-2-len(lines))...)
 	var b strings.Builder

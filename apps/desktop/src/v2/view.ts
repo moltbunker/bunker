@@ -10,7 +10,7 @@ export const screens = [
   "agents", "deploy", "build", "site", "github", "reserve", "sign", "key", "born",
   "agent", "talk", "web", "name", "storage", "unlock", "connect", "models", "secret", "versions", "snapshots", "inbox",
   "rights", "helper", "extend",
-  "network", "share", "port", "tor", "provide", "staking", "stake", "wallet", "receive", "settings", "webhook",
+  "creations", "network", "share", "port", "tor", "provide", "staking", "stake", "wallet", "receive", "settings", "webhook",
 ] as const;
 export type ScreenId = (typeof screens)[number];
 
@@ -21,6 +21,7 @@ export const pageOf: Partial<Record<ScreenId, ShellPage>> = {
   key: "agents", agent: "agents", talk: "agents", web: "agents", name: "agents", storage: "agents", unlock: "agents",
   connect: "agents", models: "agents", secret: "agents", versions: "agents", snapshots: "agents", inbox: "agents",
   rights: "agents", helper: "agents", extend: "agents",
+  creations: "creations",
   network: "network", share: "network", port: "network", tor: "network",
   provide: "provide", staking: "provide", stake: "provide",
   wallet: "wallet", receive: "wallet", quick: "wallet",

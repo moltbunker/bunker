@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"bunker.local/node/internal/api"
+	"bunker.local/node/internal/creations"
 	"bunker.local/node/internal/darwinacl"
 	"bunker.local/node/internal/harness"
 	"bunker.local/node/internal/profile"
@@ -135,7 +136,7 @@ func harnessCommand() *cobra.Command {
 			in, out, ctx := cmd.InOrStdin(), cmd.OutOrStdout(), cmd.Context()
 			switch args[0] {
 			case "mcp":
-				return harness.Serve(ctx, in, out, a.request)
+				return harness.Serve(creations.WithHome(ctx, account.HomeDir), in, out, a.request, creationsTools(actor)...)
 			case "request":
 				readCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 				defer cancel()

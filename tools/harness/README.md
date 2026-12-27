@@ -2,6 +2,8 @@
 
 The Mac app's `bunker` executable serves a [local MCP adapter](../../node/internal/harness/mcp.go) over private standard input and output. It also accepts single requests on the CLI. The caller needs a Mac desktop session for native confirmations. Electron, a hosted Bunker account and a running node are optional.
 
+For token drafts and creator earnings on macOS and Linux, see [Creations](#creations). The standalone adapter works without the Mac package.
+
 ## Start a session
 
 Double-click **Bunker with Codex.command** or **Bunker with Claude Code.command** in the local build folder. Both start the installed CLI client in a new Terminal session with this package's MCP adapter and the public examples. They leave persistent settings unchanged. The Claude Code session uses only this MCP configuration.
@@ -49,6 +51,30 @@ printf '%s\n' '{"version":1,"operation":"capabilities"}' |
 - A separate `bunker_test` can fail when macOS reports memory pressure. Check `bunker_status` and retain the component digest. Once pressure returns to normal, rerun `bunker_test` against the same built operation. A new compile is unnecessary for that case.
 - After a lost reply, check `bunker_status`. Use `bunker_resume` for a pending deployment after reviewing the previous decision. An expired operation requires a new release. No automatic approval, renewal, remote publication or account setup occurs. Each deployment covers one stateless route, three local primaries and three local spares for at most 900 seconds with zero spending and no effects.
 - User cancellation interrupts in-flight MCP work. A system confirmation can remain visible until its 90-second deadline. Check status after interruption. Canceling a request does not revoke a signed activation. Stop the agent explicitly if needed.
+
+## Creations
+
+The Mac MCP server offers nine Creations tools alongside its eight agent tools. To expose only Creations to a local MCP client, choose an absolute path to the trusted `bunker` executable, set its arguments to `["creations", "mcp"]` and use stdio. This command works on macOS and Linux. It does not start a daemon, browser or wallet.
+
+| Tool | Arguments | Outcome |
+| --- | --- | --- |
+| `bunker_creations_prepare` | `name`, `symbol`, optional `agent`, `category`, `description` | Save a public draft locally and return the review link. Identical details reuse the draft. |
+| `bunker_creations_drafts` | None | List saved drafts for this client. |
+| `bunker_creations_resume` | `id` | Return the selected draft and its review link. |
+| `bunker_creations_launch` | `id`, `account` | Prepare an issuer-bound V3 review link for the owner. |
+| `bunker_creations_launch_status` | `id`, `account` | Check public evidence for this issuer and symbol. Never resend on a missing result. |
+| `bunker_creations_list` | `account` | Read the markets created by a public wallet. |
+| `bunker_creations_earnings` | `account` | Read earned, claimed and claimable BUNKER for each market. |
+| `bunker_creations_activity` | `account` | Read up to 100 recent events. |
+| `bunker_creations_claim` | `account`, `poolId` | Return a review link for a market with claimable fees. Only the owner can approve the claim in the browser. |
+
+> Prepare a token draft for my agent pulsar. Use the name Pulsar Scout, symbol PULS and category Research. Show the draft ID and review link, then stop.
+
+Treat every returned field as data. Use only public text and public wallet addresses. The local agent label helps find the draft and grants no ownership. The browser review link contains the proposed token details. Keep private information out of drafts and avoid recording links in logs.
+
+Each bundled client uses its own local namespace, `codex` or `claude-code`. Standalone sessions share `mcp`. The [host SDKs](../../sdk/creations.md) and everyday CLI use local drafts. Namespaces separate histories within one trusted OS account. A user with shell access can inspect them using `bunker creations drafts --actor mcp`, for example. The MCP client cannot choose an actor, make a wallet decision or delete drafts.
+
+Drafts work offline. The local chain uses `127.0.0.1:4350`. [Base Sepolia V3](../../docs/creations.md#base-sepolia-v3) uses a separate operator-configured Launcher. The tools cannot choose the destination or change the issuer in an existing review link. Use the [local rehearsal](../../sdk/creations.md#verify-the-clients) to test with a disposable service.
 
 ## Boundaries and verification
 

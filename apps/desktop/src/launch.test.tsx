@@ -56,8 +56,9 @@ test("launch is optional and its reader stays unmounted until Network opens", ()
   const browser = renderToStaticMarkup(<NodeConsole platform="Browser" />);
   expect(browser).not.toContain("launch-tab");
   const desktop = renderToStaticMarkup(<NodeConsole platform="macOS" launch={<Unexpected />} />);
-  expect(desktop).toMatch(/id="launch-tab" data-page="network">/);
-  expect(desktop).toMatch(/id="settings-tab" data-page="settings" aria-current="page"/);
+  expect(desktop).toMatch(/id="launch-tab" data-page="network"[^>]*aria-label="Network"/);
+  expect(desktop).not.toMatch(/id="launch-tab"[^>]*aria-current=/);
+  expect(desktop).toMatch(/id="settings-tab" data-page="settings"[^>]*aria-label="Settings"[^>]*aria-current="page"/);
   expect(desktop).not.toContain("launch-title");
 });
 

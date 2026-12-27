@@ -31,19 +31,54 @@ func reject(id json.RawMessage, code int) object {
 	return object{"jsonrpc": "2.0", "id": id, "error": object{"code": code, "message": "Invalid or unavailable Bunker request"}}
 }
 
-func toolResponse(id json.RawMessage, result Result) object {
+func toolResponse(id json.RawMessage, result any, failed bool) object {
 	raw, _ := json.Marshal(result)
 	return response(id, object{
 		"content":           []object{{"type": "text", "text": string(raw)}},
 		"structuredContent": result,
-		"isError":           result.State != "succeeded" && result.State != "pending_approval" && result.State != "running",
+		"isError":           failed,
 	})
+}
+
+// Tool extends discovery and dispatch without extending the daemon's signed
+// deployment contract. Prepare validates arguments before starting any work.
+type Tool struct {
+	Name, Description string
+	InputSchema       map[string]any
+	Prepare           func(json.RawMessage) Call
+}
+
+// A nil Call means invalid parameters. Return only public structured results.
+type Call func(context.Context) (result any, failed bool)
+
+func prepareCall(name string, args json.RawMessage, dispatch func(context.Context, Request) Result, extra []Tool) Call {
+	for _, tool := range extra {
+		if name == tool.Name {
+			return tool.Prepare(args)
+		}
+	}
+	req, ok := Parse(args, name)
+	if !ok || dispatch == nil {
+		return nil
+	}
+	return func(ctx context.Context) (any, bool) {
+		r := dispatch(ctx, req)
+		return r, r.State != "succeeded" && r.State != "pending_approval" && r.State != "running"
+	}
 }
 
 // Serve processes newline-delimited JSON-RPC on the caller's private stdio
 // pipes. There is one operation in flight. Control messages (notably
-// notifications/cancelled) still arrive while the user is deciding.
-func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(context.Context, Request) Result) error {
+// notifications/cancelled) still arrive while the user is deciding. With
+// no daemon dispatch, only the explicitly supplied tools are available.
+func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(context.Context, Request) Result, extra ...Tool) error {
+	var available []object
+	if dispatch != nil {
+		available = tools()
+	}
+	for _, tool := range extra {
+		available = append(available, object{"name": tool.Name, "description": tool.Description, "inputSchema": tool.InputSchema})
+	}
 	ctx, closeServer := context.WithCancel(ctx)
 	defer closeServer()
 	lines := make(chan []byte)
@@ -63,7 +98,7 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(conte
 	initialized, ready := false, false
 	var active json.RawMessage
 	var stop context.CancelFunc
-	completed := make(chan Result, 1)
+	completed := make(chan object, 1)
 	defer func() {
 		if stop != nil {
 			stop()
@@ -75,8 +110,7 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(conte
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case r := <-completed:
-			reply = toolResponse(active, r)
+		case reply = <-completed:
 			stop()
 			stop = nil
 			active = nil
@@ -129,7 +163,7 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(conte
 				reply = response(rpc.ID, object{})
 			case "tools/list":
 				if ready {
-					reply = response(rpc.ID, object{"tools": tools()})
+					reply = response(rpc.ID, object{"tools": available})
 				}
 			case "tools/call":
 				if !ready {
@@ -153,13 +187,13 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(conte
 				if p.Args == nil {
 					p.Args = json.RawMessage("{}")
 				}
-				req, ok := Parse(p.Args, p.Name)
-				if !ok {
+				call := prepareCall(p.Name, p.Args, dispatch, extra)
+				if call == nil {
 					reply = reject(rpc.ID, -32602)
 					break
 				}
 				active = rpc.ID
-				stop = startCall(ctx, req, dispatch, completed)
+				stop = startCall(ctx, rpc.ID, call, completed)
 				continue
 			}
 		}
@@ -170,11 +204,12 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, dispatch func(conte
 }
 
 // Serve owns the cancel function until it receives the result or closes.
-func startCall(ctx context.Context, req Request, dispatch func(context.Context, Request) Result, done chan<- Result) context.CancelFunc {
+func startCall(ctx context.Context, id json.RawMessage, call Call, done chan<- object) context.CancelFunc {
 	child, cancel := context.WithCancel(ctx)
 	go func() {
 		defer cancel()
-		done <- dispatch(child, req)
+		result, failed := call(child)
+		done <- toolResponse(id, result, failed)
 	}()
 	return cancel
 }

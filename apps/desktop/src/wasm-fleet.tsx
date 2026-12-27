@@ -273,6 +273,7 @@ export function WasmFleetPage({
   invoke,
   privateAction,
   askAgent,
+  launchToken,
   setup,
   active: visible = true,
   createAgent = 0,
@@ -283,13 +284,14 @@ export function WasmFleetPage({
   invoke: NonNullable<DesktopBridge["wasmFleet"]>;
   privateAction?: DesktopBridge["privateAction"];
   askAgent?: DesktopBridge["askAgent"];
+  launchToken?: ((agent: string) => void) | undefined;
   setup?: WasmSetup | undefined;
   active?: boolean;
   createAgent?: number;
   // Opens one agent's page, for a link from another screen.
   focus?: { agent: string; n: number } | undefined;
   // Opens one way to bring an agent, for a link from another screen.
-  openWay?: { way: "site" | "github"; n: number } | undefined;
+  openWay?: { way: "site" | "github" | "deploy"; n: number } | undefined;
   onWatch?: ((watch: AgentWatch) => void) | undefined;
 }) {
   const [fleets, setFleets] = useState<WasmFleet[]>();
@@ -357,7 +359,7 @@ export function WasmFleetPage({
     lastWay.current = openWay.n;
     if (build || operation || creating) return;
     chooseWay();
-    setWay(openWay.way);
+    if (openWay.way !== "deploy") setWay(openWay.way);
   }, [openWay, setup, build, operation, creating, chooseWay]);
 
   const fleet = selected ? fleets?.find((f) => f.agent === selected) : undefined;
@@ -761,6 +763,12 @@ export function WasmFleetPage({
 
   const mine = told.filter((item) => item.agent === fleet.agent);
   const trouble = [...mine].reverse().find((item) => item.kind === "dark" || item.kind === "escaped");
+  const token = launchToken && (
+    <button type="button" id="wasm-launch-token" disabled={busy || !fresh} onClick={() => launchToken(fleet.name)}>
+      <Rocket aria-hidden="true" />
+      Launch token
+    </button>
+  );
   const sub = [
     trouble?.kind === "escaped" ? `A clone went dark. It came back at ${clock(trouble.at)}.`
       : trouble ? `A clone went dark at ${clock(trouble.at)}.` : "",
@@ -789,6 +797,7 @@ export function WasmFleetPage({
           </div>
           {fleet.running ? (
             <div className="row">
+              {token}
               <button
                 type="button"
                 id="wasm-stop"
@@ -824,6 +833,7 @@ export function WasmFleetPage({
             </div>
           ) : (
             <div className="row">
+              {token}
               <button
                 type="button"
                 id="wasm-remove"
