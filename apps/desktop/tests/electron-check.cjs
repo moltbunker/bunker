@@ -238,7 +238,7 @@ async function check(window) {
   );
   verify(
     await js(
-      'typeof window.bunker === "object" && Object.keys(window.bunker).sort().join() === "getAvailability,getLaunch,getNodeReview,getProviderStatus,getStatus,onReadInvalidated,openDeveloperFile,platform,previewPlan,queryLocalPaper,startNode,wasmFleet,wasmSetup"',
+      'typeof window.bunker === "object" && Object.keys(window.bunker).sort().join() === "appStart,askAgent,creations,creationsLab,firstRun,getAvailability,getLaunch,getNodeReview,getProviderStatus,getStatus,localKitPurchase,localPurchase,localWallet,nodeAction,onReadInvalidated,onShowScreen,openDeveloperFile,platform,previewPlan,privateAction,queryLocalPaper,startNode,wasmFleet,wasmSetup"',
     ),
     "Unexpected bridge",
   );

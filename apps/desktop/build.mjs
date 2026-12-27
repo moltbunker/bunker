@@ -100,9 +100,9 @@ export async function buildMainEntry(name, entry, outDir, daemonDigest = "", wor
 }
 
 // Forge and the headless build use the same local-only production assets.
-export async function buildDesktop(daemonDigest = "", workerDigest = "", validatorDigest = "", cliDigest = "") {
+export async function buildDesktop(daemonDigest = "", workerDigest = "", validatorDigest = "", cliDigest = "", outDir = ".vite") {
   for (const name of ["main", "preload"]) {
-    await buildMainEntry(name, `src/${name}.ts`, ".vite/build",
+    await buildMainEntry(name, `src/${name}.ts`, join(outDir, "build"),
       name === "main" ? daemonDigest : "", name === "main" ? workerDigest : "",
       name === "main" ? validatorDigest : "", name === "main" ? cliDigest : "");
   }
@@ -112,7 +112,7 @@ export async function buildDesktop(daemonDigest = "", workerDigest = "", validat
     define: { __BUNKER_VERSION__: JSON.stringify(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version) },
     plugins: [rendererBoundary(), viewerStyles()],
     build: {
-      outDir: ".vite/renderer",
+      outDir: join(outDir, "renderer"),
       target: "es2023",
       rolldownOptions: {
         output: {

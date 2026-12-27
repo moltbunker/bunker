@@ -324,6 +324,8 @@ The [Mac kit](../sdk/c/README.md) can also run a compatible digest-pinned precom
 
 ### Harness integrations
 
+The packaged MCP server provides eight build and runtime tools and nine [Creations tools](../tools/harness/README.md#creations). The latter also run on Linux through `bunker creations mcp`. They work with [local drafts and public market data](interfaces.md#creations). Only the owner's browser and wallet can approve a token launch or claim.
+
 The [client guide](../tools/harness/README.md) covers Claude Code and Codex. Both use the same [eight actions](interfaces.md#agent-harness-contract). The Mac adapter can start the verified daemon. The daemon selects the pinned tools, controls the staging directories and keeps each caller's operation journal and profile state. The coding agent never supplies a shell command, signing key or profile path through those tools.
 
 A native consent dialog gates the build and deployment. The owner approves release and activation separately. If a reply is lost, check status using the original operation ID. Resuming a pending deployment preserves the build and checks the recorded phase.

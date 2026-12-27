@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { localWalletChannel } from "./wallet-bridge";
+import { creationIntent, creationsChannel } from "./creations-bridge";
 import { privateChannel } from "./private-bridge";
 import { purchaseChannel } from "./purchase-bridge";
 import { sourceWords, wasmFleetChannel } from "./wasm-bridge";
@@ -65,6 +66,8 @@ test("preload passes one bounded text argument on the fixed preview channel", as
   expect(Object.keys(bridge).sort()).toEqual([
     "appStart",
     "askAgent",
+    "creations",
+    "creationsLab",
     "firstRun",
     "getAvailability",
     "getLaunch",
@@ -99,6 +102,54 @@ test("preload passes one bounded text argument on the fixed preview channel", as
   expect(await bridge.previewPlan(yaml)).toEqual({ ok: false, error: "busy" });
   expect(await pending).toEqual({ ok: false, error: "unavailable" });
   expect(invoke).toHaveBeenCalledExactlyOnceWith(previewChannel, yaml);
+});
+
+test("Creations consumes one matching trusted click for the precise draft or claim", async () => {
+  class Button {
+    constructor(readonly intent: string) {}
+    getAttribute(key: string) {
+      return key === "data-bunker-creation" ? this.intent : null;
+    }
+  }
+  const addEventListener = vi.fn();
+  vi.stubGlobal("window", { addEventListener });
+  vi.stubGlobal("HTMLButtonElement", Button);
+  await load();
+  const client: DesktopBridge = expose.mock.calls[0]?.[1];
+  const send = client.creations;
+  if (!send) throw new Error("Missing Creations bridge");
+  const click = (intent: string, isTrusted = true) =>
+    addEventListener.mock.calls[0]?.[1]({ button: 0, isTrusted, composedPath: () => [new Button(intent)] });
+  const review = { version: 1, action: "resume", id: "c".repeat(32) } as const;
+  const claim = { version: 1, action: "claim", account: `0x${"1".repeat(40)}`, poolId: `0x${"2".repeat(64)}` } as const;
+  const denied = { ok: false, error: "denied" };
+  click(creationIntent(review), false);
+  expect(await send(review)).toEqual(denied);
+  click(creationIntent(review));
+  expect(await send({ ...review, id: "a".repeat(32) })).toEqual(denied);
+  expect(await send(review)).toEqual(denied);
+  click(creationIntent(claim));
+  expect(await send({ ...claim, account: `0x${"3".repeat(40)}` })).toEqual(denied);
+  click(creationIntent(claim));
+  expect(await send({ ...claim, poolId: `0x${"3".repeat(64)}` })).toEqual(denied);
+  click(creationIntent(review));
+  expect(await send({ ...review, action: "discard" })).toEqual(denied);
+  click(creationIntent(review));
+  expect(await Reflect.apply(send, client, [{ ...review, url: "file:///" }])).toEqual(denied);
+  const launch = { version: 1, action: "launch", id: review.id, account: claim.account } as const;
+  for (const change of [{ id: "d".repeat(32) }, { account: `0x${"2".repeat(40)}` },
+    { action: "launch_status" }, { origin: "https://example.test" }, { action: "launcher" }]) {
+    click(creationIntent(launch));
+    expect(await Reflect.apply(send, client, [{ ...launch, ...change }])).toEqual(denied);
+  }
+  expect(invoke).not.toHaveBeenCalled();
+  const request = { version: 1, action: "drafts" } as const;
+  const result = { ok: true, data: request };
+  click(creationIntent(request));
+  invoke.mockResolvedValueOnce(result);
+  expect(await send(request)).toEqual(result);
+  expect(invoke).toHaveBeenCalledExactlyOnceWith(creationsChannel, request);
+  expect(await send(request)).toEqual(denied);
 });
 
 test("purchases consume a single matching native click and accept no payer or approval fields", async () => {

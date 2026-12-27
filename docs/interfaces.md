@@ -107,6 +107,14 @@ Linux diagnostics include `delegation_known` and `delegated`. A missing measurem
 
 The local history accepts up to 4,096 build requests per profile and reserves up to 64 MiB for their combined replies. Once either bound prevents admission the daemon refuses new builds. It never silently drops a consumed ID. The journal stores input commitments and public results. Private signing material stays with the independent authority.
 
+### Creations
+
+The [client contract](../sdk/creations.md#request-format) uses one versioned JSON object over the bundled CLI's standard input. The [desktop](../apps/desktop/README.md#creations) checks the active frame, a user gesture, the CLI digest, the result and the exact destination before opening a review. All nine [MCP operations](../tools/harness/README.md#creations) share the same validation and public data checks. They do not invoke the daemon's signing or deployment methods.
+
+The [V3 handoff](creations.md#base-sepolia-v3) binds a saved draft to an issuer, chain 84532 and an operator-selected deployment. Clients verify the build marker and deployment digest. The destination wallet application verifies contract parameters and simulates the proposed launch. A status read uses public catalog observations and carries no submission authority.
+
+The [local catalog reader](../node/internal/creations/catalog.go) accepts chain 31337 and checks the block hash, deployment, page version and revision across catalog pages. It matches the creator address, checks earned against claimed plus claimable using exact amounts, and binds recent activity to the same checkpoint. This is a local service observation. Check the wallet's network, recipient, fees and receipt separately.
+
 ### Agent harness contract
 
 The [Mac adapter](../tools/harness/README.md#request-contract) accepts one public file through CLI JSON or local MCP over stdio. Both entry points use the same version 1 decoder. The daemon handles `RunHarness` and keeps the operation journal. The client chooses `codex` or `claude-code` as a namespace within the trusted local account. This name alone proves no client identity.

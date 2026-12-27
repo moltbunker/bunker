@@ -1,6 +1,6 @@
 import { Brand } from "./brand";
 import type { Connection, NodeStatus } from "@bunker/schemas";
-import { Bot, ChevronDown, CircleCheck, Cpu, Globe, LockKeyhole, Monitor, OctagonX, Power, Settings, Shield, Wallet } from "lucide-react";
+import { Bot, ChevronDown, CircleCheck, Cpu, Globe, LockKeyhole, Monitor, OctagonX, PackagePlus, Power, Settings, Shield, Wallet } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export { PlanSummary } from "./plan-summary";
@@ -97,7 +97,7 @@ function Snapshot({ status }: { status: NodeStatus }) {
   );
 }
 
-export type ShellPage = "home" | "agents" | "network" | "provide" | "wallet" | "settings";
+export type ShellPage = "home" | "agents" | "creations" | "network" | "provide" | "wallet" | "settings";
 
 // What the foot of the sidebar says on every screen. The words carry the
 // meaning, and the tone only repeats it.
@@ -120,6 +120,7 @@ export function NodeConsole({
   wasm,
   route,
   onPage,
+  creations,
   network,
   provide,
   wallet,
@@ -144,6 +145,7 @@ export function NodeConsole({
   onPage?: ((page: ShellPage) => void) | undefined;
   // The newer pages. With `network` the launch page moves into Settings,
   // and `provide` stands in for `provider`.
+  creations?: ReactNode;
   network?: ReactNode;
   provide?: ReactNode;
   wallet?: ReactNode;
@@ -174,6 +176,7 @@ export function NodeConsole({
   const destinations = [
     { key: "home", id: "home-tab", label: "Bunker", icon: Shield, enabled: home },
     { key: "agents", id: "wasm-tab", label: "Agents", icon: Bot, enabled: wasm },
+    { key: "creations", id: "creations-tab", label: "Creations", icon: PackagePlus, enabled: creations },
     { key: "network", id: "launch-tab", label: "Network", icon: Globe, enabled: network ?? launch },
     { key: "provide", id: "provider-tab", label: "Provide", icon: Cpu, enabled: provide ?? provider },
     { key: "wallet", id: "wallet-tab", label: "Wallet", icon: Wallet, enabled: wallet },
@@ -208,6 +211,7 @@ export function NodeConsole({
           <nav ref={navigation} aria-label="Main" className="workspace-nav">
             {destinations.map(({ key, id, label, icon: Icon, enabled }) => enabled ? (
               <button type="button" key={key} id={id} data-page={key}
+                aria-label={label} title={label}
                 aria-current={active === key ? "page" : undefined}
                 onClick={() => go(key)}>
                 <Icon size={16} aria-hidden="true" />
@@ -317,6 +321,7 @@ export function NodeConsole({
         </nav>,
       )}
       </div>
+      {active === "creations" && creations}
       {active === "network" && (network ?? launch)}
       {/* Mounted from the start: Home and the sidebar read what it hears. */}
       {wasm && (

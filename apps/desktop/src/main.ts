@@ -12,6 +12,8 @@ import { kitPurchaseChannel, privateChannel } from "./private-bridge";
 import { createPrivateHandler } from "./main-private";
 import { createAskHandler } from "./main-ask";
 import { askChannel } from "./ask-bridge";
+import { createCreationsHandler, creationsLab } from "./main-creations";
+import { creationsChannel } from "./creations-bridge";
 import { assetPath, entryURL, origin } from "./assets";
 import {
   availabilityChannel,
@@ -150,7 +152,8 @@ function showWindow(local: Session) {
       webSecurity: true,
       webviewTag: false,
       devTools: false,
-      additionalArguments: [...(firstRun ? ["--bunker-first-run"] : []), ...(opened ? [] : ["--bunker-app-start"])],
+      additionalArguments: [...(firstRun ? ["--bunker-first-run"] : []), ...(opened ? [] : ["--bunker-app-start"]),
+        ...(creationsLab ? ["--bunker-creations-lab"] : [])],
     },
   });
   if (process.platform === "darwin") window.setWindowButtonVisibility(true);
@@ -204,6 +207,7 @@ void app.whenReady().then(() => {
   const purchases = createPurchaseHandler(() => active, local, managed ? undefined : profile, snapshot);
   const personal = createPrivateHandler(() => active, local, profile, snapshot);
   const questions = createAskHandler(() => active, local, profile, snapshot);
+  const creations = createCreationsHandler(() => active, local, snapshot);
   const availability = createLaunchHandler(
     profile,
     () => active?.webContents,
@@ -221,6 +225,7 @@ void app.whenReady().then(() => {
     purchases.cancel();
     personal.cancel();
     questions.cancel();
+    creations.cancel();
     developer.cancel();
     fleet.cancel();
     review.cancel();
@@ -283,6 +288,7 @@ void app.whenReady().then(() => {
   ipcMain.handle(kitPurchaseChannel, purchases.handleKit);
   ipcMain.handle(privateChannel, personal.handle);
   ipcMain.handle(askChannel, questions.handle);
+  ipcMain.handle(creationsChannel, creations.handle);
   ipcMain.handle(wasmSetupChannel, fleet.setup);
   ipcMain.handle(providerChannel, provider.handle);
   ipcMain.handle(localPaperChannel, paper.handle);

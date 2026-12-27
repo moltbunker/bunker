@@ -1,0 +1,38 @@
+.v2.screen[data-screen="creations"] :is(.head, .row, .between) { flex-wrap: wrap }
+.v2.screen[data-screen="creations"] .tabs { overflow-x: auto; white-space: nowrap }
+.v2.screen[data-screen="creations"] .body { overflow-wrap: anywhere; --gap: 16px }
+.v2.screen[data-screen="creations"] .creation-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 32%);
+  gap: 48px;
+  max-width: 1080px;
+}
+.v2.screen .creation-editor > * { min-width: 0 }
+.v2.screen .creation-editor .sheet { padding: 20px; align-self: start }
+.v2.screen .creation-editor .sheet h2 { font-size: 21px; line-height: 28px }
+.v2.screen .creation-pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(100px, 1fr); gap: 18px }
+.v2.screen .creation-editor .input { height: 38px }
+.v2.screen .creation-editor textarea.input { height: auto; resize: vertical }
+.v2.screen .creation-editor .field > span { color: var(--ink) }
+.v2.screen .creation-direct { --gap: 12px; margin-top: 6px }
+.v2.screen .creation-direct > * { min-width: 0 }
+.v2.screen .creation-evidence p { color: var(--soft); margin: 8px 0 2px }
+.v2.screen .creation-evidence code { display: block; font-size: 12px; white-space: normal; overflow-wrap: anywhere }
+.v2.screen .creation-row { border-top: 1px solid var(--line); padding: 18px 0; --gap: 10px }
+.v2.screen .creation-row summary { width: fit-content; color: var(--soft); cursor: pointer }
+.v2.screen .creation-row summary:hover { color: var(--ink) }
+.v2.screen .creation-manual .between { border-bottom: 1px solid var(--line); padding-block: 10px }
+.v2.screen .creation-manual .between > :first-child { flex: 1; min-width: 0 }
+.v2.screen .creation-manual .between > :last-child { display: grid; gap: 4px; max-width: 180px }
+.v2.screen .creation-manual b { color: var(--soft); font-size: 12px }
+.v2.screen .creation-manual p { white-space: pre-wrap }
+.v2.screen .creation-row .kv { margin-top: 8px; font: 12px/1.5 var(--code) }
+.v2.screen .creation-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.v2.screen .creation-amounts dt { color: var(--soft); margin-bottom: 4px }
+.v2.screen .creation-amounts dd { font-size: 15px; font-weight: 600 }
+.v2.screen .creation-amounts > div:last-child dd { color: var(--live) }
+@container workspace (max-width: 800px) {
+  .v2.screen[data-screen="creations"] .creation-editor { grid-template-columns: minmax(0, 1fr); gap: 24px }
+  .v2.screen[data-screen="creations"] .head { gap: 14px }
+  .v2.screen[data-screen="creations"] .tabs { gap: 16px }
+}

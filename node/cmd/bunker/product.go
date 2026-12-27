@@ -97,6 +97,7 @@ func addProduct(root *cobra.Command, args []string) *product {
 	root.AddGroup(&cobra.Group{ID: groupAgents, Title: "Agents"}, &cobra.Group{ID: groupKeys, Title: "Data and keys"},
 		&cobra.Group{ID: groupComputer, Title: "This computer"})
 	commands := []*cobra.Command{newCommand(p), lsCommand(p), showCommand(p), askCommand(p), retireCommand(p), doctorCommand(p), walletCommand(p), dataCommand(p), secretCommand(p), hostListCommand(p), monitorCommand(p)}
+	commands = append(commands, createCommand(p), creationsCommand(p))
 	if websiteProduct != nil {
 		commands = append(commands, websiteProduct(p))
 	}
@@ -273,7 +274,7 @@ func writeHelp(cmd *cobra.Command, p *product) {
 
 // helpOrder is the order of the commands in the help: the order in which a
 // new owner meets them.
-var helpOrder = []string{"new", "deploy", "resume", "ls", "show", "ask", "retire", "wallet", "kit", "data", "secret", "setup", "status", "daemon", "host-list", "monitor", "doctor"}
+var helpOrder = []string{"create", "creations", "new", "deploy", "resume", "ls", "show", "ask", "retire", "site", "wallet", "kit", "data", "secret", "setup", "status", "daemon", "host-list", "monitor", "doctor"}
 
 func writeRootHelp(w io.Writer, root *cobra.Command, l look) {
 	title := []string{l.bold("MoltBunker"), l.soft(root.Short), "", l.soft("Run ") + l.red("bunker") + l.soft(" alone to open the full-screen view.")}

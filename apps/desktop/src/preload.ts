@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
 import { askChannel, askReply, type AskResult, validAsk } from "./ask-bridge";
+import { creationIntent, creationsChannel, creationsReply, type CreationResult, validCreationRequest } from "./creations-bridge";
 import { kitPurchaseChannel, privateChannel, privateReply, validPrivateRequest, type PrivateResult } from "./private-bridge";
 import { localWalletChannel, validWallet } from "./wallet-bridge";
 import { purchaseArgs, purchaseChannel, purchaseReply, type PurchaseResult } from "./purchase-bridge";
@@ -63,6 +64,8 @@ if (
   let privateClick: Click | undefined;
   let askClick: { agent: string | null; release: string | null; route: string | null; until: number } | undefined;
   let asking = false;
+  let creationClick: { intent: string; until: number } | undefined;
+  let creating = false;
   let building = false;
   let setupClick: (Click & { release: string | null }) | undefined;
   let fleetClick: { action: string; agent: string | null; slot: string | null; until: number } | undefined;
@@ -80,6 +83,7 @@ if (
       purchaseClick = undefined;
       privateClick = undefined;
       askClick = undefined;
+      creationClick = undefined;
       nodeClick = 0;
       if (!event.isTrusted || event.button !== 0 || choosingFile) return;
       const button = event.composedPath().find((node) => node instanceof HTMLButtonElement);
@@ -96,6 +100,12 @@ if (
       const browser = button.getAttribute("data-bunker-purchase");
       const kit = button.getAttribute("data-bunker-kit-purchase");
       const personal = button.getAttribute("data-bunker-private");
+      const creation = button.getAttribute("data-bunker-creation");
+      if (creation) {
+        if (!setup && !action && !kind && !browser && !kit && !personal && !button.getAttribute("data-bunker-ask") &&
+            !creating && !runningFleetRequest) creationClick = { intent: creation, until };
+        return;
+      }
       if (button.getAttribute("data-bunker-ask") === "send") {
         if (!setup && !action && !kind && !browser && !kit && !personal && !asking && !runningFleetRequest)
           askClick = { agent: button.getAttribute("data-bunker-agent"), release: button.getAttribute("data-bunker-release"),
@@ -147,6 +157,22 @@ if (
       }
   }
   const bridge: DesktopBridge = {
+    async creations(...args: unknown[]): Promise<CreationResult> {
+      const mark = creationClick;
+      creationClick = undefined;
+      const q = args[0];
+      if (args.length !== 1 || !mark || !validCreationRequest(q) || creationIntent(q) !== mark.intent ||
+          performance.now() > mark.until) return { ok: false, error: "denied" };
+      if (creating || runningFleetRequest) return { ok: false, error: "busy" };
+      creating = true;
+      try {
+        return creationsReply(q, await ipcRenderer.invoke(creationsChannel, q));
+      } catch {
+        return { ok: false, error: "unavailable" };
+      } finally {
+        creating = false;
+      }
+    },
     localPurchase: (...args) => pay(false, args),
     localKitPurchase: (...args) => pay(true, args),
     async askAgent(...args: unknown[]): Promise<AskResult> {
@@ -192,6 +218,7 @@ if (
       }
     },
     platform: process.platform,
+    creationsLab: process.argv.includes("--bunker-creations-lab"),
     firstRun: process.argv.includes("--bunker-first-run"),
     appStart: process.argv.includes("--bunker-app-start"),
     async wasmSetup(...args: unknown[]): Promise<WasmSetupResult> {

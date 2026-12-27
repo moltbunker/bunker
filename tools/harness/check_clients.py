@@ -13,6 +13,18 @@ import time
 
 from client_config import config, require, ROOT
 
+EXPECTED = {"bunker_" + name for name in (
+    "capabilities", "build", "test", "deploy", "resume", "status", "query", "stop",
+    "creations_prepare", "creations_drafts", "creations_resume", "creations_list",
+    "creations_earnings", "creations_activity", "creations_claim",
+    "creations_launch", "creations_launch_status",
+)}
+
+
+def has_tools(tools):
+    names = {tool["name"] if isinstance(tool, dict) else tool for tool in tools}
+    return len(tools) == len(EXPECTED) and names == EXPECTED
+
 
 @contextmanager
 def client(app, actor, args):
@@ -71,7 +83,7 @@ def check_codex(app):
                               "capabilities": {"experimentalApi": True}})
         send(proc, {"method": "initialized"})
         servers = rpc(2, "mcpServerStatus/list", {})["result"]["data"]
-        require(any(s["name"] == "bunker" and len(s["tools"]) == 8 for s in servers), "Missing tools")
+        require(any(s["name"] == "bunker" and has_tools(s["tools"]) for s in servers), "Missing tools")
         thread = rpc(3, "thread/start", {"ephemeral": True, "cwd": work, "approvalPolicy": "never",
                                          "sandbox": "read-only", "modelProvider": "offline"})
         session = {"threadId": thread["result"]["thread"]["id"], "server": "bunker"}
@@ -102,9 +114,9 @@ def check_claude(app):
             time.sleep(0.7)
             for server in control("mcp_status")["mcpServers"]:
                 if server["name"] == "bunker" and server["status"] == "connected":
-                    require(len(server["tools"]) == 8 and server["serverInfo"]["name"] == "bunker-local",
+                    require(has_tools(server["tools"]) and server["serverInfo"]["name"] == "bunker-local",
                             "Unexpected MCP server")
-                    print("PASS Claude Code connection and eight tools")
+                    print(f"PASS Claude Code connection and {len(EXPECTED)} tools")
                     return
         raise RuntimeError("Claude Code did not connect")
 

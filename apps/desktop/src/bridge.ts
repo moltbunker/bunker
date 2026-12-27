@@ -244,6 +244,8 @@ export type ProviderView =
     };
 
 export interface DesktopBridge {
+  creations?: import("./creations-bridge").CreationCall;
+  readonly creationsLab?: boolean;
   privateAction?: import("./private-bridge").PrivateCall;
   askAgent?: import("./ask-bridge").AskCall;
   localKitPurchase?: import("./purchase-bridge").LocalPurchase;

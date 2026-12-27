@@ -157,6 +157,10 @@
     scroll-padding-inline: 10px;
   }
   .node-console .workspace-nav button { height: 44px; padding-inline: 14px; gap: 8px }
+  /* At the minimum window width the seven icons fit alongside the
+     daemon status. Keep the current page's name in view as well. */
+  .node-console .workspace-nav:has(#creations-tab) button { padding-inline: 10px }
+  .workspace-nav:has(#creations-tab) button:not([aria-current]) span { display: none }
   .node-console .side-end { margin: 0 8px 8px 0; padding: 6px 8px }
   .side-sub { display: none }
   :root:has(.title-strip) body::-webkit-scrollbar-track { margin-top: 84px }
